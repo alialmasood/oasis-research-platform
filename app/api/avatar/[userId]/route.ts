@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getSessionUser } from "@/lib/middleware";
 
 /**
  * يعيد بيانات الصورة الشخصية من قاعدة البيانات
  * GET /api/avatar/[userId]
+ *
+ * عام فقط إذا كان الباحث منشوراً ونشطاً وسمح بنشر الصورة، أو لصاحب الجلسة نفسه.
  */
 export async function GET(
   _req: NextRequest,
@@ -14,23 +17,46 @@ export async function GET(
     return NextResponse.json({ error: "معرف المستخدم مطلوب" }, { status: 400 });
   }
 
-  const profile = await prisma.researcherProfile.findUnique({
-    where: { userId },
-    select: { avatarData: true, avatarMimeType: true },
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      isActive: true,
+      cvPublicEnabled: true,
+      academicVisibilitySettings: {
+        select: { showAvatar: true },
+      },
+      researcherProfile: {
+        select: { avatarData: true, avatarMimeType: true },
+      },
+    },
   });
 
-  if (!profile?.avatarData) {
+  if (!user?.researcherProfile?.avatarData) {
     return new NextResponse(null, { status: 404 });
   }
 
-  const mimeType = profile.avatarMimeType ?? "image/jpeg";
-  const buffer = Buffer.from(profile.avatarData);
+  const showAvatar = user.academicVisibilitySettings?.showAvatar ?? true;
+  const isPublicAvatar =
+    user.isActive && user.cvPublicEnabled && showAvatar === true;
+
+  if (!isPublicAvatar) {
+    const session = await getSessionUser();
+    if (!session || session.id !== user.id) {
+      return new NextResponse(null, { status: 404 });
+    }
+  }
+
+  const mimeType = user.researcherProfile.avatarMimeType ?? "image/jpeg";
+  const buffer = Buffer.from(user.researcherProfile.avatarData);
 
   return new NextResponse(buffer, {
     status: 200,
     headers: {
       "Content-Type": mimeType,
-      "Cache-Control": "public, max-age=86400", // تخزين مؤقت ليوم واحد
+      "Cache-Control": isPublicAvatar
+        ? "public, max-age=60, s-maxage=60, stale-while-revalidate=30"
+        : "private, no-store",
     },
   });
 }

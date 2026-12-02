@@ -1,6 +1,9 @@
+const PRODUCTION_ORIGIN = "https://uobresearch.edu.iq";
+
 /**
  * عنوان المنصة العام المستخدم في الروابط والفهرسة (Google).
- * الأفضل ضبط NEXTAUTH_URL أو NEXT_PUBLIC_SITE_URL على الدومين الحقيقي في الإنتاج.
+ * في الإنتاج: يُفضَّل NEXT_PUBLIC_SITE_URL=https://uobresearch.edu.iq
+ * ويُرفض localhost كأصل SEO حتى لو وُجد بالخطأ في البيئة.
  */
 export function getSiteOrigin(): string {
   const fromEnv =
@@ -9,10 +12,23 @@ export function getSiteOrigin(): string {
     process.env.VERCEL_URL?.trim();
 
   if (fromEnv) {
-    if (fromEnv.startsWith("http://") || fromEnv.startsWith("https://")) {
-      return fromEnv.replace(/\/$/, "");
+    const normalized = (
+      fromEnv.startsWith("http://") || fromEnv.startsWith("https://")
+        ? fromEnv
+        : `https://${fromEnv}`
+    ).replace(/\/$/, "");
+
+    if (
+      process.env.NODE_ENV === "production" &&
+      /localhost|127\.0\.0\.1/i.test(normalized)
+    ) {
+      return PRODUCTION_ORIGIN;
     }
-    return `https://${fromEnv.replace(/\/$/, "")}`;
+    return normalized;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return PRODUCTION_ORIGIN;
   }
 
   return "http://localhost:3000";

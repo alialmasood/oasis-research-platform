@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { getSiteOrigin } from "@/lib/cv/siteUrl";
-import { buildPublicCvPath } from "@/lib/cv/slug";
+import { buildPublicCvLocalePath } from "@/lib/cv/publicAcademicProfile";
 
-export const revalidate = 3600; // كل ساعة
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = getSiteOrigin();
@@ -18,21 +18,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     select: {
       profileSlug: true,
       updatedAt: true,
-      fullNameEn: true,
-      fullNameAr: true,
     },
     orderBy: { updatedAt: "desc" },
-    take: 5000,
+    take: 4500,
   });
 
-  const cvEntries: MetadataRoute.Sitemap = researchers
-    .filter((r) => r.profileSlug)
-    .map((r) => ({
-      url: `${origin}${buildPublicCvPath(r.profileSlug!)}`,
-      lastModified: r.updatedAt,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
+  const cvEntries: MetadataRoute.Sitemap = researchers.flatMap((r) => {
+    if (!r.profileSlug) return [];
+    const arPath = buildPublicCvLocalePath(r.profileSlug, "ar");
+    const enPath = buildPublicCvLocalePath(r.profileSlug, "en");
+    return [
+      {
+        url: `${origin}${arPath}`,
+        lastModified: r.updatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+        alternates: {
+          languages: {
+            ar: `${origin}${arPath}`,
+            en: `${origin}${enPath}`,
+          },
+        },
+      },
+      {
+        url: `${origin}${enPath}`,
+        lastModified: r.updatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.75,
+        alternates: {
+          languages: {
+            ar: `${origin}${arPath}`,
+            en: `${origin}${enPath}`,
+          },
+        },
+      },
+    ];
+  });
 
   return [
     {

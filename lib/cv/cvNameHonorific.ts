@@ -3,12 +3,17 @@ import type { CvLocale } from "./cvLocale";
 export type CvHonorificInput = {
   academicTitle?: string | null;
   gender?: string | null;
-  /** هل أعلى/آخر شهادة دكتوراه */
+  /** هل الباحث حاصل على شهادة دكتوراه (أي مؤهل) */
   hasPhd: boolean;
   locale: CvLocale;
 };
 
-type TitleRank = "professor" | "assistant_professor" | "lecturer_family" | "other";
+type TitleRank =
+  | "professor"
+  | "assistant_professor"
+  | "lecturer"
+  | "assistant_lecturer"
+  | "other";
 
 function normalizeKey(value: string): string {
   return value.trim().replace(/\s+/g, " ");
@@ -17,7 +22,13 @@ function normalizeKey(value: string): string {
 function isFemale(gender: string | null | undefined): boolean {
   if (!gender) return false;
   const g = normalizeKey(gender).toLowerCase();
-  return g === "female" || g === "fem" || g === "f" || g === "أنثى" || g === "انثى";
+  return (
+    g === "female" ||
+    g === "fem" ||
+    g === "f" ||
+    g === "أنثى" ||
+    g === "انثى"
+  );
 }
 
 function resolveTitleRank(academicTitle: string | null | undefined): TitleRank {
@@ -41,20 +52,22 @@ function resolveTitleRank(academicTitle: string | null | undefined): TitleRank {
     lower === "assistant professor" ||
     lower === "asst. professor" ||
     lower === "asst professor" ||
-    lower === "associate professor" // بعض الترجمات الخاطئة
+    lower === "associate professor"
   ) {
     return "assistant_professor";
   }
 
   if (
-    raw === "مدرس" ||
     raw === "مدرس مساعد" ||
-    lower === "lecturer" ||
     lower === "assistant lecturer" ||
     lower === "asst. lecturer" ||
     lower === "asst lecturer"
   ) {
-    return "lecturer_family";
+    return "assistant_lecturer";
+  }
+
+  if (raw === "مدرس" || lower === "lecturer") {
+    return "lecturer";
   }
 
   return "other";
@@ -74,47 +87,69 @@ export function degreeIndicatesPhd(degree: string | null | undefined): boolean {
     lower === "doctorate" ||
     lower === "doctoral" ||
     lower.includes("phd") ||
-    lower.includes("doctorate")
+    lower.includes("doctorate") ||
+    lower.includes("دكتوراه")
+  );
+}
+
+/** هل أي مؤهل يشير إلى دكتوراه */
+export function degreesIncludePhd(
+  degrees: Array<{ degree?: string | null } | string | null | undefined>
+): boolean {
+  return degrees.some((d) =>
+    degreeIndicatesPhd(typeof d === "string" ? d : d?.degree)
   );
 }
 
 /**
- * صيغة التكريم أمام اسم الباحث:
- * - دكتوراه + أستاذ → الأستاذ الدكتور / الأستاذة الدكتورة
- * - دكتوراه + أستاذ مساعد → الأستاذ المساعد الدكتور / الأستاذة المساعدة الدكتورة
- * - دكتوراه + مدرس|مدرس مساعد → الدكتور / الدكتورة
- * - غير ذلك → السيد / السيدة حسب الجنس
+ * صيغة اللقب أمام الاسم في السيرة:
+ * - اللقب العلمي بصيغة المعرفة (المدرس / المدرس المساعد / الأستاذ ...)
+ * - مع الدكتوراه فقط تُضاف «الدكتور/الدكتورة» بعد اللقب
+ * - لا تُعرض كلمة الماجستير ولا صيغ السيد/السيدة
  */
-export function resolveCvNameHonorific(input: CvHonorificInput): string {
+export function resolveCvNameHonorific(input: CvHonorificInput): string | null {
   const female = isFemale(input.gender);
   const rank = resolveTitleRank(input.academicTitle);
+  const phd = input.hasPhd === true;
 
   if (input.locale === "en") {
-    if (input.hasPhd) {
-      if (rank === "professor") return "Prof. Dr.";
-      if (rank === "assistant_professor") return "Asst. Prof. Dr.";
-      if (rank === "lecturer_family") return "Dr.";
+    if (rank === "professor") return phd ? "Prof. Dr." : "Prof.";
+    if (rank === "assistant_professor") {
+      return phd ? "Asst. Prof. Dr." : "Asst. Prof.";
     }
-    return female ? "Ms." : "Mr.";
+    if (rank === "lecturer") return phd ? "Lecturer Dr." : "Lecturer";
+    if (rank === "assistant_lecturer") {
+      return phd ? "Asst. Lecturer Dr." : "Asst. Lecturer";
+    }
+    return null;
   }
 
-  // العربية مع مراعاة الجنس
-  if (input.hasPhd) {
-    if (rank === "professor") {
-      return female ? "الأستاذة الدكتورة" : "الأستاذ الدكتور";
-    }
-    if (rank === "assistant_professor") {
+  // العربية
+  if (rank === "professor") {
+    if (phd) return female ? "الأستاذة الدكتورة" : "الأستاذ الدكتور";
+    return female ? "الأستاذة" : "الأستاذ";
+  }
+  if (rank === "assistant_professor") {
+    if (phd) {
       return female ? "الأستاذة المساعدة الدكتورة" : "الأستاذ المساعد الدكتور";
     }
-    if (rank === "lecturer_family") {
-      return female ? "الدكتورة" : "الدكتور";
+    return female ? "الأستاذة المساعدة" : "الأستاذ المساعد";
+  }
+  if (rank === "lecturer") {
+    if (phd) return female ? "المدرسة الدكتورة" : "المدرس الدكتور";
+    return female ? "المدرسة" : "المدرس";
+  }
+  if (rank === "assistant_lecturer") {
+    if (phd) {
+      return female ? "المدرسة المساعدة الدكتورة" : "المدرس المساعد الدكتور";
     }
+    return female ? "المدرسة المساعدة" : "المدرس المساعد";
   }
 
-  return female ? "السيدة" : "السيد";
+  return null;
 }
 
-/** إزالة تكرار التكريم إن وُجد في بداية الاسم */
+/** إزالة تكرار اللقب/التكريم إن وُجد في بداية الاسم */
 export function stripLeadingHonorific(name: string, locale: CvLocale): string {
   const trimmed = name.trim();
   if (!trimmed) return trimmed;
@@ -122,7 +157,7 @@ export function stripLeadingHonorific(name: string, locale: CvLocale): string {
   if (locale === "en") {
     return trimmed
       .replace(
-        /^(asst\.?\s*prof\.?\s*dr\.|prof\.?\s*dr\.|dr\.|mr\.|mrs\.|ms\.|miss)\s+/i,
+        /^(asst\.?\s*lecturer\s*dr\.|lecturer\s*dr\.|asst\.?\s*prof\.?\s*dr\.|prof\.?\s*dr\.|asst\.?\s*lecturer|lecturer|asst\.?\s*prof\.?|prof\.?|dr\.|mr\.|mrs\.|ms\.|miss)\s+/i,
         ""
       )
       .trim();
@@ -130,7 +165,7 @@ export function stripLeadingHonorific(name: string, locale: CvLocale): string {
 
   return trimmed
     .replace(
-      /^(الأستاذة المساعدة الدكتورة|الأستاذ المساعد الدكتور|الأستاذة الدكتورة|الأستاذ الدكتور|الدكتورة|الدكتور|السيدة|السيد)\s+/u,
+      /^(المدرسة المساعدة الدكتورة|المدرس المساعد الدكتور|المدرسة الدكتورة|المدرس الدكتور|الأستاذة المساعدة الدكتورة|الأستاذ المساعد الدكتور|الأستاذة الدكتورة|الأستاذ الدكتور|المدرسة المساعدة|المدرس المساعد|المدرسة|المدرس|الأستاذة المساعدة|الأستاذ المساعد|الأستاذة|الأستاذ|الدكتورة|الدكتور|السيدة|السيد)\s+/u,
       ""
     )
     .trim();

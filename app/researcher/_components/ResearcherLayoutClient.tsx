@@ -12,6 +12,8 @@ import { onDashboardUpdate } from "@/lib/dashboardSync";
 interface ResearcherLayoutClientProps {
   user: {
     fullName: string;
+    /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
+    entity: string | null;
     roles: string[];
     avatarUrl: string | null;
   };
@@ -62,7 +64,7 @@ export function ResearcherLayoutClient({
       {/* Sidebar - Fixed on desktop; on mobile use Header menu (Drawer) */}
       <div className="hidden md:block print:hidden dashboard-print-hide">
       <Sidebar
-        user={{ fullName: user.fullName, department: "كلية العلوم" }}
+        user={{ fullName: user.fullName, entity: user.entity }}
         onActivitiesToggle={handleActivitiesToggle}
         isActivitiesOpen={isSubSidebarOpen}
       />
@@ -81,7 +83,11 @@ export function ResearcherLayoutClient({
       <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
         {/* Header - Sticky */}
         <div className="w-full flex-shrink-0 sticky top-0 z-30 print:hidden dashboard-print-hide">
-          <Header userName={user.fullName} avatarUrl={user.avatarUrl} />
+          <Header
+            userName={user.fullName}
+            entity={user.entity}
+            avatarUrl={user.avatarUrl}
+          />
         </div>
 
         {/* Page Content - Container with max-width */}

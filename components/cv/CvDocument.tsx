@@ -220,11 +220,15 @@ export function CvDocument({
       ? identity.fullNameEn || copy.researcherFallback
       : identity.fullNameAr || identity.fullNameEn || copy.researcherFallback;
 
+  // اللقب العلمي (+ الدكتور عند وجود دكتوراه) ثم الاسم الكامل — بلا سيد/ماجستير
+  const namePrefix = identity.nameHonorific?.trim() || null;
   const primaryName = formatCvDisplayName(
     rawPrimaryName,
-    identity.nameHonorific,
+    namePrefix,
     locale
   );
+  // الاسم الصافي للعرض بسطر منفصل على الهاتف
+  const nameOnly = formatCvDisplayName(rawPrimaryName, null, locale);
 
   // النسخة الإنجليزية لا تعرض أي اسم عربي ثانوي
   const secondaryName =
@@ -248,20 +252,31 @@ export function CvDocument({
     copy.additionalLink
   );
 
-  const personalEntries: Array<[string, string | null | undefined]> = [
-    [copy.nationality, personal.nationality],
-    [copy.province, personal.province],
-    [copy.district, personal.district],
-    [copy.area, personal.area],
-    [copy.address, personal.address],
-    [copy.dateOfBirth, personal.dateOfBirth],
-    [copy.gender, personal.gender],
-    [
-      copy.appointmentYear,
-      identity.appointmentYear != null ? String(identity.appointmentYear) : null,
-    ],
-  ];
+  // الصفحة العامة: محظور ما عدا تاريخ الميلاد عند موافقة صريحة فقط (يأتي منفّى من الخادم)
+  const personalEntries: Array<[string, string | null | undefined]> =
+    mode === "public"
+      ? [[copy.dateOfBirth, personal.dateOfBirth]]
+      : [
+          [copy.nationality, personal.nationality],
+          [copy.province, personal.province],
+          [copy.district, personal.district],
+          [copy.area, personal.area],
+          [copy.address, personal.address],
+          [copy.dateOfBirth, personal.dateOfBirth],
+          [copy.gender, personal.gender],
+          [
+            copy.appointmentYear,
+            identity.appointmentYear != null
+              ? String(identity.appointmentYear)
+              : null,
+          ],
+        ];
   const hasPersonal = personalEntries.some(([, v]) => Boolean(v));
+  // الهاتف العام يظهر فقط إن مرّره الخادم بعد الموافقة الصريحة
+  const showPhone = Boolean(identity.phone);
+  const showEmployeeNumber =
+    mode !== "public" && Boolean(identity.employeeNumber);
+  const showEmail = Boolean(identity.email);
 
   const hasLanguages = languages.length > 0;
   const hasSkills = skills.length > 0;
@@ -342,14 +357,24 @@ export function CvDocument({
             )}
 
             <div className={`min-w-0 flex-1 ${isRtl ? "text-right" : "text-left"}`}>
-              {identity.academicTitle ? (
-                <p className="mb-0.5 text-[9.5pt] font-medium text-[#93c5fd]">
-                  {identity.academicTitle}
-                </p>
-              ) : null}
-              <h1 className="text-[16pt] font-extrabold leading-tight tracking-tight sm:text-[18pt]">
-                {primaryName}
-              </h1>
+              {/* هاتف: اللقب بسطر والاسم بسطر — شاشات أوسع/طباعة: سطر واحد */}
+              {namePrefix ? (
+                <>
+                  <p className="mb-0.5 text-[10pt] font-semibold leading-snug text-[#93c5fd] sm:hidden print:hidden">
+                    {namePrefix}
+                  </p>
+                  <h1 className="text-[15pt] font-extrabold leading-tight tracking-tight sm:hidden print:hidden">
+                    {nameOnly}
+                  </h1>
+                  <h1 className="hidden text-[16pt] font-extrabold leading-tight tracking-tight sm:block sm:text-[18pt] print:block">
+                    {primaryName}
+                  </h1>
+                </>
+              ) : (
+                <h1 className="text-[16pt] font-extrabold leading-tight tracking-tight sm:text-[18pt]">
+                  {primaryName}
+                </h1>
+              )}
               {secondaryName ? (
                 <p
                   className="mt-0.5 text-[10pt] font-medium text-white/80"
@@ -368,7 +393,7 @@ export function CvDocument({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/20 pt-3 text-[8.5pt] text-white/90">
-            {identity.email ? (
+            {showEmail ? (
               <span dir="ltr" className="inline-flex items-center gap-1">
                 <span aria-hidden className="opacity-70">
                   ✉
@@ -376,7 +401,7 @@ export function CvDocument({
                 {identity.email}
               </span>
             ) : null}
-            {identity.phone ? (
+            {showPhone ? (
               <span dir="ltr" className="inline-flex items-center gap-1">
                 <span aria-hidden className="opacity-70">
                   ☎
@@ -384,7 +409,7 @@ export function CvDocument({
                 {identity.phone}
               </span>
             ) : null}
-            {identity.employeeNumber ? (
+            {showEmployeeNumber ? (
               <span className="inline-flex items-center gap-1">
                 <span className="opacity-70">{copy.employeeNumber}:</span>
                 {identity.employeeNumber}

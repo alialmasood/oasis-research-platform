@@ -1,22 +1,68 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
 import { getSiteOrigin } from "@/lib/cv/siteUrl";
 import { buildPublicCvPath } from "@/lib/cv/slug";
+import {
+  getPublicDirectoryFilterOptions,
+  listPublicDirectoryResearchers,
+} from "@/lib/cv/publicAcademicProfile";
 
-export const revalidate = 1800;
+/** حيّ: إيقاف الظهور العالمي ينعكس فوراً في الدليل */
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function first(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return value ?? "";
+}
+
+function hasActiveFilters(params: {
+  q: string;
+  entity: string;
+  department: string;
+  academicTitle: string;
+  generalSpecialization: string;
+  specificSpecialization: string;
+}): boolean {
+  return Boolean(
+    params.q ||
+      params.entity ||
+      params.department ||
+      params.academicTitle ||
+      params.generalSpecialization ||
+      params.specificSpecialization
+  );
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
   const origin = getSiteOrigin();
+  const sp = await searchParams;
+  const filtered = hasActiveFilters({
+    q: first(sp.q),
+    entity: first(sp.entity),
+    department: first(sp.department),
+    academicTitle: first(sp.academicTitle),
+    generalSpecialization: first(sp.generalSpecialization),
+    specificSpecialization: first(sp.specificSpecialization),
+  });
+
   return {
     title: "دليل الباحثين — منصة البحث العلمي | جامعة البصرة",
     description:
       "دليل علني لباحثي وتدريسيي جامعة البصرة: السير الذاتية والأنشطة الأكاديمية قابلة للمشاهدة والبحث عبر الإنترنت.",
-    robots: { index: true, follow: true },
+    robots: filtered
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
     alternates: { canonical: `${origin}/researchers` },
     openGraph: {
       title: "دليل الباحثين — جامعة البصرة",
-      description: "اطّلع على السير الأكاديمية للباحثين والتدريسيين في جامعة البصرة.",
+      description:
+        "اطّلع على السير الأكاديمية للباحثين والتدريسيين في جامعة البصرة.",
       url: `${origin}/researchers`,
       type: "website",
       locale: "ar_IQ",
@@ -24,60 +70,136 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/**
- * دليل الباحثين للقراءة فقط.
- * لا يكتب على قاعدة البيانات أثناء البناء/التوليد —
- * الروابط الناقصة تُملأ عبر التسجيل أو تصدير السيرة أو السكربت المستقل.
- */
-export default async function PublicResearchersDirectoryPage() {
-  const researchers = await prisma.user.findMany({
-    where: {
-      role: "RESEARCHER",
-      isActive: true,
-      cvPublicEnabled: true,
-      profileSlug: { not: null },
-    },
-    select: {
-      id: true,
-      fullNameAr: true,
-      fullNameEn: true,
-      academicTitle: true,
-      entity: true,
-      department: true,
-      generalSpecialization: true,
-      specificSpecialization: true,
-      profileSlug: true,
-      researcherProfile: {
-        select: { headline: true, avatarData: true },
-      },
-    },
-    orderBy: [{ fullNameAr: "asc" }, { fullNameEn: "asc" }],
-    take: 2000,
-  });
+function buildPageHref(
+  base: Record<string, string>,
+  page: number
+): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(base)) {
+    if (v) params.set(k, v);
+  }
+  if (page > 1) params.set("page", String(page));
+  const qs = params.toString();
+  return qs ? `/researchers?${qs}` : "/researchers";
+}
+
+export default async function PublicResearchersDirectoryPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const sp = await searchParams;
+  const filters = {
+    q: first(sp.q).trim(),
+    entity: first(sp.entity).trim(),
+    department: first(sp.department).trim(),
+    academicTitle: first(sp.academicTitle).trim(),
+    generalSpecialization: first(sp.generalSpecialization).trim(),
+    specificSpecialization: first(sp.specificSpecialization).trim(),
+  };
+  const page = Math.max(1, Number.parseInt(first(sp.page) || "1", 10) || 1);
+
+  const [options, result] = await Promise.all([
+    getPublicDirectoryFilterOptions(),
+    listPublicDirectoryResearchers({ ...filters, page, pageSize: 24 }),
+  ]);
+
+  const filterBase = { ...filters };
 
   return (
     <div className="min-h-screen bg-slate-50" dir="rtl">
       <header className="border-b border-slate-200 bg-[#1e3a5f] text-white">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
           <p className="text-sm text-blue-200">جامعة البصرة · منصة البحث العلمي</p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">دليل الباحثين والتدريسيين</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/80 leading-relaxed">
-            صفحات عامة للقراءة فقط — يمكن لأي شخص الاطلاع على السيرة والأنشطة الأكاديمية دون تسجيل دخول،
-            ودون إمكانية التعديل على الحساب.
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+            دليل الباحثين والتدريسيين
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
+            صفحات عامة للقراءة فقط — يمكن لأي شخص الاطلاع على السيرة والأنشطة
+            الأكاديمية دون تسجيل دخول، ودون إمكانية التعديل على الحساب.
           </p>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-        {researchers.length === 0 ? (
+        <form
+          method="get"
+          action="/researchers"
+          className="mb-5 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <label className="block text-[11px] text-slate-500 sm:col-span-2 lg:col-span-3">
+            بحث بالاسم أو التخصص أو الاهتمامات
+            <input
+              name="q"
+              defaultValue={filters.q}
+              placeholder="مثال: كيمياء · Basrah · Organic"
+              className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-900"
+            />
+          </label>
+
+          <FilterSelect
+            name="entity"
+            label="الكلية / التشكيل"
+            value={filters.entity}
+            options={options.entities}
+          />
+          <FilterSelect
+            name="department"
+            label="القسم"
+            value={filters.department}
+            options={options.departments}
+          />
+          <FilterSelect
+            name="academicTitle"
+            label="اللقب العلمي"
+            value={filters.academicTitle}
+            options={options.academicTitles}
+          />
+          <FilterSelect
+            name="generalSpecialization"
+            label="التخصص العام"
+            value={filters.generalSpecialization}
+            options={options.generalSpecializations}
+          />
+          <FilterSelect
+            name="specificSpecialization"
+            label="التخصص الدقيق"
+            value={filters.specificSpecialization}
+            options={options.specificSpecializations}
+          />
+
+          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+            <button
+              type="submit"
+              className="rounded-md bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#254a75]"
+            >
+              تطبيق
+            </button>
+            <Link
+              href="/researchers"
+              className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            >
+              مسح
+            </Link>
+          </div>
+        </form>
+
+        <p className="mb-3 text-xs text-slate-500">
+          {result.total} باحث منشور
+          {result.totalPages > 1
+            ? ` · الصفحة ${result.page} من ${result.totalPages}`
+            : null}
+        </p>
+
+        {result.items.length === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-            لا يوجد باحثون منشورون حالياً.
+            لا يوجد باحثون مطابقون لخيارات البحث الحالية.
           </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {researchers.map((r) => {
+            {result.items.map((r) => {
               const name = r.fullNameAr || r.fullNameEn || "باحث";
-              const href = buildPublicCvPath(r.profileSlug!);
+              const href = buildPublicCvPath(r.profileSlug);
               const specs = [r.generalSpecialization, r.specificSpecialization]
                 .filter(Boolean)
                 .join(" — ");
@@ -88,7 +210,7 @@ export default async function PublicResearchersDirectoryPage() {
                     className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
                   >
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-lg font-bold text-[#1e3a5f]">
-                      {r.researcherProfile?.avatarData ? (
+                      {r.hasAvatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={`/api/avatar/${r.id}`}
@@ -101,23 +223,33 @@ export default async function PublicResearchersDirectoryPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       {r.academicTitle ? (
-                        <p className="text-[11px] text-blue-700 font-medium">{r.academicTitle}</p>
+                        <p className="text-[11px] font-medium text-blue-700">
+                          {r.academicTitle}
+                        </p>
                       ) : null}
-                      <h2 className="text-sm font-semibold text-slate-900 truncate">{name}</h2>
+                      <h2 className="truncate text-sm font-semibold text-slate-900">
+                        {name}
+                      </h2>
                       {r.fullNameEn && r.fullNameAr ? (
-                        <p className="text-[11px] text-slate-500 truncate" dir="ltr">
+                        <p
+                          className="truncate text-[11px] text-slate-500"
+                          dir="ltr"
+                        >
                           {r.fullNameEn}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 text-[11px] text-slate-600 truncate">
-                        {[r.entity, r.department].filter(Boolean).join(" · ") || "—"}
+                      <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                        {[r.entity, r.department].filter(Boolean).join(" · ") ||
+                          "—"}
                       </p>
                       {specs ? (
-                        <p className="text-[10px] text-slate-500 truncate">{specs}</p>
+                        <p className="truncate text-[10px] text-slate-500">
+                          {specs}
+                        </p>
                       ) : null}
-                      {r.researcherProfile?.headline ? (
-                        <p className="mt-1 text-[10px] text-slate-500 line-clamp-2">
-                          {r.researcherProfile.headline}
+                      {r.headline ? (
+                        <p className="mt-1 line-clamp-2 text-[10px] text-slate-500">
+                          {r.headline}
                         </p>
                       ) : null}
                     </div>
@@ -128,10 +260,90 @@ export default async function PublicResearchersDirectoryPage() {
           </ul>
         )}
 
+        {result.totalPages > 1 ? (
+          <nav
+            className="mt-6 flex flex-wrap items-center justify-center gap-2"
+            aria-label="ترقيم الصفحات"
+          >
+            {result.page > 1 ? (
+              <Link
+                rel="prev"
+                href={buildPageHref(filterBase, result.page - 1)}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+              >
+                السابق
+              </Link>
+            ) : null}
+            {Array.from({ length: result.totalPages }, (_, i) => i + 1)
+              .filter((p) => {
+                // روابط HTML حقيقية لاكتشاف الصفحات من محركات البحث
+                if (result.totalPages <= 12) return true;
+                return (
+                  p === 1 ||
+                  p === result.totalPages ||
+                  Math.abs(p - result.page) <= 2
+                );
+              })
+              .map((p) => (
+                <Link
+                  key={p}
+                  href={buildPageHref(filterBase, p)}
+                  aria-current={p === result.page ? "page" : undefined}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                    p === result.page
+                      ? "border-[#1e3a5f] bg-[#1e3a5f] text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {p}
+                </Link>
+              ))}
+            {result.page < result.totalPages ? (
+              <Link
+                rel="next"
+                href={buildPageHref(filterBase, result.page + 1)}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+              >
+                التالي
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
+
         <p className="mt-8 text-center text-xs text-slate-400">
           المشاهدة عامة · التعديل متاح لصاحب الحساب فقط بعد تسجيل الدخول
         </p>
       </main>
     </div>
+  );
+}
+
+function FilterSelect({
+  name,
+  label,
+  value,
+  options,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  options: string[];
+}) {
+  return (
+    <label className="block text-[11px] text-slate-500">
+      {label}
+      <select
+        name={name}
+        defaultValue={value}
+        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-2 text-sm text-slate-900"
+      >
+        <option value="">الكل</option>
+        {options.map((opt) => (
+          <option key={opt} value={opt}>
+            {opt}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

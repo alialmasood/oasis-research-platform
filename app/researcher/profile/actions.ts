@@ -197,6 +197,19 @@ export async function updateBasicInfo(
   const session = await getSessionUser();
   if (!session) return { error: "غير مصرح" };
 
+  const fullNameAr = data.fullNameAr?.trim() ?? "";
+  const fullNameEn = data.fullNameEn?.trim() ?? "";
+
+  if (!fullNameAr) {
+    return { error: "الاسم الثلاثي بالعربية مطلوب" };
+  }
+  if (!fullNameEn) {
+    return { error: "الاسم الثلاثي بالإنجليزية مطلوب" };
+  }
+  if (fullNameAr.length > 120 || fullNameEn.length > 120) {
+    return { error: "الاسم طويل جداً (الحد الأقصى 120 حرفاً)" };
+  }
+
   const appointmentYear = data.appointmentYear
     ? parseInt(data.appointmentYear, 10)
     : null;
@@ -204,10 +217,12 @@ export async function updateBasicInfo(
     return { error: "سنة التعيين غير صالحة" };
   }
 
-  // الاسم (عربي/إنجليزي) والبريد والجنس وتاريخ الميلاد لا يُحدّثان — الجنس وتاريخ الميلاد من صفحة السيرة الذاتية
+  // البريد والجنس وتاريخ الميلاد لا يُحدّثان من هنا — الجنس وتاريخ الميلاد من صفحة السيرة الذاتية
   await prisma.user.update({
     where: { id: session.id },
     data: {
+      fullNameAr,
+      fullNameEn,
       academicTitle: data.academicTitle || null,
       phone: data.phone || null,
       employeeNumber: data.employeeNumber || null,

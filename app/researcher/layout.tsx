@@ -21,18 +21,39 @@ export default async function ResearcherLayout({
   }
 
   const activityCounts = await getResearcherActivityCounts(user.id);
-  const profile = await prisma.researcherProfile.findUnique({
-    where: { userId: user.id },
-    select: { avatarUrl: true, avatarData: true },
-  });
+  const [profile, affiliation] = await Promise.all([
+    prisma.researcherProfile.findUnique({
+      where: { userId: user.id },
+      select: { avatarUrl: true, avatarData: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        entity: true,
+        fullNameAr: true,
+        fullNameEn: true,
+      },
+    }),
+  ]);
 
   const avatarUrl = profile?.avatarData
     ? `/api/avatar/${user.id}`
     : resolvePublicUrl(profile?.avatarUrl);
 
+  const fullName =
+    affiliation?.fullNameAr ||
+    affiliation?.fullNameEn ||
+    user.fullName;
+
   return (
     <ResearcherLayoutClient
-      user={{ ...user, avatarUrl }}
+      user={{
+        ...user,
+        fullName,
+        /** التشكيل/الكلية من الانتماء الأكاديمي (تسجيل الحساب) */
+        entity: affiliation?.entity ?? null,
+        avatarUrl,
+      }}
       activityCounts={activityCounts}
     >
       {children}

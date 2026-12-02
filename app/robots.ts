@@ -8,13 +8,21 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/cv/", "/researchers", "/about/", "/humans.txt"],
+        allow: [
+          "/",
+          "/cv/",
+          "/researchers",
+          "/about/",
+          "/humans.txt",
+          "/api/avatar/",
+        ],
         disallow: [
           "/researcher/",
           "/admin/",
           "/super-admin/",
           "/login",
           "/register",
+          "/reset-password",
           "/api/",
         ],
       },

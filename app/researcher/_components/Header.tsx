@@ -25,6 +25,8 @@ import { MobileSidebar } from "./MobileSidebar";
 
 interface HeaderProps {
   userName: string;
+  /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
+  entity?: string | null;
   avatarUrl: string | null;
 }
 
@@ -69,7 +71,7 @@ function getPageTitle(pathname: string): string {
   return match ? pageTitles[match] : "واحة الباحث";
 }
 
-export function Header({ userName, avatarUrl }: HeaderProps) {
+export function Header({ userName, entity, avatarUrl }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -103,7 +105,7 @@ export function Header({ userName, avatarUrl }: HeaderProps) {
               <MobileSidebar
                 user={{
                   fullName: userName,
-                  department: "كلية العلوم",
+                  entity: entity ?? null,
                   avatarUrl,
                 }}
                 onNavigate={() => setMobileMenuOpen(false)}
@@ -169,7 +171,9 @@ export function Header({ userName, avatarUrl }: HeaderProps) {
               <DropdownMenuLabel>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{userName}</span>
-                  <span className="text-xs text-gray-500">باحث</span>
+                  <span className="text-xs text-gray-500 truncate">
+                    {entity?.trim() || "باحث"}
+                  </span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

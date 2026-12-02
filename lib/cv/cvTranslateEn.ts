@@ -1,6 +1,6 @@
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
 import {
-  degreeIndicatesPhd,
+  degreesIncludePhd,
   resolveCvNameHonorific,
 } from "./cvNameHonorific";
 
@@ -427,7 +427,7 @@ export async function toFullyEnglishCvData(data: FullCvData): Promise<FullCvData
   const nameHonorific = resolveCvNameHonorific({
     academicTitle: data.identity.academicTitle,
     gender: data.personal.gender,
-    hasPhd: degreeIndicatesPhd(data.degrees[0]?.degree),
+    hasPhd: degreesIncludePhd(data.degrees),
     locale: "en",
   });
 

@@ -35,7 +35,8 @@ import { cn } from "@/lib/utils";
 interface SidebarProps {
   user: {
     fullName: string;
-    department?: string;
+    /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
+    entity?: string | null;
   };
   onActivitiesToggle?: () => void;
   isActivitiesOpen?: boolean;
@@ -147,6 +148,12 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
               Oasis Research Platform
             </span>
           </div>
+        </div>
+        <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5">
+          <p className="text-sm font-semibold text-slate-900 truncate">{user.fullName}</p>
+          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+            {user.entity?.trim() || "—"}
+          </p>
         </div>
       </div>
 

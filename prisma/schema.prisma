@@ -85,8 +85,35 @@ model User {
   conversationsAsLow DirectConversation[] @relation("ConversationLow")
   conversationsAsHigh DirectConversation[] @relation("ConversationHigh")
   passwordResetTokens PasswordResetToken[]
+  academicVisibilitySettings AcademicVisibilitySettings?
 
   @@map("users")
+}
+
+// ============================================
+// Global Academic Visibility (Phase 2)
+// ============================================
+
+/** إعدادات نشر الملف الأكاديمي العام — One-to-One مع الباحث */
+model AcademicVisibilitySettings {
+  id                          String    @id @default(cuid())
+  userId                      String    @unique @map("user_id")
+  /** مفاتيح أقسام ثابتة فقط — تُتحقق على الخادم عبر visibilityPolicy */
+  sections                    Json      @default("{}")
+  showAvatar                  Boolean   @default(true) @map("show_avatar")
+  showInstitutionalEmail      Boolean   @default(true) @map("show_institutional_email")
+  phoneConsent                Boolean   @default(false) @map("phone_consent")
+  phoneConsentAt              DateTime? @map("phone_consent_at")
+  phoneConsentRevokedAt       DateTime? @map("phone_consent_revoked_at")
+  dateOfBirthConsent          Boolean   @default(false) @map("date_of_birth_consent")
+  dateOfBirthConsentAt        DateTime? @map("date_of_birth_consent_at")
+  dateOfBirthConsentRevokedAt DateTime? @map("date_of_birth_consent_revoked_at")
+  createdAt                   DateTime  @default(now()) @map("created_at")
+  updatedAt                   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("academic_visibility_settings")
 }
 
 // ============================================

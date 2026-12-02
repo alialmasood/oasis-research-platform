@@ -158,6 +158,8 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       ...prev,
       user: {
         ...prev.user,
+        fullNameAr: basicInfoForm.fullNameAr.trim() || null,
+        fullNameEn: basicInfoForm.fullNameEn.trim() || null,
         academicTitle: basicInfoForm.academicTitle || null,
         phone: basicInfoForm.phone || null,
         employeeNumber: basicInfoForm.employeeNumber || null,
@@ -510,17 +512,46 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
                   <Label className={labelClass}>الاسم الثلاثي (عربي)</Label>
                   <Input
-                    value={profile.user.fullNameAr ?? displayName}
-                    readOnly
-                    className={readonlyInputClass}
+                    value={
+                      isEditingBasicInfo
+                        ? basicInfoForm.fullNameAr
+                        : (profile.user.fullNameAr ?? displayName)
+                    }
+                    readOnly={!isEditingBasicInfo}
+                    onChange={(e) =>
+                      isEditingBasicInfo &&
+                      setBasicInfoForm((f) => ({
+                        ...f,
+                        fullNameAr: e.target.value,
+                      }))
+                    }
+                    className={
+                      isEditingBasicInfo ? editInputClass : readonlyInputClass
+                    }
+                    placeholder="الاسم الثلاثي بالعربية"
                   />
                 </div>
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
                   <Label className={labelClass}>الاسم الثلاثي (إنجليزي)</Label>
                   <Input
-                    value={profile.user.fullNameEn ?? ""}
-                    readOnly
-                    className={readonlyInputClass}
+                    value={
+                      isEditingBasicInfo
+                        ? basicInfoForm.fullNameEn
+                        : (profile.user.fullNameEn ?? "")
+                    }
+                    readOnly={!isEditingBasicInfo}
+                    onChange={(e) =>
+                      isEditingBasicInfo &&
+                      setBasicInfoForm((f) => ({
+                        ...f,
+                        fullNameEn: e.target.value,
+                      }))
+                    }
+                    className={
+                      isEditingBasicInfo ? editInputClass : readonlyInputClass
+                    }
+                    placeholder="Full name in English"
+                    dir="ltr"
                   />
                 </div>
                 <div className="space-y-1 md:space-y-1.5 min-w-0">

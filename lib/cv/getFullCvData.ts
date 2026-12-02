@@ -41,7 +41,7 @@ import {
 } from "./cvLocale";
 import { toFullyEnglishCvData } from "./cvTranslateEn";
 import {
-  degreeIndicatesPhd,
+  degreesIncludePhd,
   resolveCvNameHonorific,
 } from "./cvNameHonorific";
 
@@ -278,9 +278,7 @@ export async function getFullCvData(
 
   const academicTitleRaw =
     user.researcherProfile?.academicTitle || user.academicTitle || null;
-  // academicDegrees مرتّبة تنازليًا حسب سنة التخرج → الأولى هي آخر شهادة
-  const latestDegree = user.academicDegrees[0]?.degree ?? null;
-  const hasPhd = degreeIndicatesPhd(latestDegree);
+  const hasPhd = degreesIncludePhd(user.academicDegrees);
   const nameHonorific = resolveCvNameHonorific({
     academicTitle: academicTitleRaw,
     gender: genderRaw ? String(genderRaw) : null,
@@ -471,23 +469,16 @@ export async function getFullCvData(
   return result;
 }
 
+/**
+ * مسار عام فقط — يعيد Allowlist الأكاديمي دون البيانات الشخصية.
+ * للتصدير الخاص استخدم getFullCvData(userId) لصاحب الحساب.
+ */
 export async function getFullCvDataBySlug(
   slug: string,
   locale: CvLocale = "ar"
 ): Promise<FullCvData | null> {
-  const normalized = slug.trim().toLowerCase();
-  if (!normalized) return null;
-
-  const user = await prisma.user.findFirst({
-    where: {
-      profileSlug: normalized,
-      isActive: true,
-      role: "RESEARCHER",
-      cvPublicEnabled: true,
-    },
-    select: { id: true },
-  });
-
-  if (!user) return null;
-  return getFullCvData(user.id, locale);
+  const { getPublicAcademicProfileBySlug } = await import(
+    "./publicAcademicProfile"
+  );
+  return getPublicAcademicProfileBySlug(slug, locale);
 }

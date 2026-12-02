@@ -37,7 +37,8 @@ import { SheetClose, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 interface MobileSidebarProps {
   user: {
     fullName: string;
-    department?: string;
+    /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
+    entity?: string | null;
     avatarUrl?: string | null;
   };
   onNavigate?: () => void;
@@ -197,7 +198,7 @@ export function MobileSidebar({ user, onNavigate }: MobileSidebarProps) {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-slate-900 truncate">{user.fullName}</p>
             <p className="text-[11px] text-slate-500 truncate">
-              {user.department || "كلية العلوم"}
+              {user.entity?.trim() || "—"}
             </p>
           </div>
         </div>
