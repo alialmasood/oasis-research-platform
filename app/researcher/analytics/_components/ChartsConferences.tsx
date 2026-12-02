@@ -53,7 +53,7 @@ export function ChartsConferences({ data }: ChartsConferencesProps) {
             <p className="text-[10px] md:text-xs text-slate-500 mt-1">ابدأ بإضافة مؤتمر جديد لتظهر البيانات هنا.</p>
           </div>
           <Button asChild size="sm" className="mt-1 h-8 text-[10px] md:text-sm md:h-9">
-            <Link href="/researcher/activities/conferences">إضافة مؤتمر</Link>
+            <Link href="/researcher/activities/conferences?add=1">إضافة مؤتمر</Link>
           </Button>
         </div>
       ) : (

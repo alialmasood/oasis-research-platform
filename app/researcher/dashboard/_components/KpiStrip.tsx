@@ -44,7 +44,7 @@ export function KpiStrip({ kpis }: KpiStripProps) {
           description="لم يتم إضافة أي بحوث بعد. ابدأ بإضافة أول بحث لك."
           icon={BookOpen}
           actionLabel="إضافة بحث جديد"
-          actionHref="/researcher/research"
+          actionHref="/researcher/activities/research?add=1"
         />
       </div>
     );

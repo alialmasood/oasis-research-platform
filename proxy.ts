@@ -19,14 +19,28 @@ export function proxy(request: NextRequest) {
   if (httpsRedirect) return httpsRedirect;
 
   // Allow public routes
-  const publicRoutes = ["/", "/login", "/register", "/api/auth/login"];
-  const isPublicRoute = publicRoutes.some((route) =>
-    request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith(route)
+  const pathname = request.nextUrl.pathname;
+  const publicRoutes = [
+    "/",
+    "/login",
+    "/register",
+    "/reset-password",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+  ];
+  const isPublicRoute = publicRoutes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`) || pathname.startsWith(route)
   );
+  const isPasswordResetSurface =
+    pathname === "/reset-password" ||
+    pathname.startsWith("/api/auth/forgot-password") ||
+    pathname.startsWith("/api/auth/reset-password");
 
   if (isPublicRoute) {
     const res = NextResponse.next();
-    addSecurityHeaders(res);
+    addSecurityHeaders(res, { passwordReset: isPasswordResetSurface });
     return res;
   }
 
@@ -42,11 +56,20 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-function addSecurityHeaders(response: NextResponse) {
+function addSecurityHeaders(
+  response: NextResponse,
+  options?: { passwordReset?: boolean }
+) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-XSS-Protection", "1; mode=block");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set(
+    "Referrer-Policy",
+    options?.passwordReset ? "no-referrer" : "strict-origin-when-cross-origin"
+  );
+  if (options?.passwordReset) {
+    response.headers.set("Cache-Control", "no-store");
+  }
   if (isProduction) {
     response.headers.set(
       "Strict-Transport-Security",

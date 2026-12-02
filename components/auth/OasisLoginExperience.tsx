@@ -19,6 +19,8 @@ function LoginAuthFormInner() {
   const [showToast, setShowToast] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState("");
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [validationErrors, setValidationErrors] = useState({
     identifier: "",
@@ -89,15 +91,74 @@ function LoginAuthFormInner() {
     }
   };
 
-  const handleForgotSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const message = forgotEmail.trim()
-      ? ""
-      : "يرجى إدخال البريد الجامعي لاستعادة كلمة المرور.";
-    setValidationErrors((prev) => ({ ...prev, forgotEmail: message }));
-    if (message) return;
+  const openForgotModal = () => {
+    setForgotSuccess("");
+    setForgotLoading(false);
+    setValidationErrors((prev) => ({ ...prev, forgotEmail: "" }));
+    setShowForgotModal(true);
+  };
+
+  const closeForgotModal = () => {
+    if (forgotLoading) return;
     setShowForgotModal(false);
     setForgotEmail("");
+    setForgotSuccess("");
+    setValidationErrors((prev) => ({ ...prev, forgotEmail: "" }));
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (forgotLoading) return;
+
+    const trimmed = forgotEmail.trim();
+    if (!trimmed) {
+      setValidationErrors((prev) => ({
+        ...prev,
+        forgotEmail: "يرجى إدخال البريد الإلكتروني الجامعي.",
+      }));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setValidationErrors((prev) => ({
+        ...prev,
+        forgotEmail: "صيغة البريد الإلكتروني غير صحيحة.",
+      }));
+      return;
+    }
+
+    setForgotLoading(true);
+    setForgotSuccess("");
+    setValidationErrors((prev) => ({ ...prev, forgotEmail: "" }));
+
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok && response.status === 400 && data?.error) {
+        setValidationErrors((prev) => ({
+          ...prev,
+          forgotEmail: String(data.error),
+        }));
+        return;
+      }
+
+      setForgotSuccess(
+        typeof data?.message === "string" && data.message
+          ? data.message
+          : "إذا كان البريد الإلكتروني مرتبطًا بحساب مسجل ومؤهل في منصة واحة الباحث، فسيتم إرسال رابط استعادة كلمة المرور إليه. يرجى مراجعة صندوق البريد الوارد أو البريد غير المرغوب فيه."
+      );
+    } catch {
+      setValidationErrors((prev) => ({
+        ...prev,
+        forgotEmail: "تعذر الاتصال بالخادم. تحقق من الشبكة ثم حاول مرة أخرى.",
+      }));
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   return (
@@ -209,7 +270,7 @@ function LoginAuthFormInner() {
         <div className="flex items-start justify-between gap-3 text-sm">
           <button
             type="button"
-            onClick={() => setShowForgotModal(true)}
+            onClick={openForgotModal}
             className="text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:underline"
             disabled={loading}
           >
@@ -226,7 +287,7 @@ function LoginAuthFormInner() {
             <span>
               تذكرني
               <span className="block text-[11px] text-slate-400">
-                احفظ بيانات الدخول على هذا الجهاز.
+                ابقَ مسجّلاً على هذا الجهاز حتى تضغط تسجيل الخروج.
               </span>
             </span>
           </label>
@@ -271,7 +332,9 @@ function LoginAuthFormInner() {
         <ForgotPasswordModal
           email={forgotEmail}
           error={validationErrors.forgotEmail}
-          onClose={() => setShowForgotModal(false)}
+          success={forgotSuccess}
+          loading={forgotLoading}
+          onClose={closeForgotModal}
           onChange={(value) => {
             setForgotEmail(value);
             if (validationErrors.forgotEmail) {
@@ -288,6 +351,8 @@ function LoginAuthFormInner() {
 type ForgotPasswordModalProps = {
   email: string;
   error: string;
+  success: string;
+  loading: boolean;
   onChange: (value: string) => void;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
@@ -296,47 +361,111 @@ type ForgotPasswordModalProps = {
 function ForgotPasswordModal({
   email,
   error,
+  success,
+  loading,
   onChange,
   onSubmit,
   onClose,
 }: ForgotPasswordModalProps) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !loading) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [loading, onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="forgot-password-title"
+    >
       <button
         type="button"
         className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm"
-        aria-label="إغلاق"
+        aria-label="إغلاق نافذة استعادة كلمة المرور"
         onClick={onClose}
+        disabled={loading}
       />
       <Card className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
         <div className="text-center space-y-1 mb-4">
-          <div className="text-sm font-semibold text-slate-800">استعادة كلمة المرور</div>
-          <div className="text-xs text-slate-500">أدخل بريدك الجامعي لإرسال رابط الاستعادة.</div>
+          <div id="forgot-password-title" className="text-sm font-semibold text-slate-800">
+            استعادة كلمة المرور
+          </div>
+          <div className="text-xs text-slate-500 leading-relaxed">
+            أدخل البريد الإلكتروني الجامعي المرتبط بحسابك في منصة واحة الباحث، وسنرسل إليك رابطًا لتعيين كلمة مرور جديدة.
+          </div>
         </div>
-        <form onSubmit={onSubmit} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="forgotEmail" className="text-xs font-medium text-slate-600">
-              البريد الجامعي
-            </Label>
-            <Input
-              id="forgotEmail"
-              type="email"
-              placeholder="name@uobasrah.edu.iq"
-              value={email}
-              onChange={(e) => onChange(e.target.value)}
-              className="h-10 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 focus-visible:border-[#2563EB]"
-            />
-            {error && <p className="text-xs text-red-600">{error}</p>}
+
+        {success ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs leading-relaxed text-emerald-800">
+              <div className="mb-1 flex items-center justify-center gap-1.5 font-semibold">
+                <CheckCircle2 className="h-4 w-4" />
+                تم استلام الطلب
+              </div>
+              {success}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Button type="button" variant="secondary" onClick={onClose}>
+                إغلاق
+              </Button>
+              <Button
+                type="button"
+                className="bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                onClick={onClose}
+              >
+                العودة إلى تسجيل الدخول
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              إلغاء
-            </Button>
-            <Button type="submit" className="bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
-              إرسال الرابط
-            </Button>
-          </div>
-        </form>
+        ) : (
+          <form onSubmit={onSubmit} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="forgotEmail" className="text-xs font-medium text-slate-600">
+                البريد الإلكتروني الجامعي
+              </Label>
+              <Input
+                id="forgotEmail"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="name@uobasrah.edu.iq"
+                value={email}
+                onChange={(e) => onChange(e.target.value)}
+                disabled={loading}
+                aria-invalid={Boolean(error)}
+                className="h-10 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 focus-visible:border-[#2563EB]"
+              />
+              {error && (
+                <p className="text-xs text-red-600" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
+                إلغاء
+              </Button>
+              <Button
+                type="submit"
+                className="bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                    جاري الإرسال...
+                  </>
+                ) : (
+                  "إرسال رابط الاستعادة"
+                )}
+              </Button>
+            </div>
+          </form>
+        )}
       </Card>
     </div>
   );

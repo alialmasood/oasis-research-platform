@@ -260,6 +260,8 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
             title="لا توجد نشاطات"
             description="لا توجد نشاطات متطابقة مع الفلتر المحدد. جرب تغيير الفلتر أو أضف نشاط جديد."
             icon={Calendar}
+            actionLabel="إضافة بحث جديد"
+            actionHref="/researcher/activities/research?add=1"
           />
         ) : (
           <div className="relative">

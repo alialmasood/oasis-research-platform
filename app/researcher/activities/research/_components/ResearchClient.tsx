@@ -16,6 +16,7 @@ import { createResearch, updateResearch, deleteResearch, listResearch, listResea
 import type { Research } from "@prisma/client";
 import { notifyDashboardUpdate } from "@/lib/dashboardSync";
 import { RESEARCH_CATEGORY_LABELS, RESEARCH_STATUS_LABELS } from "@/lib/research/categoryLabels";
+import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import * as XLSX from "xlsx";
 
 interface ResearchClientProps {
@@ -236,6 +237,8 @@ export function ResearchClient({ initialData, initialStats }: ResearchClientProp
     setEditingResearch(research || null);
     setIsDialogOpen(true);
   };
+
+  useOpenAddDialogFromQuery(() => handleOpenDialog());
 
   const handleCloseDialog = () => {
     setIsDialogOpen(false);

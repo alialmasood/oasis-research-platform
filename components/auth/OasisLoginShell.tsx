@@ -28,6 +28,8 @@ type Phase = "waiting" | "intro" | "splitting" | "ready";
 
 interface OasisLoginShellProps {
   children: ReactNode;
+  /** تخطي المقدمة السينمائية والانتقال مباشرة للتخطيط النهائي (لصفحات مثل استعادة كلمة المرور) */
+  skipIntro?: boolean;
 }
 
 function readIntroSeen(): boolean {
@@ -73,7 +75,7 @@ function runAnim(
   }
 }
 
-export function OasisLoginShell({ children }: OasisLoginShellProps) {
+export function OasisLoginShell({ children, skipIntro = false }: OasisLoginShellProps) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const [imageReady, setImageReady] = useState(false);
   const [decision, setDecision] = useState<"pending" | "play" | "skip">("pending");
@@ -105,6 +107,12 @@ export function OasisLoginShell({ children }: OasisLoginShellProps) {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
+      // صفحات مثل استعادة كلمة المرور: تخطيط نهائي مباشرة دون المقدمة السينمائية.
+      if (skipIntro) {
+        setDecision("skip");
+        return;
+      }
+
       const force = shouldForceIntro();
       const seen = readIntroSeen();
 
@@ -120,7 +128,7 @@ export function OasisLoginShell({ children }: OasisLoginShellProps) {
       setDecision("skip");
     }, 0);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [skipIntro]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setImageReady(true), 2500);

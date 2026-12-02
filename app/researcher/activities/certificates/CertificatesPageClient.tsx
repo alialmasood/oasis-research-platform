@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -295,6 +296,8 @@ export function CertificatesPageClient({ initialCertificates }: CertificatesPage
     }
     setIsAddOpen(true);
   };
+
+  useOpenAddDialogFromQuery(() => handleOpenAdd());
 
   const handleCloseAdd = () => {
     setIsAddOpen(false);

@@ -119,10 +119,10 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
           </div>
           <div className="flex flex-wrap gap-1.5 md:gap-2">
             <Button asChild size="sm" className="h-8 text-[10px] md:text-sm md:h-9">
-              <Link href="/researcher/activities/conferences">إضافة مؤتمر</Link>
+              <Link href="/researcher/activities/conferences?add=1">إضافة مؤتمر</Link>
             </Button>
             <Button asChild variant="outline" size="sm" className="h-8 text-[10px] md:text-sm md:h-9">
-              <Link href="/researcher/activities/workshops">إضافة ورشة</Link>
+              <Link href="/researcher/activities/workshops?add=1">إضافة ورشة</Link>
             </Button>
           </div>
         </div>

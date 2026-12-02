@@ -6,6 +6,12 @@ const secret = new TextEncoder().encode(
   process.env.NEXTAUTH_SECRET || "default-secret-key-change-in-production"
 );
 
+/** مدة جلسة «تذكرني» — تبقى حتى تسجيل الخروج أو انتهاء المدة */
+export const SESSION_REMEMBER_MAX_AGE_SECONDS = 60 * 60 * 24 * 90; // 90 يوماً
+export const SESSION_REMEMBER_JWT_EXP = "90d";
+/** بدون تذكرني: جلسة متصفح قصيرة */
+export const SESSION_TEMP_JWT_EXP = "12h";
+
 // Lazy load pg to avoid Turbopack issues
 let pool: import("pg").Pool | null = null;
 async function getPool() {
@@ -129,7 +135,8 @@ export async function getUserPermissions(userId: string): Promise<string[]> {
 
 export async function createSession(
   user: SessionUser,
-  sessionVersion: number
+  sessionVersion: number,
+  expiresIn: string | number = SESSION_REMEMBER_JWT_EXP
 ): Promise<string> {
   const token = await new SignJWT({
     id: user.id,
@@ -142,7 +149,7 @@ export async function createSession(
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(expiresIn)
     .sign(secret);
 
   return token;
@@ -258,9 +265,12 @@ export async function resolveAuthenticatedSession(
 
 export async function loginUser(
   usernameOrEmail: string,
-  password: string
-): Promise<{ user: SessionUser; token: string } | null> {
+  password: string,
+  options?: { rememberMe?: boolean }
+): Promise<{ user: SessionUser; token: string; rememberMe: boolean } | null> {
   try {
+    const rememberMe = options?.rememberMe !== false;
+
     // البحث عن المستخدم بالبريد الإلكتروني (لأن username تم حذفه)
     const user = await prisma.user.findUnique({
       where: { email: usernameOrEmail },
@@ -298,8 +308,12 @@ export async function loginUser(
       permissions,
     };
 
-    const token = await createSession(sessionUser, user.sessionVersion);
-    return { user: sessionUser, token };
+    const token = await createSession(
+      sessionUser,
+      user.sessionVersion,
+      rememberMe ? SESSION_REMEMBER_JWT_EXP : SESSION_TEMP_JWT_EXP
+    );
+    return { user: sessionUser, token, rememberMe };
   } catch (error) {
     console.error("Error in loginUser:", error);
     return null;

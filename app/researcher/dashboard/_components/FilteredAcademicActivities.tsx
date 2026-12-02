@@ -87,7 +87,7 @@ export function FilteredAcademicActivities({
           description="لم يتم إضافة أي نشاطات أكاديمية في الفترة المحددة. جرب تغيير الفلتر أو أضف نشاط جديد."
           icon={Calendar}
           actionLabel="إضافة نشاط أكاديمي"
-          actionHref="/researcher/activities"
+          actionHref="/researcher/activities/conferences?add=1"
         />
       ) : (
         <>

@@ -48,7 +48,7 @@ export function AcademicActivitiesGrid({ activities }: AcademicActivitiesGridPro
           description="لم يتم إضافة أي نشاطات أكاديمية بعد. ابدأ بإضافة أول نشاط لك."
           icon={Calendar}
           actionLabel="إضافة نشاط أكاديمي"
-          actionHref="/researcher/activities"
+          actionHref="/researcher/activities/conferences?add=1"
         />
       </div>
     );
