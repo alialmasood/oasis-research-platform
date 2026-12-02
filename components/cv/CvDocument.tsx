@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
+import { CV_COPY, type CvLocale } from "@/lib/cv/cvLocale";
+import { formatCvDisplayName } from "@/lib/cv/cvNameHonorific";
 
 export type CvDocumentProps = {
   data: FullCvData;
@@ -7,54 +9,52 @@ export type CvDocumentProps = {
   avatarSrc?: string | null;
   /** show "صفحة عامة" watermark/footer note */
   mode?: "export" | "public";
+  /** لغة عرض الوثيقة — نفس التصميم والألوان */
+  locale?: CvLocale;
 };
 
 type ResearchLinkKey = Exclude<keyof NonNullable<FullCvData["links"]>, "otherLinks">;
 
-const ACTIVITY_SECTIONS: Array<{
-  key: keyof FullCvData["activities"];
-  title: string;
-  headers: [string, string, string, string];
-}> = [
-  { key: "research", title: "البحوث", headers: ["العنوان", "الناشر / DOI", "السنة", "الحالة"] },
-  { key: "conferences", title: "المؤتمرات", headers: ["العنوان", "الجهة / المكان", "السنة", "المشاركة"] },
-  { key: "positions", title: "المناصب", headers: ["المنصب", "الجهة", "السنة", "المدة"] },
-  { key: "seminars", title: "الندوات", headers: ["العنوان", "الجهة / المكان", "السنة", "المشاركة"] },
-  { key: "courses", title: "الدورات", headers: ["العنوان", "الجهة / المكان", "السنة", "المشاركة"] },
-  { key: "workshops", title: "ورش العمل", headers: ["العنوان", "الجهة / المكان", "السنة", "المشاركة"] },
-  { key: "assignments", title: "التكليفات", headers: ["موضوع التكليف", "الحالة", "السنة", "ملاحظات"] },
-  { key: "thanks", title: "كتب الشكر", headers: ["الجهة المانحة", "التوجيه", "السنة", "المشاركة"] },
-  { key: "committees", title: "اللجان", headers: ["عنوان اللجنة", "الدور", "السنة", "ملاحظات"] },
-  { key: "certificates", title: "الشهادات", headers: ["عنوان الشهادة", "الجهة المانحة", "السنة", ""] },
-  { key: "journals", title: "المجلات", headers: ["اسم المجلة", "الدور", "السنة", "الفترة"] },
-  { key: "supervision", title: "الإشراف", headers: ["اسم الطالب", "عنوان الرسالة", "السنة", "التفاصيل"] },
-  { key: "reviewing", title: "التقويم العلمي", headers: ["العنوان", "النوع", "السنة", "الحالة"] },
-  { key: "volunteering", title: "التطوع", headers: ["العنوان", "الجهة / الموقع", "السنة", "الدور"] },
-  { key: "fieldVisits", title: "الزيارات الميدانية", headers: ["العنوان", "النوع", "السنة", "ملاحظات"] },
+const LINK_KEYS: ResearchLinkKey[] = [
+  "googleScholar",
+  "researchGate",
+  "webOfScience",
+  "scopus",
+  "orcid",
+  "linkedIn",
+  "pubmed",
+  "github",
+  "personalWebsite",
 ];
 
-const LINK_LABELS: Array<{ key: ResearchLinkKey; label: string }> = [
-  { key: "googleScholar", label: "Google Scholar" },
-  { key: "researchGate", label: "ResearchGate" },
-  { key: "webOfScience", label: "Web of Science" },
-  { key: "scopus", label: "Scopus" },
-  { key: "orcid", label: "ORCID" },
-  { key: "linkedIn", label: "LinkedIn" },
-  { key: "pubmed", label: "PubMed" },
-  { key: "github", label: "GitHub" },
-  { key: "personalWebsite", label: "الموقع الشخصي" },
-];
+const LINK_LABELS_STATIC: Record<ResearchLinkKey, string> = {
+  googleScholar: "Google Scholar",
+  researchGate: "ResearchGate",
+  webOfScience: "Web of Science",
+  scopus: "Scopus",
+  orcid: "ORCID",
+  linkedIn: "LinkedIn",
+  pubmed: "PubMed",
+  github: "GitHub",
+  personalWebsite: "Website",
+};
 
 function Section({
   title,
   children,
+  align,
 }: {
   title: string;
   children: ReactNode;
+  align: "right" | "left";
 }) {
   return (
     <section className="mb-5 break-inside-avoid">
-      <h2 className="mb-2 flex items-center gap-2 border-b border-[#1e3a5f]/20 pb-1.5 text-[13pt] font-bold text-[#1e3a5f]">
+      <h2
+        className={`mb-2 flex items-center gap-2 border-b border-[#1e3a5f]/20 pb-1.5 text-[13pt] font-bold text-[#1e3a5f] ${
+          align === "left" ? "flex-row" : ""
+        }`}
+      >
         <span
           className="inline-block h-4 w-1 shrink-0 rounded-sm bg-[#2563EB]"
           aria-hidden
@@ -69,13 +69,16 @@ function Section({
 function CvTable({
   headers,
   rows,
+  align,
 }: {
   headers: string[];
   rows: Array<Array<string | null | undefined>>;
+  align: "right" | "left";
 }) {
   const activeHeaders = headers
     .map((h, i) => ({ h, i }))
     .filter(({ h }) => Boolean(h));
+  const textAlign = align === "left" ? "text-left" : "text-right";
 
   return (
     <div className="overflow-x-auto">
@@ -85,7 +88,7 @@ function CvTable({
             {activeHeaders.map(({ h, i }) => (
               <th
                 key={`${h}-${i}`}
-                className="border border-[#1e3a5f] px-2 py-1.5 text-right font-semibold"
+                className={`border border-[#1e3a5f] px-2 py-1.5 font-semibold ${textAlign}`}
               >
                 {h}
               </th>
@@ -104,7 +107,7 @@ function CvTable({
                 return (
                   <td
                     key={`${ri}-${i}`}
-                    className={`border border-[#1e3a5f]/15 px-2 py-1.5 align-top text-[#0f172a] ${
+                    className={`border border-[#1e3a5f]/15 px-2 py-1.5 align-top text-[#0f172a] ${textAlign} ${
                       isUrl ? "break-all" : ""
                     }`}
                     dir={isUrl ? "ltr" : undefined}
@@ -135,12 +138,15 @@ function CvTable({
 function ActivityTable({
   items,
   headers,
+  align,
 }: {
   items: CvListItem[];
   headers: [string, string, string, string];
+  align: "right" | "left";
 }) {
   return (
     <CvTable
+      align={align}
       headers={headers}
       rows={items.map((item) => [
         item.title,
@@ -168,17 +174,25 @@ function PersonalRow({
   );
 }
 
-function collectResearchLinks(links: FullCvData["links"]) {
+function collectResearchLinks(
+  links: FullCvData["links"],
+  personalWebsiteLabel: string,
+  additionalLinkLabel: string
+) {
   if (!links) return [] as Array<{ label: string; url: string }>;
   const out: Array<{ label: string; url: string }> = [];
-  for (const { key, label } of LINK_LABELS) {
+  for (const key of LINK_KEYS) {
     const url = links[key];
     if (typeof url === "string" && url.trim()) {
+      const label =
+        key === "personalWebsite" ? personalWebsiteLabel : LINK_LABELS_STATIC[key];
       out.push({ label, url: url.trim() });
     }
   }
   for (const o of links.otherLinks ?? []) {
-    if (o.url?.trim()) out.push({ label: o.label || "رابط إضافي", url: o.url.trim() });
+    if (o.url?.trim()) {
+      out.push({ label: o.label || additionalLinkLabel, url: o.url.trim() });
+    }
   }
   return out;
 }
@@ -187,15 +201,38 @@ export function CvDocument({
   data,
   avatarSrc,
   mode = "export",
+  locale = "ar",
 }: CvDocumentProps) {
+  const copy = CV_COPY[locale];
+  const isRtl = locale === "ar";
+  const align = isRtl ? "right" : "left";
   const { identity, personal, degrees, experiences, languages, skills, links, activities } =
     data;
 
-  const exportDate = new Date().toLocaleDateString("ar-IQ", {
+  const exportDate = new Date().toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+
+  const rawPrimaryName =
+    locale === "en"
+      ? identity.fullNameEn || copy.researcherFallback
+      : identity.fullNameAr || identity.fullNameEn || copy.researcherFallback;
+
+  const primaryName = formatCvDisplayName(
+    rawPrimaryName,
+    identity.nameHonorific,
+    locale
+  );
+
+  // النسخة الإنجليزية لا تعرض أي اسم عربي ثانوي
+  const secondaryName =
+    locale === "en"
+      ? null
+      : identity.fullNameEn && identity.fullNameAr
+        ? identity.fullNameEn
+        : null;
 
   const entityLine = [identity.entity, identity.department]
     .filter(Boolean)
@@ -205,18 +242,22 @@ export function CvDocument({
     .filter(Boolean)
     .join(" — ");
 
-  const researchLinks = collectResearchLinks(links);
+  const researchLinks = collectResearchLinks(
+    links,
+    locale === "en" ? "Personal website" : "الموقع الشخصي",
+    copy.additionalLink
+  );
 
   const personalEntries: Array<[string, string | null | undefined]> = [
-    ["الجنسية", personal.nationality],
-    ["المحافظة", personal.province],
-    ["القضاء", personal.district],
-    ["المنطقة", personal.area],
-    ["العنوان", personal.address],
-    ["تاريخ الميلاد", personal.dateOfBirth],
-    ["الجنس", personal.gender],
+    [copy.nationality, personal.nationality],
+    [copy.province, personal.province],
+    [copy.district, personal.district],
+    [copy.area, personal.area],
+    [copy.address, personal.address],
+    [copy.dateOfBirth, personal.dateOfBirth],
+    [copy.gender, personal.gender],
     [
-      "سنة التعيين",
+      copy.appointmentYear,
       identity.appointmentYear != null ? String(identity.appointmentYear) : null,
     ],
   ];
@@ -230,19 +271,55 @@ export function CvDocument({
     identity.avatarSrc ||
     (identity.hasAvatar ? `/api/avatar/${data.userId}` : null);
 
+  const activityEntries = Object.entries(copy.activitySections) as Array<
+    [
+      keyof FullCvData["activities"],
+      { title: string; headers: [string, string, string, string] },
+    ]
+  >;
+
   return (
     <article
-      dir="rtl"
-      lang="ar"
+      dir={isRtl ? "rtl" : "ltr"}
+      lang={locale}
       className="cv-sheet mx-auto max-w-[210mm] bg-white text-[#0f172a] print:max-w-none"
+      data-cv-locale={locale}
     >
       <div className="relative overflow-hidden border border-[#1e3a5f]/15 print:border-0">
         <header className="relative border-b-2 border-[#2563EB] bg-[#1e3a5f] px-5 py-5 text-white sm:px-7">
           {mode === "public" ? (
-            <span className="absolute left-3 top-2 text-[8pt] font-medium tracking-wide text-white/50">
-              صفحة عامة
+            <span
+              className={`absolute top-2 text-[8pt] font-medium tracking-wide text-white/50 ${
+                isRtl ? "left-3" : "right-3"
+              }`}
+            >
+              {copy.publicBadge}
             </span>
           ) : null}
+
+          {/* شريط جامعة البصرة */}
+          <div
+            className={`mb-4 flex items-center gap-3 border-b border-white/20 pb-3 ${
+              isRtl ? "" : "flex-row"
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/uob-logo.png"
+              alt={copy.universityName}
+              className="h-11 w-11 shrink-0 rounded-full bg-white/95 object-contain p-1 shadow-sm sm:h-12 sm:w-12"
+            />
+            <div className={`min-w-0 ${isRtl ? "text-right" : "text-left"}`}>
+              <p className="text-[11pt] font-extrabold leading-tight tracking-tight sm:text-[12pt]">
+                {copy.universityName}
+              </p>
+              <p className="mt-0.5 text-[8.5pt] font-medium text-[#93c5fd]">
+                {copy.platformName}
+                <span className="mx-1.5 text-white/40">·</span>
+                {copy.cvTitle}
+              </p>
+            </div>
+          </div>
 
           <div className="flex items-start gap-4 sm:gap-5">
             {photoSrc ? (
@@ -250,7 +327,7 @@ export function CvDocument({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photoSrc}
-                  alt={identity.fullNameAr || identity.fullNameEn || "صورة شخصية"}
+                  alt={primaryName || copy.photoAlt}
                   className="h-full w-full object-cover"
                   crossOrigin="anonymous"
                 />
@@ -260,24 +337,25 @@ export function CvDocument({
                 className="flex h-[32mm] w-[32mm] shrink-0 items-center justify-center rounded-lg border-2 border-white/30 bg-white/10 text-[16pt] font-bold text-white/70"
                 aria-hidden
               >
-                {(identity.fullNameAr || identity.fullNameEn || "؟")
-                  .trim()
-                  .charAt(0)}
+                {rawPrimaryName.trim().charAt(0)}
               </div>
             )}
 
-            <div className="min-w-0 flex-1 text-right">
+            <div className={`min-w-0 flex-1 ${isRtl ? "text-right" : "text-left"}`}>
               {identity.academicTitle ? (
                 <p className="mb-0.5 text-[9.5pt] font-medium text-[#93c5fd]">
                   {identity.academicTitle}
                 </p>
               ) : null}
               <h1 className="text-[16pt] font-extrabold leading-tight tracking-tight sm:text-[18pt]">
-                {identity.fullNameAr || identity.fullNameEn || "باحث"}
+                {primaryName}
               </h1>
-              {identity.fullNameEn && identity.fullNameAr ? (
-                <p className="mt-0.5 text-[10pt] font-medium text-white/80" dir="ltr">
-                  {identity.fullNameEn}
+              {secondaryName ? (
+                <p
+                  className="mt-0.5 text-[10pt] font-medium text-white/80"
+                  dir={locale === "en" ? "rtl" : "ltr"}
+                >
+                  {secondaryName}
                 </p>
               ) : null}
               {entityLine ? (
@@ -292,19 +370,23 @@ export function CvDocument({
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/20 pt-3 text-[8.5pt] text-white/90">
             {identity.email ? (
               <span dir="ltr" className="inline-flex items-center gap-1">
-                <span aria-hidden className="opacity-70">✉</span>
+                <span aria-hidden className="opacity-70">
+                  ✉
+                </span>
                 {identity.email}
               </span>
             ) : null}
             {identity.phone ? (
               <span dir="ltr" className="inline-flex items-center gap-1">
-                <span aria-hidden className="opacity-70">☎</span>
+                <span aria-hidden className="opacity-70">
+                  ☎
+                </span>
                 {identity.phone}
               </span>
             ) : null}
             {identity.employeeNumber ? (
               <span className="inline-flex items-center gap-1">
-                <span className="opacity-70">الرقم الوظيفي:</span>
+                <span className="opacity-70">{copy.employeeNumber}:</span>
                 {identity.employeeNumber}
               </span>
             ) : null}
@@ -332,8 +414,8 @@ export function CvDocument({
           )}
 
           {hasPersonal ? (
-            <Section title="البيانات الشخصية">
-              <div className="grid grid-cols-1 gap-y-1.5 gap-x-4 sm:grid-cols-2">
+            <Section title={copy.personalSection} align={align}>
+              <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
                 {personalEntries.map(([label, value]) => (
                   <PersonalRow key={label} label={label} value={value} />
                 ))}
@@ -342,9 +424,16 @@ export function CvDocument({
           ) : null}
 
           {degrees.length > 0 ? (
-            <Section title="المؤهلات العلمية">
+            <Section title={copy.degreesSection} align={align}>
               <CvTable
-                headers={["الدرجة", "الجامعة", "البلد", "التخصص", "سنة التخرج"]}
+                align={align}
+                headers={[
+                  copy.degreeCol,
+                  copy.universityCol,
+                  copy.countryCol,
+                  copy.majorCol,
+                  copy.graduationYearCol,
+                ]}
                 rows={degrees.map((d) => [
                   d.degree,
                   d.university,
@@ -357,9 +446,15 @@ export function CvDocument({
           ) : null}
 
           {experiences.length > 0 ? (
-            <Section title="الخبرات">
+            <Section title={copy.experiencesSection} align={align}>
               <CvTable
-                headers={["المسمى الوظيفي", "الجهة", "الفترة", "الوصف"]}
+                align={align}
+                headers={[
+                  copy.jobTitleCol,
+                  copy.organizationCol,
+                  copy.periodCol,
+                  copy.descriptionCol,
+                ]}
                 rows={experiences.map((e) => [
                   e.title,
                   e.organization || "—",
@@ -371,7 +466,7 @@ export function CvDocument({
           ) : null}
 
           {(hasLanguages || hasSkills) && (
-            <Section title="اللغات والمهارات">
+            <Section title={copy.languagesSkillsSection} align={align}>
               <div
                 className={`grid gap-4 ${
                   hasLanguages && hasSkills ? "sm:grid-cols-2" : "grid-cols-1"
@@ -379,13 +474,15 @@ export function CvDocument({
               >
                 {hasLanguages ? (
                   <CvTable
-                    headers={["اللغة", "المستوى"]}
+                    align={align}
+                    headers={[copy.languageCol, copy.levelCol]}
                     rows={languages.map((l) => [l.name, l.level])}
                   />
                 ) : null}
                 {hasSkills ? (
                   <CvTable
-                    headers={["المهارة", "المستوى"]}
+                    align={align}
+                    headers={[copy.skillCol, copy.levelCol]}
                     rows={skills.map((s) => [s.name, s.level])}
                   />
                 ) : null}
@@ -394,20 +491,21 @@ export function CvDocument({
           )}
 
           {researchLinks.length > 0 ? (
-            <Section title="الروابط البحثية">
+            <Section title={copy.researchLinksSection} align={align}>
               <CvTable
-                headers={["نوع الرابط", "الرابط الكامل"]}
+                align={align}
+                headers={[copy.linkTypeCol, copy.linkUrlCol]}
                 rows={researchLinks.map((link) => [link.label, link.url])}
               />
             </Section>
           ) : null}
 
-          {ACTIVITY_SECTIONS.map(({ key, title, headers }) => {
+          {activityEntries.map(([key, section]) => {
             const items = activities[key];
             if (!items || items.length === 0) return null;
             return (
-              <Section key={key} title={title}>
-                <ActivityTable items={items} headers={headers} />
+              <Section key={key} title={section.title} align={align}>
+                <ActivityTable items={items} headers={section.headers} align={align} />
               </Section>
             );
           })}
@@ -415,10 +513,12 @@ export function CvDocument({
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1e3a5f]/20 bg-[#f8fafc] px-5 py-2.5 text-[8pt] text-[#64748b] sm:px-7">
           <span>
-            جامعة البصرة · واحة الباحث
-            {mode === "public" ? " · صفحة عامة" : ""}
+            {copy.universityName} · {copy.platformName}
+            {mode === "public" ? ` · ${copy.publicBadge}` : ""}
           </span>
-          <span>تاريخ التصدير: {exportDate}</span>
+          <span>
+            {copy.exportDateLabel}: {exportDate}
+          </span>
         </footer>
       </div>
     </article>

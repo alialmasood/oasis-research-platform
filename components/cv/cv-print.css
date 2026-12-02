@@ -17,4 +17,9 @@
     max-width: none !important;
     margin: 0 !important;
   }
+
+  /* اطبع النسخة الظاهرة فقط (عربية أو إنجليزية) */
+  .cv-sheet[data-cv-locale] {
+    page-break-inside: auto;
+  }
 }

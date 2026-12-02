@@ -18,6 +18,32 @@ import {
   FIELD_VISIT_TYPE_AR,
   THANKS_PARTICIPATION_AR,
 } from "./labels";
+import {
+  ASSIGNMENT_STATUS_EN,
+  COMMITTEE_ROLE_EN,
+  CV_COPY,
+  DEGREE_LABELS_EN,
+  DEGREE_TYPE_EN,
+  FIELD_VISIT_TYPE_EN,
+  GENDER_EN,
+  JOURNAL_ROLE_EN,
+  LANG_LEVEL_EN,
+  PARTICIPATION_EN,
+  PROJECT_STATUS_EN,
+  PUBLISH_STATUS_EN,
+  RESEARCH_STATUS_EN,
+  REVIEWING_STATUS_EN,
+  REVIEWING_TYPE_EN,
+  THANKS_PARTICIPATION_EN,
+  VOLUNTEERING_ROLE_EN,
+  localeLabel,
+  type CvLocale,
+} from "./cvLocale";
+import { toFullyEnglishCvData } from "./cvTranslateEn";
+import {
+  degreeIndicatesPhd,
+  resolveCvNameHonorific,
+} from "./cvNameHonorific";
 
 export type CvListItem = {
   title: string;
@@ -33,6 +59,8 @@ export type FullCvData = {
   identity: {
     fullNameAr: string | null;
     fullNameEn: string | null;
+    /** صيغة التكريم أمام الاسم حسب الشهادة واللقب والجنس */
+    nameHonorific: string | null;
     academicTitle: string | null;
     email: string;
     phone: string | null;
@@ -104,7 +132,7 @@ export type FullCvData = {
   };
 };
 
-const DEGREE_LABELS: Record<string, string> = {
+const DEGREE_LABELS_AR: Record<string, string> = {
   BACHELORS: "بكالوريوس",
   DIPLOMA: "دبلوم",
   HIGHER_DIPLOMA: "دبلوم عالي",
@@ -113,7 +141,7 @@ const DEGREE_LABELS: Record<string, string> = {
   BOARD: "بورد",
 };
 
-const LANG_LABELS: Record<string, string> = {
+const LANG_LABELS_AR: Record<string, string> = {
   BEGINNER: "مبتدئ",
   INTERMEDIATE: "متوسط",
   ADVANCED: "متقدم",
@@ -128,10 +156,10 @@ const SKILL_LABELS: Record<string, string> = {
   LEVEL_5: "5/5",
 };
 
-function fmtDate(d: Date | null | undefined): string | null {
+function fmtDate(d: Date | null | undefined, locale: CvLocale): string | null {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString("ar-IQ", {
+    return new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
       year: "numeric",
       month: "short",
     });
@@ -145,21 +173,44 @@ function yearOf(d: Date | null | undefined): string | null {
   return String(new Date(d).getFullYear());
 }
 
-function period(start: Date | null | undefined, end: Date | null | undefined, ongoing?: boolean) {
-  const s = fmtDate(start) || "—";
-  if (ongoing || !end) return `${s} – مستمر`;
-  return `${s} – ${fmtDate(end)}`;
+function period(
+  start: Date | null | undefined,
+  end: Date | null | undefined,
+  ongoing: boolean | undefined,
+  locale: CvLocale
+) {
+  const copy = CV_COPY[locale];
+  const s = fmtDate(start, locale) || "—";
+  if (ongoing || !end) return `${s} – ${copy.ongoing}`;
+  return `${s} – ${fmtDate(end, locale)}`;
 }
 
-function durationLabel(y: number, m: number, d: number) {
+function durationLabel(y: number, m: number, d: number, locale: CvLocale) {
+  const copy = CV_COPY[locale];
   const parts: string[] = [];
-  if (y) parts.push(`${y} سنة`);
-  if (m) parts.push(`${m} شهر`);
-  if (d) parts.push(`${d} يوم`);
+  if (y) parts.push(`${y} ${copy.yearUnit}`);
+  if (m) parts.push(`${m} ${copy.monthUnit}`);
+  if (d) parts.push(`${d} ${copy.dayUnit}`);
   return parts.join(" · ") || undefined;
 }
 
-export async function getFullCvData(userId: string): Promise<FullCvData | null> {
+function pickLabel(
+  locale: CvLocale,
+  value: string | null | undefined,
+  arMap: Record<string, string>,
+  enMap: Record<string, string>
+): string | undefined {
+  if (locale === "en") return localeLabel(value, enMap) ?? arLabel(value, arMap);
+  return arLabel(value, arMap);
+}
+
+export async function getFullCvData(
+  userId: string,
+  locale: CvLocale = "ar"
+): Promise<FullCvData | null> {
+  const copy = CV_COPY[locale];
+  const degreeLabels = locale === "en" ? DEGREE_LABELS_EN : DEGREE_LABELS_AR;
+  const langLabels = locale === "en" ? LANG_LEVEL_EN : LANG_LABELS_AR;
   const profileSlug = await ensureUserProfileSlug(userId);
 
   const user = await prisma.user.findUnique({
@@ -208,7 +259,10 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
   const otherLinks: Array<{ label: string; url: string }> = Array.isArray(otherLinksRaw)
     ? (otherLinksRaw as Array<{ label?: string; url?: string }>)
         .filter((x) => x?.url?.trim())
-        .map((x) => ({ label: x.label?.trim() || "رابط", url: x.url!.trim() }))
+        .map((x) => ({
+          label: x.label?.trim() || copy.additionalLink,
+          url: x.url!.trim(),
+        }))
     : [];
 
   const hasAvatarData = Boolean(user.researcherProfile?.avatarData);
@@ -218,18 +272,31 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
     : avatarFromUrl;
 
   const genderRaw = user.profileCv?.gender ?? user.gender ?? null;
-  const genderAr = genderRaw
-    ? arLabel(String(genderRaw), GENDER_AR) || String(genderRaw)
+  const genderLabel = genderRaw
+    ? pickLabel(locale, String(genderRaw), GENDER_AR, GENDER_EN) || String(genderRaw)
     : null;
 
-  return {
+  const academicTitleRaw =
+    user.researcherProfile?.academicTitle || user.academicTitle || null;
+  // academicDegrees مرتّبة تنازليًا حسب سنة التخرج → الأولى هي آخر شهادة
+  const latestDegree = user.academicDegrees[0]?.degree ?? null;
+  const hasPhd = degreeIndicatesPhd(latestDegree);
+  const nameHonorific = resolveCvNameHonorific({
+    academicTitle: academicTitleRaw,
+    gender: genderRaw ? String(genderRaw) : null,
+    hasPhd,
+    locale,
+  });
+
+  const result: FullCvData = {
     userId: user.id,
     profileSlug: profileSlug ?? user.profileSlug,
     cvPublicEnabled: user.cvPublicEnabled,
     identity: {
       fullNameAr: user.fullNameAr,
       fullNameEn: user.fullNameEn,
-      academicTitle: user.researcherProfile?.academicTitle || user.academicTitle,
+      nameHonorific,
+      academicTitle: academicTitleRaw,
       email: user.email,
       phone: user.researcherProfile?.phone || user.phone,
       entity: user.entity,
@@ -249,12 +316,12 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
       district: user.profileCv?.district ?? null,
       area: user.profileCv?.area ?? null,
       address: user.profileCv?.address ?? null,
-      dateOfBirth: fmtDate(user.profileCv?.dateOfBirth ?? user.dateOfBirth),
-      gender: genderAr,
+      dateOfBirth: fmtDate(user.profileCv?.dateOfBirth ?? user.dateOfBirth, locale),
+      gender: genderLabel,
     },
     languages: (user.profileCv?.languages ?? []).map((l) => ({
       name: l.name,
-      level: LANG_LABELS[l.level] || l.level,
+      level: langLabels[l.level] || l.level,
     })),
     skills: (user.profileCv?.skills ?? []).map((s) => ({
       name: s.name,
@@ -263,11 +330,11 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
     experiences: (user.profileCv?.experiences ?? []).map((e) => ({
       title: e.title,
       organization: e.organization,
-      period: period(e.startDate, e.endDate, !e.endDate),
+      period: period(e.startDate, e.endDate, !e.endDate, locale),
       description: e.description,
     })),
     degrees: user.academicDegrees.map((d) => ({
-      degree: DEGREE_LABELS[d.degree] || d.degree,
+      degree: degreeLabels[d.degree] || d.degree,
       university: d.university,
       country: d.country,
       year: d.graduationYear,
@@ -293,55 +360,64 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
         title: r.title,
         subtitle: [r.publisher, r.doi].filter(Boolean).join(" · ") || undefined,
         meta:
-          arLabel(r.publishStatus ?? undefined, PUBLISH_STATUS_AR) ||
-          arLabel(r.status, RESEARCH_STATUS_AR),
+          pickLabel(locale, r.publishStatus ?? undefined, PUBLISH_STATUS_AR, PUBLISH_STATUS_EN) ||
+          pickLabel(locale, r.status, RESEARCH_STATUS_AR, RESEARCH_STATUS_EN),
         year: r.year,
       })),
       conferences: user.researcherConferences.map((c) => ({
         title: c.title,
         subtitle: [c.sponsor, c.location].filter(Boolean).join(" · ") || undefined,
-        meta: arLabel(c.participationType, PARTICIPATION_AR),
+        meta: pickLabel(locale, c.participationType, PARTICIPATION_AR, PARTICIPATION_EN),
         year: yearOf(c.date),
       })),
       positions: user.positions.map((p) => ({
         title: p.title,
         subtitle: p.organization || undefined,
-        meta: durationLabel(p.durationYears, p.durationMonths, p.durationDays),
+        meta: durationLabel(p.durationYears, p.durationMonths, p.durationDays, locale),
         year: yearOf(p.positionDate),
       })),
       seminars: user.seminars.map((s) => ({
         title: s.title,
         subtitle: [s.beneficiary, s.location].filter(Boolean).join(" · ") || undefined,
-        meta: arLabel(s.participationType, PARTICIPATION_AR),
+        meta: pickLabel(locale, s.participationType, PARTICIPATION_AR, PARTICIPATION_EN),
         year: yearOf(s.date),
       })),
       courses: user.courses.map((c) => ({
         title: c.title,
         subtitle: [c.beneficiary, c.location].filter(Boolean).join(" · ") || undefined,
-        meta: arLabel(c.participationType, PARTICIPATION_AR),
+        meta: pickLabel(locale, c.participationType, PARTICIPATION_AR, PARTICIPATION_EN),
         year: yearOf(c.date),
       })),
       workshops: user.workshops.map((w) => ({
         title: w.title,
         subtitle: [w.beneficiary, w.location].filter(Boolean).join(" · ") || undefined,
-        meta: arLabel(w.participationType, PARTICIPATION_AR),
+        meta: pickLabel(locale, w.participationType, PARTICIPATION_AR, PARTICIPATION_EN),
         year: yearOf(w.date),
       })),
       assignments: user.assignments.map((a) => ({
         title: a.title,
-        subtitle: arLabel(a.status, ASSIGNMENT_STATUS_AR),
-        meta: a.completionDate ? `إنجاز: ${fmtDate(a.completionDate)}` : undefined,
+        subtitle: pickLabel(locale, a.status, ASSIGNMENT_STATUS_AR, ASSIGNMENT_STATUS_EN),
+        meta: a.completionDate
+          ? `${copy.completedOn}: ${fmtDate(a.completionDate, locale)}`
+          : undefined,
         year: yearOf(a.assignmentDate),
       })),
       thanks: user.thankYouLetters.map((t) => ({
-        title: t.issuingOrganization || "كتاب شكر",
+        title:
+          t.issuingOrganization ||
+          (locale === "en" ? "Letter of appreciation" : "كتاب شكر"),
         subtitle: t.reason || undefined,
-        meta: arLabel(t.participationType ?? undefined, THANKS_PARTICIPATION_AR),
+        meta: pickLabel(
+          locale,
+          t.participationType ?? undefined,
+          THANKS_PARTICIPATION_AR,
+          THANKS_PARTICIPATION_EN
+        ),
         year: yearOf(t.date),
       })),
       committees: user.committees.map((c) => ({
         title: c.title,
-        subtitle: arLabel(c.role, COMMITTEE_ROLE_AR),
+        subtitle: pickLabel(locale, c.role, COMMITTEE_ROLE_AR, COMMITTEE_ROLE_EN),
         meta: c.description?.slice(0, 80) || undefined,
         year: yearOf(c.assignmentDate),
       })),
@@ -352,44 +428,53 @@ export async function getFullCvData(userId: string): Promise<FullCvData | null> 
       })),
       journals: user.journals.map((j) => ({
         title: j.name,
-        subtitle: arLabel(j.role, JOURNAL_ROLE_AR),
-        meta: period(j.startDate, j.endDate, j.isActive),
+        subtitle: pickLabel(locale, j.role, JOURNAL_ROLE_AR, JOURNAL_ROLE_EN),
+        meta: period(j.startDate, j.endDate, j.isActive, locale),
         year: yearOf(j.startDate),
       })),
       supervision: user.supervisions.map((s) => ({
         title: s.studentName,
         subtitle: s.thesisTitle || undefined,
         meta:
-          arLabel(s.degreeType, DEGREE_TYPE_AR) ||
-          arLabel(s.status, PROJECT_STATUS_AR) ||
-          period(s.startDate, s.endDate),
+          pickLabel(locale, s.degreeType, DEGREE_TYPE_AR, DEGREE_TYPE_EN) ||
+          pickLabel(locale, s.status, PROJECT_STATUS_AR, PROJECT_STATUS_EN) ||
+          period(s.startDate, s.endDate, false, locale),
         year: yearOf(s.startDate),
       })),
       reviewing: user.reviewings.map((r) => ({
         title: r.title,
-        subtitle: arLabel(r.type, REVIEWING_TYPE_AR),
-        meta: arLabel(r.status, REVIEWING_STATUS_AR),
+        subtitle: pickLabel(locale, r.type, REVIEWING_TYPE_AR, REVIEWING_TYPE_EN),
+        meta: pickLabel(locale, r.status, REVIEWING_STATUS_AR, REVIEWING_STATUS_EN),
         year: yearOf(r.date),
       })),
       volunteering: user.volunteerings.map((v) => ({
         title: v.title,
         subtitle: v.organizationName || v.location || undefined,
         meta:
-          arLabel(v.role, VOLUNTEERING_ROLE_AR) ||
-          period(v.startDate, v.endDate, v.isOngoing),
+          pickLabel(locale, v.role, VOLUNTEERING_ROLE_AR, VOLUNTEERING_ROLE_EN) ||
+          period(v.startDate, v.endDate, v.isOngoing, locale),
         year: yearOf(v.startDate),
       })),
       fieldVisits: user.fieldVisits.map((f) => ({
-        title: f.title || "زيارة ميدانية",
-        subtitle: arLabel(f.type, FIELD_VISIT_TYPE_AR),
+        title: f.title || (locale === "en" ? "Field visit" : "زيارة ميدانية"),
+        subtitle: pickLabel(locale, f.type, FIELD_VISIT_TYPE_AR, FIELD_VISIT_TYPE_EN),
         meta: f.description?.slice(0, 80) || undefined,
         year: yearOf(f.activityDate),
       })),
     },
   };
+
+  if (locale === "en") {
+    return toFullyEnglishCvData(result);
+  }
+
+  return result;
 }
 
-export async function getFullCvDataBySlug(slug: string): Promise<FullCvData | null> {
+export async function getFullCvDataBySlug(
+  slug: string,
+  locale: CvLocale = "ar"
+): Promise<FullCvData | null> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
 
@@ -404,5 +489,5 @@ export async function getFullCvDataBySlug(slug: string): Promise<FullCvData | nu
   });
 
   if (!user) return null;
-  return getFullCvData(user.id);
+  return getFullCvData(user.id, locale);
 }
