@@ -3,8 +3,16 @@ import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
 import { prisma } from "@/lib/db";
 import { HIndexTable, type HIndexRow } from "./_components/HIndexTable";
 
+type ResearcherNameRow = {
+  id: string;
+  fullNameAr: string | null;
+  fullNameEn: string | null;
+  email: string;
+  entity: string | null;
+};
+
 export default async function AdminHIndexPage() {
-  const researchers = await prisma.user.findMany({
+  const researchers: ResearcherNameRow[] = await prisma.user.findMany({
     where: FACULTY_BASE_WHERE,
     select: {
       id: true,
@@ -16,7 +24,7 @@ export default async function AdminHIndexPage() {
     orderBy: [{ fullNameAr: "asc" }, { fullNameEn: "asc" }, { email: "asc" }],
   });
 
-  const rows: HIndexRow[] = researchers.map((user) => ({
+  const rows: HIndexRow[] = researchers.map((user: ResearcherNameRow) => ({
     id: user.id,
     name:
       user.fullNameAr?.trim() ||

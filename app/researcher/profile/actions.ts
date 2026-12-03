@@ -151,17 +151,19 @@ export async function uploadAvatar(formData: FormData): Promise<{ error?: string
     const bytes = await file.arrayBuffer();
     const input = Buffer.from(bytes);
     const { buffer, mimeType } = await compressAvatarToWebp(input);
+    // Prisma Bytes يتوقع Uint8Array وليس Buffer العام في بعض إصدارات الأنواع
+    const avatarData = Uint8Array.from(buffer);
 
     await prisma.researcherProfile.upsert({
       where: { userId: session.id },
       create: {
         userId: session.id,
-        avatarData: buffer,
+        avatarData,
         avatarMimeType: mimeType,
         avatarUrl: null,
       },
       update: {
-        avatarData: buffer,
+        avatarData,
         avatarMimeType: mimeType,
         avatarUrl: null,
       },
