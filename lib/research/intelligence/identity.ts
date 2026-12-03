@@ -178,6 +178,19 @@ export type IdentityEpochTransition = {
  * When ORCID or Scopus Author ID changes, bump identity epoch and quarantine
  * previous-epoch data from being published as the new identity.
  */
+function normalizeOrcidKey(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const parsed = parseAndValidateOrcid(raw);
+  if (parsed.ok) return parsed.formatted;
+  return raw.trim().toUpperCase();
+}
+
+function normalizeScopusKey(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const digits = raw.trim().match(/(\d{6,})/);
+  return digits?.[1] ?? raw.trim();
+}
+
 export function planIdentityEpochTransition(args: {
   currentEpoch: number;
   previousOrcid: string | null;
@@ -185,12 +198,15 @@ export function planIdentityEpochTransition(args: {
   previousScopusAuthorId: string | null;
   nextScopusAuthorId: string | null;
 }): IdentityEpochTransition | null {
+  const prevOrcid = normalizeOrcidKey(args.previousOrcid);
+  const nextOrcid = normalizeOrcidKey(args.nextOrcid);
+  const prevScopus = normalizeScopusKey(args.previousScopusAuthorId);
+  const nextScopus = normalizeScopusKey(args.nextScopusAuthorId);
+
   const orcidChanged =
-    (args.previousOrcid ?? null) !== (args.nextOrcid ?? null) &&
-    Boolean(args.nextOrcid || args.previousOrcid);
+    prevOrcid !== nextOrcid && Boolean(prevOrcid || nextOrcid);
   const scopusChanged =
-    (args.previousScopusAuthorId ?? null) !== (args.nextScopusAuthorId ?? null) &&
-    Boolean(args.nextScopusAuthorId || args.previousScopusAuthorId);
+    prevScopus !== nextScopus && Boolean(prevScopus || nextScopus);
 
   if (!orcidChanged && !scopusChanged) return null;
 

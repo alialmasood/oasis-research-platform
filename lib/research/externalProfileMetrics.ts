@@ -150,10 +150,11 @@ export function extractOrcid(raw?: string | null): string | null {
   return match?.[1]?.toUpperCase() ?? null;
 }
 
-/** استخراج Scopus Author ID من الرابط المحفوظ في صفحة الروابط */
+/** استخراج Scopus Author ID من الرابط أو المعرف المجرد */
 export function extractScopusAuthorId(raw?: string | null): string | null {
   if (!raw?.trim()) return null;
   const value = raw.trim();
+  if (/^\d{6,}$/.test(value)) return value;
   const match =
     value.match(/authorid[=:](\d{6,})/i) ||
     value.match(/authorId[=:](\d{6,})/) ||

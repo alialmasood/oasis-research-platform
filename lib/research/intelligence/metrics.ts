@@ -74,7 +74,8 @@ export type LocalCalculationInput = {
  * Locally calculated metrics for a SINGLE source's citation vector.
  * Rules:
  * - UNAVAILABLE dataset → all values null, completeness UNAVAILABLE
- * - EMPTY_COMPLETE → publications=0, citations=0, h=0, i10=0, FULL
+ * - EMPTY_COMPLETE → publications=0, citations=0, h=0, i10=0, FULL (verified empty catalog)
+ * - UNAVAILABLE → all null (missing identity / failed sources) — never fake zeros
  * - All citations unknown → H/i10/citations null (NOT zero H), completeness UNKNOWN/PARTIAL
  * - Truncated or partial known citations → PARTIAL or LOWER_BOUND (never presented as FULL)
  */
@@ -111,10 +112,8 @@ export function calculateLocalSourceMetrics(
     };
   }
 
-  if (
-    input.datasetAvailability === "EMPTY_COMPLETE" ||
-    input.works.length === 0
-  ) {
+  // Only an explicitly verified empty catalog may claim FULL zeros.
+  if (input.datasetAvailability === "EMPTY_COMPLETE") {
     const emptyScope = scopeParts({ ...baseScope, works: 0, knownCitations: 0 });
     const zero = (metricKey: MetricKey): MetricProvenance =>
       buildMetricProvenance({

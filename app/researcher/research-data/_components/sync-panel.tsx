@@ -22,6 +22,10 @@ export type SyncPanelProps = {
   refreshing: boolean;
   onRefresh: () => void;
   notice?: { kind: "success" | "error"; text: string } | null;
+  /** True only when an active PENDING/RUNNING job exists. */
+  syncActive?: boolean;
+  displayIsStale?: boolean;
+  waitReason?: string | null;
 };
 
 const PRIMARY = new Set(["ORCID", "OPENALEX", "SCOPUS", "SEMANTIC_SCHOLAR"]);
@@ -60,8 +64,16 @@ export function SyncPanel({
   refreshing,
   onRefresh,
   notice,
+  syncActive,
+  displayIsStale,
+  waitReason,
 }: SyncPanelProps) {
-  const active = syncStatus === "PENDING" || syncStatus === "RUNNING";
+  const active =
+    syncActive ?? (syncStatus === "PENDING" || syncStatus === "RUNNING");
+  const statusLabel =
+    displayIsStale && !active && syncStatus === "IDLE"
+      ? SYNC_STATUS_LABELS.NEEDS_SYNC
+      : SYNC_STATUS_LABELS[syncStatus] ?? syncStatus;
   const quality = syncQuality(sourceStates);
   const chips = sourceStates.filter((s) => PRIMARY.has(s.source));
   const busy = refreshing || active;
@@ -97,7 +109,7 @@ export function SyncPanel({
                 )}
               >
                 {active ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                {SYNC_STATUS_LABELS[syncStatus] ?? syncStatus}
+                {statusLabel}
               </Badge>
               <Badge variant="outline" className={cn("h-7 px-2 text-[11px] font-medium", quality.tone)}>
                 {quality.label}
@@ -109,6 +121,9 @@ export function SyncPanel({
                 {fmtDate(lastSuccessAt)}
               </span>
             </p>
+            {waitReason ? (
+              <p className="text-[10px] leading-snug text-slate-500">{waitReason}</p>
+            ) : null}
           </div>
         </div>
 
@@ -157,7 +172,7 @@ export function SyncPanel({
             )}
           >
             {active ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-            {SYNC_STATUS_LABELS[syncStatus] ?? syncStatus}
+            {statusLabel}
           </Badge>
 
           <Badge variant="outline" className={cn("h-6 font-medium", quality.tone)}>
@@ -171,6 +186,12 @@ export function SyncPanel({
               {fmtDate(lastSuccessAt)}
             </span>
           </span>
+          {waitReason ? (
+            <>
+              <span className="text-slate-400">|</span>
+              <span className="text-slate-500">{waitReason}</span>
+            </>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-1">

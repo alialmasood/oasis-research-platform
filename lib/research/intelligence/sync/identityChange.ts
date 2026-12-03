@@ -1,17 +1,26 @@
 import { prisma } from "@/lib/db";
 import { parseAndValidateOrcid } from "../orcid";
 import { planIdentityEpochTransition } from "../identity";
-import { cancelObsoleteJobsForEpoch } from "./jobs";
+import { canEnqueueIntelligenceSync } from "../flags";
+import { cancelObsoleteJobsForEpoch, enqueueUserSyncJob } from "./jobs";
 import { createId } from "./id";
 
 /**
  * Apply ORCID / Scopus Author ID change safely.
+ * On real change: bump epoch, quarantine previous data, cancel obsolete jobs,
+ * and enqueue IDENTITY_CHANGED when the account may sync (bypasses manual cooldown).
  */
 export async function applyIdentityBindingChange(args: {
   userId: string;
   nextOrcid?: string | null;
   nextScopusAuthorId?: string | null;
-}): Promise<{ changed: boolean; previousEpoch: number; nextEpoch: number }> {
+}): Promise<{
+  changed: boolean;
+  previousEpoch: number;
+  nextEpoch: number;
+  jobId?: string;
+  enqueueReason?: string;
+}> {
   const profile = await prisma.researcherBibliometricProfile.upsert({
     where: { userId: args.userId },
     create: {
@@ -49,7 +58,6 @@ export async function applyIdentityBindingChange(args: {
   }
 
   await prisma.$transaction(async (tx) => {
-    // Supersede previous active bindings
     await tx.researcherIdentityBinding.updateMany({
       where: { userId: args.userId, status: "ACTIVE" },
       data: {
@@ -89,7 +97,6 @@ export async function applyIdentityBindingChange(args: {
       });
     }
 
-    // Quarantine previous-epoch works (do not publish under new identity)
     await tx.researcherExternalWork.updateMany({
       where: {
         userId: args.userId,
@@ -101,7 +108,6 @@ export async function applyIdentityBindingChange(args: {
       },
     });
 
-    // Mark previous metrics stale
     await tx.researcherMetricValue.updateMany({
       where: {
         userId: args.userId,
@@ -110,7 +116,6 @@ export async function applyIdentityBindingChange(args: {
       data: { isStale: true, updatedAt: new Date() },
     });
 
-    // Preserve historical snapshots; capture identity-change snapshot marker
     await tx.researcherSourceMetricSnapshot.create({
       data: {
         id: createId(),
@@ -133,6 +138,7 @@ export async function applyIdentityBindingChange(args: {
       },
     });
 
+    // Mark stale; job enqueue below sets PENDING only when a real job exists.
     await tx.researcherBibliometricProfile.update({
       where: { userId: args.userId },
       data: {
@@ -140,7 +146,7 @@ export async function applyIdentityBindingChange(args: {
         activeOrcid: nextOrcid,
         activeScopusAuthorId: nextScopus,
         displayIsStale: true,
-        syncStatus: "PENDING",
+        syncStatus: "IDLE",
         updatedAt: new Date(),
       },
     });
@@ -151,9 +157,40 @@ export async function applyIdentityBindingChange(args: {
     obsoleteBeforeEpoch: transition.previousEpoch,
   });
 
+  if (!canEnqueueIntelligenceSync(args.userId)) {
+    return {
+      changed: true,
+      previousEpoch: transition.previousEpoch,
+      nextEpoch: transition.nextEpoch,
+      enqueueReason: "enqueue_not_allowed",
+    };
+  }
+
+  const enqueued = await enqueueUserSyncJob({
+    userId: args.userId,
+    trigger: "IDENTITY_CHANGED",
+  });
+
+  if (enqueued.ok && enqueued.jobId) {
+    await prisma.researcherBibliometricProfile
+      .update({
+        where: { userId: args.userId },
+        data: { syncStatus: "PENDING", updatedAt: new Date() },
+      })
+      .catch(() => undefined);
+    return {
+      changed: true,
+      previousEpoch: transition.previousEpoch,
+      nextEpoch: transition.nextEpoch,
+      jobId: enqueued.jobId,
+    };
+  }
+
   return {
     changed: true,
     previousEpoch: transition.previousEpoch,
     nextEpoch: transition.nextEpoch,
+    jobId: enqueued.jobId,
+    enqueueReason: enqueued.reason ?? "enqueue_failed",
   };
 }

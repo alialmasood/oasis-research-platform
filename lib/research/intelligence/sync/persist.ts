@@ -30,6 +30,7 @@ import {
 } from "../doiEnrichment";
 import type { SyncJobObservability } from "./observability";
 import { recordDbQuery } from "./observability";
+import { resolveOasisDatasetAvailability } from "./datasetAvailability";
 
 function mapSource(source: SourceAdapterResult["source"]): BibliometricSource {
   return source;
@@ -211,7 +212,8 @@ export async function persistSourceResult(args: {
     const local = calculateLocalSourceMetrics({
       source,
       works: sourceWorks.map((w) => ({ id: w.workId, citations: w.citations })),
-      datasetAvailability: "AVAILABLE",
+      datasetAvailability:
+        sourceWorks.length === 0 && isSuccess ? "EMPTY_COMPLETE" : "AVAILABLE",
       truncationStatus: args.result.truncationStatus,
     });
     const searchFallback =
@@ -719,6 +721,19 @@ export async function finalizeResearcherSync(args: {
       include: { sources: true },
     });
 
+    const sourceStates = await tx.researcherSourceSyncState.findMany({
+      where: {
+        userId: args.userId,
+        identityEpoch: args.identityEpoch,
+      },
+      select: { source: true, availability: true, identityEpoch: true },
+    });
+    const datasetAvailability = resolveOasisDatasetAvailability({
+      workCount: works.length,
+      sourceStates,
+      identityEpoch: args.identityEpoch,
+    });
+
     // Oasis Calculated from OpenAlex citations — preview (discovered) vs approved
     const oaMap = new Map<string, number | null>();
     for (const w of works) {
@@ -739,7 +754,7 @@ export async function finalizeResearcherSync(args: {
       })),
       openAlexCitationsByWorkId: oaMap,
       truncationStatus: "NOT_TRUNCATED",
-      datasetAvailability: works.length ? "AVAILABLE" : "EMPTY_COMPLETE",
+      datasetAvailability,
     });
     const tagPreview = (p: MetricProvenance): MetricProvenance => ({
       ...p,

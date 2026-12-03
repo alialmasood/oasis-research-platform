@@ -118,18 +118,25 @@ export function AnalyticsDashboardClient() {
   }, [loadAnalytics, loadWorks]);
 
   const syncStatus = analytics?.profile.syncStatus ?? "IDLE";
-  const syncActive = syncStatus === "PENDING" || syncStatus === "RUNNING";
+  const syncActive = Boolean(
+    analytics?.profile.syncActive ??
+      (syncStatus === "PENDING" || syncStatus === "RUNNING")
+  );
 
   useEffect(() => {
     if (prevSyncStatus.current && prevSyncStatus.current !== syncStatus) {
       const wasActive =
         prevSyncStatus.current === "PENDING" || prevSyncStatus.current === "RUNNING";
-      if (wasActive && !syncActive) void loadWorks();
+      if (wasActive && !syncActive) {
+        void loadAnalytics(true);
+        void loadWorks();
+      }
     }
     prevSyncStatus.current = syncStatus;
-  }, [syncStatus, syncActive, loadWorks]);
+  }, [syncStatus, syncActive, loadWorks, loadAnalytics]);
 
   useEffect(() => {
+    // Poll only while a real active job exists — never on stuck PENDING without a job.
     if (!syncActive) {
       pollStartedAt.current = null;
       return;
@@ -150,20 +157,28 @@ export function AnalyticsDashboardClient() {
     setNotice(null);
     try {
       const res = await fetch(`${API_BASE}/sync`, { method: "POST", credentials: "include" });
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const reason = await readError(res, "تعذر بدء التحديث");
+        const reason = body?.reason || body?.message || body?.error || "تعذر بدء التحديث";
         const text =
           res.status === 429 || reason === "manual_cooldown"
-            ? "تم طلب تحديث مؤخراً، يرجى المحاولة لاحقاً."
+            ? body?.message ||
+              "تم طلب تحديث يدوياً مؤخراً لنفس الهوية. انتظر التهدئة أو غيّر ORCID/Scopus."
             : res.status === 409
-              ? "التحديث غير مفعّل حالياً أو هناك مزامنة جارية."
-              : reason;
+              ? body?.message ||
+                (reason === "duplicate_active_job"
+                  ? "توجد مزامنة نشطة بالفعل."
+                  : "التحديث غير مفعّل حالياً أو هناك مزامنة جارية.")
+              : String(reason);
         setNotice({ kind: "error", text });
         return;
       }
       setNotice({
         kind: "success",
-        text: "تمت جدولة التحديث. ستظهر النتائج عند اكتمال المزامنة مع الإبقاء على آخر نتيجة ناجحة.",
+        text:
+          body?.trigger === "IDENTITY_CHANGED"
+            ? "تم اكتشاف تغيير هوية وجدولة مزامنة للهوية الجديدة."
+            : "تمت جدولة التحديث. ستُحدَّث المؤشرات والمنشورات تلقائياً عند اكتمال المهمة.",
       });
       await loadAnalytics(true);
     } catch (e) {
@@ -318,6 +333,9 @@ export function AnalyticsDashboardClient() {
         refreshing={refreshing}
         onRefresh={() => void onRefresh()}
         notice={notice}
+        syncActive={syncActive}
+        displayIsStale={Boolean(profile.displayIsStale)}
+        waitReason={profile.waitReason ?? null}
       />
 
       {decisionError ? (

@@ -6,4 +6,6 @@ export * from "./identityChange";
 export * from "./compare";
 export * from "./analyticsReader";
 export * from "./internalAuth";
+export * from "./datasetAvailability";
+export * from "./reconcileStatus";
 export * from "./id";

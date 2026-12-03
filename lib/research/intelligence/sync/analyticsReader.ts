@@ -5,21 +5,25 @@ import { isApprovedForPublicExtracted } from "../types";
 import type { BibliometricSource } from "../types";
 import { calculateOasisMetrics } from "../metrics";
 import { classifyPublicationType } from "../publicationTypes";
+import { resolveOasisDatasetAvailability } from "./datasetAvailability";
+import { reconcileBibliometricSyncStatus } from "./reconcileStatus";
 
 export async function readResearchAnalytics(userId: string) {
   const started = Date.now();
+  const lifecycle = await reconcileBibliometricSyncStatus(userId);
   const profile = await prisma.researcherBibliometricProfile.findUnique({
     where: { userId },
   });
+  const identityEpoch = profile?.identityEpoch ?? 1;
   const metricValues = await prisma.researcherMetricValue.findMany({
     where: {
       userId,
-      identityEpoch: profile?.identityEpoch ?? 1,
+      identityEpoch,
       isStale: false,
     },
   });
   const sourceStates = await prisma.researcherSourceSyncState.findMany({
-    where: { userId },
+    where: { userId, identityEpoch },
   });
 
   const availability: Parameters<typeof resolveStableDisplaySource>[0]["availability"] =
@@ -63,7 +67,7 @@ export async function readResearchAnalytics(userId: string) {
   const works = await prisma.researcherExternalWork.findMany({
     where: {
       userId,
-      identityEpoch: profile?.identityEpoch ?? 1,
+      identityEpoch,
       quarantined: false,
     },
     include: { sources: true },
@@ -93,6 +97,12 @@ export async function readResearchAnalytics(userId: string) {
     accepted.length === 0 &&
     works.some((w) => w.reviewStatus === "NEEDS_REVIEW");
 
+  const datasetAvailability = resolveOasisDatasetAvailability({
+    workCount: works.length,
+    sourceStates,
+    identityEpoch,
+  });
+
   const oasisPreview = calculateOasisMetrics({
     uniqueWorks: works.map((w) => ({
       id: w.id,
@@ -100,20 +110,32 @@ export async function readResearchAnalytics(userId: string) {
     })),
     openAlexCitationsByWorkId: oaMap,
     truncationStatus: "NOT_TRUNCATED",
-    datasetAvailability: works.length ? "AVAILABLE" : "EMPTY_COMPLETE",
+    datasetAvailability,
   });
+
+  const emptyUnavailable =
+    datasetAvailability === "UNAVAILABLE" || verificationIncomplete;
 
   const oasisApproved =
     accepted.length === 0
       ? {
           publicationsCount: {
-            value: verificationIncomplete ? null : 0,
-            dataCompleteness: verificationIncomplete
-              ? "UNAVAILABLE"
-              : ("FULL" as const),
+            value:
+              emptyUnavailable
+                ? null
+                : datasetAvailability === "EMPTY_COMPLETE"
+                  ? 0
+                  : null,
+            dataCompleteness: emptyUnavailable
+              ? ("UNAVAILABLE" as const)
+              : datasetAvailability === "EMPTY_COMPLETE"
+                ? ("FULL" as const)
+                : ("UNAVAILABLE" as const),
             note: verificationIncomplete
               ? "not_final_no_accepted_works"
-              : "empty_complete",
+              : datasetAvailability === "EMPTY_COMPLETE"
+                ? "empty_complete"
+                : "sources_unavailable",
           },
           citationsCount: {
             value: null as number | null,
@@ -220,8 +242,13 @@ export async function readResearchAnalytics(userId: string) {
 
   return {
     profile: {
-      identityEpoch: profile?.identityEpoch ?? 1,
-      syncStatus: profile?.syncStatus ?? "IDLE",
+      identityEpoch,
+      syncStatus: lifecycle.syncStatus,
+      displayIsStale: lifecycle.displayIsStale,
+      syncActive: lifecycle.syncActive,
+      waitReason: lifecycle.waitReason,
+      activeJob: lifecycle.activeJob,
+      lastJob: lifecycle.lastJob,
       lastSuccessAt: profile?.lastSuccessAt?.toISOString() ?? null,
       completeness: {
         extractedWorksCount: profile?.extractedWorksCount ?? works.length,
@@ -280,6 +307,7 @@ export async function readResearchAnalytics(userId: string) {
       worksLoaded: works.length,
       approvedWorks: accepted.length,
       verificationIncomplete,
+      datasetAvailability,
     },
   };
 }

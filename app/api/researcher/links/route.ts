@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
+import {
+  extractOrcid,
+  extractScopusAuthorId,
+} from "@/lib/research/externalProfileMetrics";
+import { canEnqueueIntelligenceSync } from "@/lib/research/intelligence/flags";
+import { applyIdentityBindingChange } from "@/lib/research/intelligence/sync/identityChange";
+import { ensureBibliometricProfile } from "@/lib/research/intelligence/sync/engine";
 
 export type ResearcherLinksPayload = {
   googleScholar?: string | null;
@@ -102,6 +109,24 @@ export async function PUT(request: Request) {
     update: data,
   });
 
+  // Research Intelligence: apply normalized ORCID/Scopus binding when eligible.
+  // Re-saving the same identity is a no-op; real changes enqueue IDENTITY_CHANGED.
+  let identity: {
+    changed: boolean;
+    previousEpoch: number;
+    nextEpoch: number;
+    jobId?: string;
+    enqueueReason?: string;
+  } | null = null;
+  if (canEnqueueIntelligenceSync(user.id)) {
+    await ensureBibliometricProfile(user.id);
+    identity = await applyIdentityBindingChange({
+      userId: user.id,
+      nextOrcid: extractOrcid(updated.orcid),
+      nextScopusAuthorId: extractScopusAuthorId(updated.scopus),
+    });
+  }
+
   return NextResponse.json({
     googleScholar: updated.googleScholar,
     researchGate: updated.researchGate,
@@ -113,5 +138,14 @@ export async function PUT(request: Request) {
     github: updated.github,
     personalWebsite: updated.personalWebsite,
     otherLinks: Array.isArray(updated.otherLinks) ? updated.otherLinks : null,
+    researchIntelligence: identity
+      ? {
+          identityChanged: identity.changed,
+          previousEpoch: identity.previousEpoch,
+          nextEpoch: identity.nextEpoch,
+          syncJobId: identity.jobId ?? null,
+          enqueueReason: identity.enqueueReason ?? null,
+        }
+      : undefined,
   });
 }

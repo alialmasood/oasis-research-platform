@@ -58,6 +58,24 @@ export type AnalyticsPayload = {
   profile: {
     syncStatus: string;
     lastSuccessAt: string | null;
+    displayIsStale?: boolean;
+    syncActive?: boolean;
+    waitReason?: string | null;
+    activeJob?: {
+      id: string;
+      status: string;
+      createdAt: string;
+      startedAt: string | null;
+      attemptCount: number;
+      runAfter: string | null;
+    } | null;
+    lastJob?: {
+      id: string;
+      status: string;
+      trigger: string;
+      finishedAt: string | null;
+      lastError: string | null;
+    } | null;
     completeness: {
       extractedWorksCount: number;
       acceptedWorksCount: number;
@@ -217,11 +235,12 @@ export const COMPLETENESS_LABELS: Record<string, string> = {
 };
 
 export const SYNC_STATUS_LABELS: Record<string, string> = {
-  IDLE: "جاهز",
-  PENDING: "بالانتظار",
+  IDLE: "خامل",
+  PENDING: "في الانتظار",
   RUNNING: "جارٍ",
   SUCCEEDED: "مكتمل",
   FAILED: "فشل",
+  NEEDS_SYNC: "يحتاج مزامنة",
 };
 
 const NOTE_AR: Record<string, string> = {
