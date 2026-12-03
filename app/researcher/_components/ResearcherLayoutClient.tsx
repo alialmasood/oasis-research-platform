@@ -12,6 +12,8 @@ import { onDashboardUpdate } from "@/lib/dashboardSync";
 interface ResearcherLayoutClientProps {
   user: {
     fullName: string;
+    /** اللقب العلمي المعرّف (+ الدكتور عند الدكتوراه) */
+    nameHonorific?: string | null;
     /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
     entity: string | null;
     roles: string[];
@@ -64,7 +66,11 @@ export function ResearcherLayoutClient({
       {/* Sidebar - Fixed on desktop; on mobile use Header menu (Drawer) */}
       <div className="hidden md:block print:hidden dashboard-print-hide">
       <Sidebar
-        user={{ fullName: user.fullName, entity: user.entity }}
+        user={{
+          fullName: user.fullName,
+          nameHonorific: user.nameHonorific,
+          entity: user.entity,
+        }}
         onActivitiesToggle={handleActivitiesToggle}
         isActivitiesOpen={isSubSidebarOpen}
       />
@@ -81,18 +87,23 @@ export function ResearcherLayoutClient({
 
       {/* Main Content Area - عرض ثابت؛ بالموبايل بدون إزاحة (السايدبار في Drawer) */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
-        {/* Header - Sticky */}
-        <div className="w-full flex-shrink-0 sticky top-0 z-30 print:hidden dashboard-print-hide">
+        {/* هاتف: هيدر ثابت أثناء التمرير | حاسوب: sticky كما كان */}
+        <div className="fixed inset-x-0 top-0 z-40 w-full flex-shrink-0 print:hidden dashboard-print-hide md:sticky md:z-30">
           <Header
             userName={user.fullName}
+            nameHonorific={user.nameHonorific}
             entity={user.entity}
             avatarUrl={user.avatarUrl}
+            activityCounts={{
+              research: counts.research,
+              extractedResearch: counts.extractedResearch,
+            }}
           />
         </div>
 
         {/* Page Content - Container with max-width */}
         {/* لوحة التحكم على الموبايل فقط: بدون حشو أفقي لضمان امتداد الأقسام من الجهتين */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto pt-14 md:pt-0">
           <div
             className={cn(
               "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] mx-auto py-4 lg:py-5",

@@ -37,10 +37,15 @@ import { SheetClose, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 interface MobileSidebarProps {
   user: {
     fullName: string;
+    nameHonorific?: string | null;
     /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
     entity?: string | null;
     avatarUrl?: string | null;
   };
+  activityCounts?: {
+    research?: number;
+    extractedResearch?: number;
+  } | null;
   onNavigate?: () => void;
 }
 
@@ -95,12 +100,16 @@ function MobileNavLink({
   icon: Icon,
   onNavigate,
   nested = false,
+  count,
+  extractedCount,
 }: {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   onNavigate?: () => void;
   nested?: boolean;
+  count?: number;
+  extractedCount?: number;
 }) {
   const pathname = usePathname();
   const active = isActivePath(pathname, href);
@@ -128,7 +137,31 @@ function MobileNavLink({
             active ? "text-[#2563EB]" : "text-slate-400"
           )}
         />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="flex shrink-0 items-center gap-1">
+          {typeof count === "number" && count > 0 ? (
+            <span
+              className={cn(
+                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                active ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"
+              )}
+              title="مدخلة يدوياً"
+            >
+              {count}
+            </span>
+          ) : null}
+          {typeof extractedCount === "number" && extractedCount > 0 ? (
+            <span
+              className={cn(
+                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                active ? "bg-teal-100 text-teal-800" : "bg-teal-50 text-teal-700"
+              )}
+              title="منشورات مستخرجة"
+            >
+              {extractedCount}
+            </span>
+          ) : null}
+        </span>
       </Link>
     </SheetClose>
   );
@@ -145,7 +178,11 @@ function NavGroup({ title, children }: { title: string; children: React.ReactNod
   );
 }
 
-export function MobileSidebar({ user, onNavigate }: MobileSidebarProps) {
+export function MobileSidebar({
+  user,
+  activityCounts,
+  onNavigate,
+}: MobileSidebarProps) {
   const pathname = usePathname();
   const isActivitiesPage = pathname?.startsWith("/researcher/activities") ?? false;
   const [activitiesOpen, setActivitiesOpen] = useState(isActivitiesPage);
@@ -196,8 +233,19 @@ export function MobileSidebar({ user, onNavigate }: MobileSidebarProps) {
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-slate-900 truncate">{user.fullName}</p>
-            <p className="text-[11px] text-slate-500 truncate">
+            {user.nameHonorific ? (
+              <p className="text-[11px] font-bold leading-snug text-[#1e3a5f] break-words">
+                {user.nameHonorific}
+              </p>
+            ) : null}
+            <p
+              className={`text-sm font-medium text-slate-900 break-words leading-snug ${
+                user.nameHonorific ? "mt-0.5" : ""
+              }`}
+            >
+              {user.fullName}
+            </p>
+            <p className="text-[11px] text-slate-500 break-words">
               {user.entity?.trim() || "—"}
             </p>
           </div>
@@ -251,6 +299,16 @@ export function MobileSidebar({ user, onNavigate }: MobileSidebarProps) {
                   {...item}
                   nested
                   onNavigate={onNavigate}
+                  count={
+                    item.href === "/researcher/activities/research"
+                      ? activityCounts?.research
+                      : undefined
+                  }
+                  extractedCount={
+                    item.href === "/researcher/activities/research"
+                      ? activityCounts?.extractedResearch
+                      : undefined
+                  }
                 />
               ))}
             </div>

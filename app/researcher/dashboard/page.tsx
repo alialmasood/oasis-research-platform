@@ -14,6 +14,10 @@ import { getWeeklyPlan } from "@/lib/weeklyPlan";
 import { getComparisonData } from "@/lib/comparisonRepo";
 import { getResearchStats, getTopResearchIndexing } from "@/lib/research/researchStats";
 import { getLastActivityUpdate, formatRelativeTime } from "@/lib/lastActivityUpdate";
+import {
+  degreesIncludePhd,
+  resolveCvNameHonorific,
+} from "@/lib/cv/cvNameHonorific";
 import { DashboardClient } from "./_components/DashboardClient";
 
 export default async function ResearcherDashboardPage() {
@@ -24,13 +28,26 @@ export default async function ResearcherDashboardPage() {
 
   const researcher = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { fullNameAr: true, fullNameEn: true, academicTitle: true },
+    select: {
+      fullNameAr: true,
+      fullNameEn: true,
+      academicTitle: true,
+      academicDegrees: { select: { degree: true } },
+    },
   });
   const welcomeName =
     researcher?.fullNameAr?.trim() ||
     researcher?.fullNameEn?.trim() ||
     user.fullName;
-  const welcomeAcademicTitle = researcher?.academicTitle?.trim() || null;
+  const welcomeHonorific = resolveCvNameHonorific({
+    academicTitle: researcher?.academicTitle,
+    hasPhd: degreesIncludePhd(
+      (researcher?.academicDegrees ?? []).map((d) => ({
+        degree: String(d.degree),
+      }))
+    ),
+    locale: "ar",
+  });
 
   const availableYears = await getAvailableYears(user.id);
   const initialYear = "all";
@@ -84,7 +101,7 @@ export default async function ResearcherDashboardPage() {
   return (
     <DashboardClient
       welcomeName={welcomeName}
-      welcomeAcademicTitle={welcomeAcademicTitle}
+      welcomeHonorific={welcomeHonorific}
       initialYear={initialYear}
       initialMonth={initialMonth}
       initialType={initialType}

@@ -80,38 +80,131 @@ export function CvToolbar({
     }
   }, [publicUrl]);
 
+  const localeSwitch =
+    showLocaleSwitch && onLocaleChange ? (
+      <div className="flex overflow-hidden rounded-lg border border-[#1e3a5f]/20">
+        <button
+          type="button"
+          onClick={() => onLocaleChange("ar")}
+          className={`px-3 py-1.5 text-xs font-semibold transition ${
+            locale === "ar"
+              ? "bg-[#1e3a5f] text-white"
+              : "bg-white text-[#1e3a5f] hover:bg-slate-50"
+          }`}
+        >
+          العربية
+        </button>
+        <button
+          type="button"
+          onClick={() => onLocaleChange("en")}
+          className={`px-3 py-1.5 text-xs font-semibold transition ${
+            locale === "en"
+              ? "bg-[#1e3a5f] text-white"
+              : "bg-white text-[#1e3a5f] hover:bg-slate-50"
+          }`}
+        >
+          English
+        </button>
+      </div>
+    ) : null;
+
+  const mobileBtn =
+    "h-9 min-w-0 flex-1 px-1 text-[10px] font-semibold leading-tight";
+
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
       className="cv-no-print sticky top-0 z-40 border-b border-[#1e3a5f]/15 bg-white/95 backdrop-blur-sm print:hidden"
     >
-      <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
-        {showLocaleSwitch && onLocaleChange ? (
-          <div className="ml-auto flex overflow-hidden rounded-lg border border-[#1e3a5f]/20 sm:ml-0 sm:mr-1">
-            <button
-              type="button"
-              onClick={() => onLocaleChange("ar")}
-              className={`px-3 py-1.5 text-xs font-semibold transition ${
-                locale === "ar"
-                  ? "bg-[#1e3a5f] text-white"
-                  : "bg-white text-[#1e3a5f] hover:bg-slate-50"
-              }`}
-            >
-              العربية
-            </button>
-            <button
-              type="button"
-              onClick={() => onLocaleChange("en")}
-              className={`px-3 py-1.5 text-xs font-semibold transition ${
-                locale === "en"
-                  ? "bg-[#1e3a5f] text-white"
-                  : "bg-white text-[#1e3a5f] hover:bg-slate-50"
-              }`}
-            >
-              English
-            </button>
+      {/* هاتف فقط */}
+      <div className="mx-auto flex max-w-[210mm] flex-col gap-2 px-3 py-2 sm:hidden">
+        <div className="flex items-center gap-2">
+          {localeSwitch}
+          <div className="min-w-0 flex-1">
+            {publicUrl ? (
+              <a
+                href={publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block truncate text-[11px] font-medium text-[#2563EB] underline"
+                title={publicUrl}
+              >
+                <span className="text-slate-500 no-underline">
+                  {locale === "en" ? "Public CV:" : "رابط السيرة:"}{" "}
+                </span>
+                {publicUrl.replace(/^https?:\/\//, "")}
+              </a>
+            ) : (
+              <p className="truncate text-[11px] text-slate-500">
+                {locale === "en"
+                  ? "Public sharing is disabled."
+                  : "المشاركة العامة غير مفعّلة."}
+              </p>
+            )}
           </div>
-        ) : null}
+        </div>
+
+        <div className="flex w-full items-stretch gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            className={mobileBtn}
+            onClick={handlePrint}
+          >
+            {locale === "en" ? "Print" : "طباعة"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={mobileBtn}
+            onClick={handlePdf}
+          >
+            {locale === "en" ? "PDF" : "حفظ PDF"}
+          </Button>
+          {canShare && publicUrl ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className={mobileBtn}
+                onClick={handleWhatsApp}
+              >
+                {locale === "en" ? "WA" : "واتساب"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className={mobileBtn}
+                onClick={handleTelegram}
+              >
+                {locale === "en" ? "TG" : "تيليجرام"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={mobileBtn}
+                onClick={handleCopy}
+              >
+                {copied
+                  ? locale === "en"
+                    ? "OK"
+                    : "تم"
+                  : locale === "en"
+                    ? "Copy"
+                    : "نسخ"}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {/* حاسوب — كما كان */}
+      <div className="mx-auto hidden max-w-[210mm] flex-wrap items-center gap-2 px-4 py-2 sm:flex">
+        {localeSwitch ? <div className="mr-1">{localeSwitch}</div> : null}
 
         <Button type="button" size="sm" onClick={handlePrint}>
           {locale === "en" ? "Print" : "طباعة"}
@@ -123,16 +216,31 @@ export function CvToolbar({
         {canShare && publicUrl ? (
           <>
             <span
-              className="mx-1 hidden h-5 w-px bg-[#1e3a5f]/20 sm:inline-block"
+              className="mx-1 h-5 w-px bg-[#1e3a5f]/20"
               aria-hidden
             />
-            <Button type="button" size="sm" variant="secondary" onClick={handleWhatsApp}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleWhatsApp}
+            >
               {locale === "en" ? "WhatsApp" : "واتساب"}
             </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={handleTelegram}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleTelegram}
+            >
               {locale === "en" ? "Telegram" : "تيليجرام"}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={handleCopy}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleCopy}
+            >
               {copied
                 ? locale === "en"
                   ? "Copied"

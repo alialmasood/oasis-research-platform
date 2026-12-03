@@ -25,9 +25,14 @@ import { MobileSidebar } from "./MobileSidebar";
 
 interface HeaderProps {
   userName: string;
+  nameHonorific?: string | null;
   /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
   entity?: string | null;
   avatarUrl: string | null;
+  activityCounts?: {
+    research?: number;
+    extractedResearch?: number;
+  } | null;
 }
 
 const pageTitles: Record<string, string> = {
@@ -71,7 +76,13 @@ function getPageTitle(pathname: string): string {
   return match ? pageTitles[match] : "واحة الباحث";
 }
 
-export function Header({ userName, entity, avatarUrl }: HeaderProps) {
+export function Header({
+  userName,
+  nameHonorific,
+  entity,
+  avatarUrl,
+  activityCounts,
+}: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -83,7 +94,7 @@ export function Header({ userName, entity, avatarUrl }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-200/60 bg-white/80 backdrop-blur-md shadow-sm w-full flex-shrink-0 left-0 right-0 will-change-transform">
+    <header className="border-b border-gray-200/60 bg-white/95 backdrop-blur-md shadow-sm w-full flex-shrink-0 md:bg-white/80">
       <div className="flex h-14 md:h-16 items-center justify-between gap-2 md:gap-4 px-3 md:px-6 w-full">
         {/* موبايل: زر القائمة + عنوان الصفحة بجانب بعض. حاسوب: العنوان فقط (القائمة مخفية) */}
         <div className="flex items-center gap-1.5 md:gap-4 min-w-0">
@@ -105,9 +116,11 @@ export function Header({ userName, entity, avatarUrl }: HeaderProps) {
               <MobileSidebar
                 user={{
                   fullName: userName,
+                  nameHonorific: nameHonorific ?? null,
                   entity: entity ?? null,
                   avatarUrl,
                 }}
+                activityCounts={activityCounts}
                 onNavigate={() => setMobileMenuOpen(false)}
               />
             </SheetContent>

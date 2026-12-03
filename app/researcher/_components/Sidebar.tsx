@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 interface SidebarProps {
   user: {
     fullName: string;
+    nameHonorific?: string | null;
     /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
     entity?: string | null;
   };
@@ -150,8 +151,19 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
           </div>
         </div>
         <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5">
-          <p className="text-sm font-semibold text-slate-900 truncate">{user.fullName}</p>
-          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+          {user.nameHonorific ? (
+            <p className="text-[11px] font-bold leading-snug text-[#1e3a5f] break-words">
+              {user.nameHonorific}
+            </p>
+          ) : null}
+          <p
+            className={`text-sm font-semibold text-slate-900 break-words leading-snug ${
+              user.nameHonorific ? "mt-0.5" : ""
+            }`}
+          >
+            {user.fullName}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500 break-words">
             {user.entity?.trim() || "—"}
           </p>
         </div>

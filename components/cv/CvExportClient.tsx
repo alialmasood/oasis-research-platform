@@ -36,7 +36,8 @@ export function CvExportClient({ dataAr, dataEn, publicUrl }: CvExportClientProp
         showLocaleSwitch
       />
 
-      <div className="cv-no-print mx-auto max-w-[210mm] px-3 py-3 text-[12px] text-slate-600">
+      {/* الحاسوب فقط — على الهاتف الرابط يظهر مع زر اللغة في الشريط */}
+      <div className="cv-no-print mx-auto hidden max-w-[210mm] px-3 py-3 text-[12px] text-slate-600 sm:block">
         {publicUrl ? (
           <p>
             {locale === "en" ? "Public CV link:" : "رابط السيرة العامة:"}{" "}

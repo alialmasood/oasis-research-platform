@@ -30,7 +30,7 @@ import { getAcademicYearLabel } from "@/lib/academicYear";
 
 type DashboardClientProps = {
   welcomeName: string;
-  welcomeAcademicTitle?: string | null;
+  welcomeHonorific?: string | null;
   initialYear: string;
   initialMonth: string;
   initialType: string;
@@ -63,7 +63,7 @@ type DashboardClientProps = {
 
 export function DashboardClient({
   welcomeName,
-  welcomeAcademicTitle,
+  welcomeHonorific,
   initialYear,
   initialMonth,
   initialType,
@@ -403,13 +403,20 @@ export function DashboardClient({
       <section className={`${flushBand} bg-gradient-to-l from-blue-50 via-white to-slate-50 md:bg-none`}>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2">
           <div className="min-w-0">
-            <h1 className="text-base md:text-2xl font-semibold text-gray-900 leading-snug">
-              مرحبًا بك <span className="font-medium text-slate-800">{welcomeName}</span>
+            <p className="text-sm md:text-lg font-semibold text-gray-900 leading-snug break-words">
+              مرحبًا بك
+              {welcomeHonorific ? (
+                <>
+                  {" "}
+                  <span className="font-bold text-[#1e3a5f]">{welcomeHonorific}</span>
+                </>
+              ) : null}
+            </p>
+            <h1 className="mt-0.5 text-base md:text-2xl font-bold text-slate-900 leading-snug break-words">
+              {welcomeName}
             </h1>
             <p className="text-[11px] md:text-base text-muted-foreground mt-0.5 leading-snug">
-              {[welcomeAcademicTitle, `العام الدراسي ${getAcademicYearLabel()}`]
-                .filter(Boolean)
-                .join(" · ")}
+              {`العام الدراسي ${getAcademicYearLabel()}`}
             </p>
           </div>
           <div className="rounded-xl border border-blue-100/80 bg-white/90 p-2 shadow-sm md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">

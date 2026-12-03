@@ -167,6 +167,9 @@ model ResearcherLinks {
   github          String?  @db.Text
   personalWebsite String?  @map("personal_website") @db.Text
   otherLinks      Json?    @map("other_links")      // [{ "label": "اسم الرابط", "url": "https://..." }]
+  /** عدد المنشورات المستخرجة (غير المكررة مع البحوث اليدوية) — يُحدَّث عند الجلب */
+  extractedCount     Int       @default(0) @map("extracted_count")
+  extractedCountedAt DateTime? @map("extracted_counted_at")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 

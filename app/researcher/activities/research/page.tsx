@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/middleware";
+import { getResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { listResearch, getResearchStatsAction } from "./actions";
 import { ResearchClient } from "./_components/ResearchClient";
 
@@ -14,9 +15,10 @@ export default async function ResearchPage() {
     redirect("/login");
   }
 
-  const [initialData, statsResult] = await Promise.all([
+  const [initialData, statsResult, activityCounts] = await Promise.all([
     listResearch(undefined, 1, 10),
     getResearchStatsAction(),
+    getResearcherActivityCounts(user.id),
   ]);
 
   if ("error" in initialData) {
@@ -25,5 +27,11 @@ export default async function ResearchPage() {
 
   const stats = "error" in statsResult ? null : statsResult;
 
-  return <ResearchClient initialData={initialData} initialStats={stats} />;
+  return (
+    <ResearchClient
+      initialData={initialData}
+      initialStats={stats}
+      initialExtractedCount={activityCounts.extractedResearch}
+    />
+  );
 }

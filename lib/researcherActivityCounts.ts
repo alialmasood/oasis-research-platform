@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 
 export type ResearcherActivityCounts = {
   research: number;
+  /** منشورات مستخرجة من المصادر الخارجية (غير مكررة مع اليدوي) */
+  extractedResearch: number;
   conferences: number;
   positions: number;
   seminars: number;
@@ -23,6 +25,7 @@ export async function getResearcherActivityCounts(
 ): Promise<ResearcherActivityCounts> {
   const [
     research,
+    links,
     conferences,
     positions,
     seminars,
@@ -39,6 +42,10 @@ export async function getResearcherActivityCounts(
     fieldVisits,
   ] = await Promise.all([
     prisma.research.count({ where: { researcherId } }),
+    prisma.researcherLinks.findUnique({
+      where: { userId: researcherId },
+      select: { extractedCount: true },
+    }),
     prisma.researcherConference.count({ where: { researcherId } }),
     prisma.position.count({ where: { researcherId } }),
     prisma.seminar.count({ where: { researcherId } }),
@@ -57,6 +64,7 @@ export async function getResearcherActivityCounts(
 
   return {
     research,
+    extractedResearch: links?.extractedCount ?? 0,
     conferences,
     positions,
     seminars,

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ResearchHeader } from "./ResearchHeader";
 import { ResearchFormDialog } from "./ResearchFormDialog";
 import { ResearchTable } from "./ResearchTable";
 import { ResearchDetailsModal } from "./ResearchDetailsModal";
+import { ExtractedPublicationsPanel } from "./ExtractedPublicationsPanel";
 import { EmptyState } from "./EmptyState";
 import { ResearchKPICards } from "./ResearchKPICards";
 import type { ResearchStats } from "@/lib/research/researchStats";
@@ -28,9 +29,14 @@ interface ResearchClientProps {
     totalPages: number;
   };
   initialStats: ResearchStats | null;
+  initialExtractedCount?: number;
 }
 
-export function ResearchClient({ initialData, initialStats }: ResearchClientProps) {
+export function ResearchClient({
+  initialData,
+  initialStats,
+  initialExtractedCount = 0,
+}: ResearchClientProps) {
   const [research, setResearch] = useState(initialData.items);
   const [stats, setStats] = useState<ResearchStats | null>(initialStats);
   const [total, setTotal] = useState(initialData.total);
@@ -53,6 +59,11 @@ export function ResearchClient({ initialData, initialStats }: ResearchClientProp
   const [isPending, startTransition] = useTransition();
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [extractedCount, setExtractedCount] = useState(initialExtractedCount);
+  const handleExtractedCount = useCallback((n: number) => {
+    setExtractedCount(n);
+    notifyDashboardUpdate("extracted-research");
+  }, []);
 
   const statusLabels = RESEARCH_STATUS_LABELS;
   const publishStatusLabels: Record<string, string> = {
@@ -331,7 +342,7 @@ export function ResearchClient({ initialData, initialStats }: ResearchClientProp
 
       {stats && (
         <>
-          <ResearchKPICards stats={stats} />
+          <ResearchKPICards stats={stats} extractedCount={extractedCount} />
           <ResearchChartsSection stats={stats} />
         </>
       )}
@@ -433,6 +444,8 @@ export function ResearchClient({ initialData, initialStats }: ResearchClientProp
           )}
         </CardContent>
       </Card>
+
+      <ExtractedPublicationsPanel onCountChange={handleExtractedCount} />
 
       <ResearchFormDialog
         isOpen={isDialogOpen}

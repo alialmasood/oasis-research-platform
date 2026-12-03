@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
 import { CV_COPY, type CvLocale } from "@/lib/cv/cvLocale";
 import { formatCvDisplayName } from "@/lib/cv/cvNameHonorific";
@@ -20,6 +21,19 @@ import {
   type ProfileMetricPoint,
   type ProfileYearPoint,
 } from "@/components/cv/PublicProfileAnalytics";
+
+const EXTRACTED_SECTION_COLOR = "#0d9488";
+
+function publicationHref(item: {
+  url: string | null;
+  doi: string | null;
+}): string | null {
+  if (item.doi) {
+    const doi = item.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+    return `https://doi.org/${doi}`;
+  }
+  return item.url || null;
+}
 
 type Props = {
   data: FullCvData;
@@ -181,7 +195,7 @@ function SectionShell({
           </span>
         ) : null}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="min-w-0 p-3 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -199,45 +213,88 @@ function AcademicTable({
 }) {
   const textAlign = align === "left" ? "text-left" : "text-right";
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-slate-200/80">
-      <table className="w-full min-w-[28rem] border-collapse text-sm">
-        <thead>
-          <tr style={{ backgroundColor: accent }} className="text-white">
-            {headers.map((h) => (
-              <th
-                key={h}
-                className={`px-3 py-2.5 font-semibold ${textAlign} whitespace-nowrap`}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr
-              key={i}
-              className={i % 2 === 0 ? "bg-white" : "bg-slate-50/90"}
-            >
+    <>
+      {/* هاتف: بطاقات عمودية — الحاسوب يبقى جدولاً كما هو */}
+      <ul className="space-y-3 sm:hidden">
+        {rows.map((row, i) => (
+          <li
+            key={i}
+            className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm"
+          >
+            <div
+              className="h-1"
+              style={{ backgroundColor: accent }}
+              aria-hidden
+            />
+            <div className="space-y-2.5 p-3">
               {row.map((cell, j) => (
-                <td
+                <div
                   key={j}
-                  className={`border-t border-slate-100 px-3 py-2.5 align-top text-slate-700 ${textAlign} max-w-[20rem] break-words`}
+                  className={
+                    j === 0
+                      ? undefined
+                      : "border-t border-slate-100 pt-2.5"
+                  }
                 >
-                  {j === 0 ? (
-                    <span className="font-semibold text-[#1e3a5f]">
-                      {cell || "—"}
-                    </span>
-                  ) : (
-                    cell || "—"
-                  )}
-                </td>
+                  <p className="text-[10px] font-semibold text-slate-400">
+                    {headers[j]}
+                  </p>
+                  <p
+                    className={`mt-0.5 break-words text-sm ${
+                      j === 0
+                        ? "font-bold text-[#1e3a5f]"
+                        : "text-slate-700"
+                    }`}
+                  >
+                    {cell || "—"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200/80 sm:block [-webkit-overflow-scrolling:touch]">
+        <table className="w-full min-w-[28rem] border-collapse text-sm">
+          <thead>
+            <tr style={{ backgroundColor: accent }} className="text-white">
+              {headers.map((h) => (
+                <th
+                  key={h}
+                  className={`px-3 py-2.5 text-sm font-semibold ${textAlign} whitespace-nowrap`}
+                >
+                  {h}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr
+                key={i}
+                className={i % 2 === 0 ? "bg-white" : "bg-slate-50/90"}
+              >
+                {row.map((cell, j) => (
+                  <td
+                    key={j}
+                    className={`border-t border-slate-100 px-3 py-2.5 align-top text-sm text-slate-700 ${textAlign} max-w-[20rem] break-words`}
+                  >
+                    {j === 0 ? (
+                      <span className="font-semibold text-[#1e3a5f]">
+                        {cell || "—"}
+                      </span>
+                    ) : (
+                      cell || "—"
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -320,6 +377,91 @@ function TimelineList({
   );
 }
 
+function ExtractedPublicationsBlock({
+  items,
+  copy,
+  align,
+}: {
+  items: FullCvData["extractedPublications"];
+  copy: (typeof CV_COPY)["ar"];
+  align: "right" | "left";
+}) {
+  return (
+    <>
+      <ul className="space-y-2 sm:hidden">
+        {items.map((item, i) => {
+          const href = publicationHref(item);
+          return (
+            <li
+              key={`ex-${i}-${item.title.slice(0, 24)}`}
+              className="rounded-xl border border-teal-100 bg-gradient-to-br from-teal-50/50 to-white p-3"
+            >
+              <p className="text-sm font-bold leading-snug text-[#1e3a5f] break-words" dir="auto">
+                {item.title}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600">
+                {item.year != null ? (
+                  <span
+                    className="rounded-full bg-white px-2 py-0.5 font-semibold text-teal-800 ring-1 ring-teal-200"
+                    dir="ltr"
+                  >
+                    {item.year}
+                  </span>
+                ) : null}
+                {item.sources ? (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">
+                    {item.sources}
+                  </span>
+                ) : null}
+                {item.citedByCount > 0 ? (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800" dir="ltr">
+                    {copy.extractedCitationsCol}: {item.citedByCount}
+                  </span>
+                ) : null}
+              </div>
+              {href ? (
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-[11px] font-semibold text-[#2563EB] underline"
+                  dir="ltr"
+                >
+                  {href}
+                </a>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden sm:block">
+        <AcademicTable
+          align={align}
+          accent={EXTRACTED_SECTION_COLOR}
+          headers={[
+            copy.extractedTitleCol,
+            copy.extractedYearCol,
+            copy.extractedSourcesCol,
+            copy.extractedCitationsCol,
+            copy.extractedLinkCol,
+          ]}
+          rows={items.map((item) => {
+            const href = publicationHref(item);
+            return [
+              item.title,
+              item.year != null ? String(item.year) : null,
+              item.sources || null,
+              item.citedByCount > 0 ? String(item.citedByCount) : null,
+              href,
+            ];
+          })}
+        />
+      </div>
+    </>
+  );
+}
+
 export function OfficialAcademicProfile({ data, locale, slug }: Props) {
   const origin = getSiteOrigin();
   const isRtl = locale === "ar";
@@ -334,11 +476,9 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
   const rawName = isEn
     ? data.identity.fullNameEn || data.identity.fullNameAr || "Researcher"
     : data.identity.fullNameAr || data.identity.fullNameEn || "الباحث";
-  const displayName = formatCvDisplayName(
-    rawName,
-    data.identity.nameHonorific,
-    locale
-  );
+  const namePrefix = data.identity.nameHonorific?.trim() || null;
+  const nameOnly = formatCvDisplayName(rawName, null, locale);
+  const displayName = formatCvDisplayName(rawName, namePrefix, locale);
   const secondaryName = isEn
     ? data.identity.fullNameAr
     : data.identity.fullNameEn;
@@ -362,6 +502,8 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
   const publishedSections = SECTION_ORDER.filter(
     (key) => (data.activities[key]?.length ?? 0) > 0
   );
+  const extractedPublications = data.extractedPublications ?? [];
+  const hasExtracted = extractedPublications.length > 0;
 
   const hasDegrees = data.degrees.length > 0;
   const hasExperiences = data.experiences.length > 0;
@@ -409,6 +551,20 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
       label: SECTION_LABELS[key][locale],
       color: SECTION_COLORS[key] ?? "#1e3a5f",
     });
+    if (key === "research" && hasExtracted) {
+      navItems.push({
+        id: sectionNavId("extracted"),
+        label: copy.extractedPublicationsSection,
+        color: EXTRACTED_SECTION_COLOR,
+      });
+    }
+  }
+  if (hasExtracted && !publishedSections.includes("research")) {
+    navItems.push({
+      id: sectionNavId("extracted"),
+      label: copy.extractedPublicationsSection,
+      color: EXTRACTED_SECTION_COLOR,
+    });
   }
 
   const linkEntries = data.links
@@ -441,7 +597,7 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
 
   return (
     <div
-      className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e8eef7_0%,_#f1f5f9_45%,_#f8fafc_100%)]"
+      className="min-h-screen overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#e8eef7_0%,_#f1f5f9_45%,_#f8fafc_100%)]"
       dir={isRtl ? "rtl" : "ltr"}
       lang={locale}
     >
@@ -460,13 +616,13 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
               "radial-gradient(circle at 20% 20%, #2563EB55, transparent 45%), radial-gradient(circle at 80% 0%, #0d948855, transparent 40%)",
           }}
         />
-        <div className="relative mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 xl:px-10">
-          <div className="flex items-center gap-3">
+        <div className="relative mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-4 xl:px-10">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/uob-logo.png"
               alt={copy.universityName}
-              className="h-12 w-12 rounded-full bg-white object-contain p-1 shadow-lg shadow-black/20"
+              className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-1 shadow-lg shadow-black/20 sm:h-12 sm:w-12"
             />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -474,33 +630,33 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
               alt={copy.platformName}
               className="hidden h-10 w-10 rounded-full bg-white/95 object-contain p-0.5 sm:block"
             />
-            <div>
-              <p className="text-sm font-extrabold sm:text-base">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-extrabold sm:text-base">
                 {isEn ? "University of Basrah" : "جامعة البصرة"}
               </p>
-              <p className="text-[11px] text-sky-200">
+              <p className="truncate text-[11px] text-sky-200">
                 {isEn
-                  ? "University of Basrah · Oasis Research Platform"
-                  : "جامعة البصرة · واحة الباحث"}
+                  ? "Oasis Research Platform"
+                  : "واحة الباحث"}
               </p>
-              <p className="text-[10px] text-white/55">
+              <p className="mt-0.5 hidden text-[10px] text-white/55 sm:block">
                 {isEn
                   ? "Official Academic Researcher Profile"
                   : "الملف الأكاديمي الرسمي للباحث"}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             <Link
               href={otherHref}
               hrefLang={otherLocale}
-              className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur hover:bg-white/20"
+              className="flex-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
             >
               {otherLocale === "en" ? "English" : "العربية"}
             </Link>
             <Link
               href="/researchers"
-              className="rounded-lg border border-teal-300/30 bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-500/30"
+              className="flex-1 rounded-lg border border-teal-300/30 bg-teal-500/20 px-3 py-2 text-center text-xs font-semibold text-teal-50 hover:bg-teal-500/30 sm:flex-none sm:py-1.5"
             >
               {isEn ? "Researchers" : "دليل الباحثين"}
             </Link>
@@ -508,13 +664,14 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[90rem] space-y-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-10">
+      <main className="mx-auto w-full max-w-[90rem] space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-8 xl:px-10">
         {/* بطاقة الباحث */}
         <section className="overflow-hidden rounded-2xl border border-[#1e3a5f]/15 bg-white shadow-[0_12px_40px_-24px_rgba(15,39,68,0.45)]">
           <div className="h-2.5 bg-gradient-to-r from-[#0f2744] via-[#2563EB] to-[#0d9488]" />
-          <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-start sm:p-8">
+          {/* هاتف: صورة بجانب النص بمحاذاة متناسقة | حاسوب: دون تغيير */}
+          <div className="flex flex-row items-start gap-3 p-3 sm:gap-6 sm:p-8">
             {photoSrc ? (
-              <div className="mx-auto h-32 w-32 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-lg ring-2 ring-[#1e3a5f]/15 sm:mx-0 sm:h-36 sm:w-36">
+              <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl border-2 border-white bg-slate-100 shadow-md ring-2 ring-[#1e3a5f]/15 sm:h-36 sm:w-36 sm:rounded-2xl sm:border-4 sm:shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photoSrc}
@@ -524,7 +681,7 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
               </div>
             ) : (
               <div
-                className="mx-auto flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e3a5f] to-[#2563EB] text-4xl font-bold text-white shadow-lg sm:mx-0 sm:h-36 sm:w-36"
+                className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1e3a5f] to-[#2563EB] text-3xl font-bold text-white shadow-md sm:h-36 sm:w-36 sm:rounded-2xl sm:text-4xl sm:shadow-lg"
                 aria-hidden
               >
                 {rawName.trim().charAt(0)}
@@ -532,42 +689,59 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
             )}
 
             <div
-              className={`min-w-0 flex-1 text-center ${
+              className={`min-w-0 flex-1 self-center text-start sm:self-start ${
                 isRtl ? "sm:text-right" : "sm:text-left"
               }`}
             >
               {data.identity.academicTitle ? (
-                <span className="inline-flex rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 ring-1 ring-sky-200">
+                <span className="hidden max-w-full rounded-full bg-sky-50 px-3 py-1 text-xs font-bold leading-tight text-sky-700 ring-1 ring-sky-200 sm:inline-flex">
                   {data.identity.academicTitle}
                 </span>
               ) : null}
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0f2744] sm:text-3xl lg:text-4xl">
-                {displayName}
-              </h1>
+              {/* هاتف: اللقب بسطر والاسم بسطر — الحاسوب كما هو */}
+              {namePrefix ? (
+                <>
+                  <p className="mt-1.5 break-words text-[13px] font-bold leading-snug text-[#1e3a5f] sm:hidden">
+                    {namePrefix}
+                  </p>
+                  <h1 className="mt-0.5 break-words text-[17px] font-extrabold leading-snug tracking-tight text-[#0f2744] sm:hidden">
+                    {nameOnly}
+                  </h1>
+                  <h1 className="mt-2 hidden text-2xl font-extrabold tracking-tight text-[#0f2744] sm:block sm:text-3xl lg:text-4xl">
+                    {displayName}
+                  </h1>
+                </>
+              ) : (
+                <h1 className="mt-1.5 break-words text-[17px] font-extrabold leading-snug tracking-tight text-[#0f2744] sm:mt-2 sm:text-3xl sm:leading-tight lg:text-4xl">
+                  {displayName}
+                </h1>
+              )}
               {secondaryName ? (
                 <p
-                  className="mt-1 text-sm text-slate-500"
+                  className="mt-1 hidden break-words text-sm leading-snug text-slate-500 sm:block"
                   dir={isEn ? "rtl" : "ltr"}
                 >
                   {secondaryName}
                 </p>
               ) : null}
               {entityLine ? (
-                <p className="mt-3 text-sm font-medium text-slate-700">
+                <p className="mt-2 break-words text-xs font-medium leading-snug text-slate-700 sm:mt-3 sm:text-sm">
                   {entityLine}
                 </p>
               ) : null}
               {specs ? (
-                <p className="mt-1 text-xs text-teal-700 sm:text-sm">{specs}</p>
+                <p className="mt-1 break-words text-[11px] leading-snug text-teal-700 sm:text-sm">
+                  {specs}
+                </p>
               ) : null}
 
               {(data.identity.email ||
                 data.identity.phone ||
                 data.personal.dateOfBirth) && (
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <div className="mt-2.5 flex flex-wrap items-center justify-start gap-1.5 sm:mt-3 sm:gap-2">
                   {data.identity.email ? (
                     <span
-                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
+                      className="max-w-full break-all rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs"
                       dir="ltr"
                     >
                       {data.identity.email}
@@ -575,14 +749,14 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
                   ) : null}
                   {data.identity.phone ? (
                     <span
-                      className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs text-amber-800 ring-1 ring-amber-200"
+                      className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] text-amber-800 ring-1 ring-amber-200 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs"
                       dir="ltr"
                     >
                       {isEn ? "Tel:" : "هاتف:"} {data.identity.phone}
                     </span>
                   ) : null}
                   {data.personal.dateOfBirth ? (
-                    <span className="rounded-lg bg-sky-50 px-2.5 py-1 text-xs text-sky-800 ring-1 ring-sky-200">
+                    <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[10px] text-sky-800 ring-1 ring-sky-200 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs">
                       {isEn ? "DOB:" : "الميلاد:"}{" "}
                       <span dir="ltr">{data.personal.dateOfBirth}</span>
                     </span>
@@ -591,18 +765,19 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
               )}
 
               {data.identity.headline ? (
-                <p className="mt-4 text-sm font-semibold text-[#1e3a5f]">
+                <p className="mt-3 break-words text-xs font-semibold leading-snug text-[#1e3a5f] sm:mt-4 sm:text-sm">
                   {data.identity.headline}
                 </p>
               ) : null}
               {data.identity.bio ? (
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:mx-0 mx-auto">
+                <p className="mt-2 max-w-3xl break-words text-xs leading-relaxed text-slate-600 sm:text-sm">
                   {data.identity.bio}
                 </p>
               ) : null}
 
+              {/* روابط الحاسوب فقط هنا — الهاتف في صف كامل أسفل البطاقة */}
               {hasLinks ? (
-                <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                <div className="mt-4 hidden flex-wrap justify-start gap-2 sm:flex">
                   {linkEntries.map(([label, url], i) => (
                     <a
                       key={`${label}-${url}`}
@@ -621,6 +796,28 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
               ) : null}
             </div>
           </div>
+
+          {hasLinks ? (
+            <div
+              className="grid w-full grid-cols-3 gap-1.5 border-t border-slate-100 px-3 py-2.5 sm:hidden"
+              dir="ltr"
+            >
+              {linkEntries.map(([label, url], i) => (
+                <a
+                  key={`m-${label}-${url}`}
+                  href={url!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="truncate rounded-full px-2 py-1.5 text-center text-[10px] font-bold leading-none text-white shadow-sm"
+                  style={{
+                    backgroundColor: linkColors[i % linkColors.length],
+                  }}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          ) : null}
 
           {metrics.length > 0 ? (
             <div className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
@@ -655,14 +852,14 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
         {navItems.length > 0 ? (
           <nav
             aria-label={isEn ? "Profile sections" : "أقسام الملف"}
-            className="sticky top-0 z-20 -mx-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-white/90 p-2 shadow-sm backdrop-blur"
+            className="sticky top-0 z-20 -mx-0 max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur [-webkit-overflow-scrolling:touch]"
           >
             <ul className="flex min-w-max gap-1.5">
               {navItems.map((item) => (
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-transparent bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#1e3a5f] transition hover:border-slate-200 hover:bg-white"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#1e3a5f] transition hover:border-slate-200 hover:bg-white"
                   >
                     <span
                       className="h-2 w-2 rounded-full"
@@ -686,9 +883,13 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
           />
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           {hasDegrees ? (
-            <div className={hasLangSkills || hasExperiences ? "" : "lg:col-span-2"}>
+            <div
+              className={`min-w-0 ${
+                hasLangSkills || hasExperiences ? "" : "lg:col-span-2"
+              }`}
+            >
               <SectionShell
                 id={sectionNavId("degrees")}
                 title={copy.degreesSection}
@@ -719,31 +920,72 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
           ) : null}
 
           {hasLangSkills ? (
-            <SectionShell
-              id={sectionNavId("languages")}
-              title={copy.languagesSkillsSection}
-              accent={SECTION_COLORS.languages}
-              locale={locale}
-            >
-              <div className="grid gap-4">
-                {data.languages.length > 0 ? (
-                  <AcademicTable
-                    align={align}
-                    accent={SECTION_COLORS.languages}
-                    headers={[copy.languageCol, copy.levelCol]}
-                    rows={data.languages.map((l) => [l.name, l.level])}
-                  />
-                ) : null}
-                {data.skills.length > 0 ? (
-                  <AcademicTable
-                    align={align}
-                    accent="#059669"
-                    headers={[copy.skillCol, copy.levelCol]}
-                    rows={data.skills.map((s) => [s.name, s.level])}
-                  />
-                ) : null}
-              </div>
-            </SectionShell>
+            <div className="min-w-0">
+              <SectionShell
+                id={sectionNavId("languages")}
+                title={copy.languagesSkillsSection}
+                accent={SECTION_COLORS.languages}
+                locale={locale}
+              >
+                <div className="space-y-4">
+                  {data.languages.length > 0 ? (
+                    <div className="overflow-hidden rounded-xl border border-teal-200/70 bg-gradient-to-br from-teal-50/50 to-white">
+                      <div className="flex items-center justify-between gap-2 border-b border-teal-100 px-3.5 py-2.5">
+                        <h3 className="text-sm font-extrabold text-teal-800">
+                          {isEn ? "Languages" : "اللغات"}
+                        </h3>
+                        <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          {data.languages.length}
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-teal-50/80">
+                        {data.languages.map((l, i) => (
+                          <li
+                            key={`${l.name}-${i}`}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                          >
+                            <span className="min-w-0 break-words text-sm font-semibold text-[#1e3a5f]">
+                              {l.name}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-teal-700 ring-1 ring-teal-200">
+                              {l.level || "—"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {data.skills.length > 0 ? (
+                    <div className="overflow-hidden rounded-xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/50 to-white">
+                      <div className="flex items-center justify-between gap-2 border-b border-emerald-100 px-3.5 py-2.5">
+                        <h3 className="text-sm font-extrabold text-emerald-800">
+                          {isEn ? "Skills" : "المهارات"}
+                        </h3>
+                        <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          {data.skills.length}
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-emerald-50/80">
+                        {data.skills.map((s, i) => (
+                          <li
+                            key={`${s.name}-${i}`}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                          >
+                            <span className="min-w-0 break-words text-sm font-semibold text-[#1e3a5f]">
+                              {s.name}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                              {s.level || "—"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              </SectionShell>
+            </div>
           ) : null}
         </div>
 
@@ -778,34 +1020,67 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
           const useTimeline = key === "positions";
 
           return (
-            <SectionShell
-              key={key}
-              id={sectionNavId(key)}
-              title={SECTION_LABELS[key][locale]}
-              accent={accent}
-              count={items.length}
-              locale={locale}
-            >
-              {useCards ? (
-                <CardGrid items={items} accent={accent} />
-              ) : useTimeline ? (
-                <TimelineList items={items} accent={accent} />
-              ) : (
-                <AcademicTable
-                  align={align}
-                  accent={accent}
-                  headers={[...sectionCopy.headers]}
-                  rows={items.map((item) => [
-                    item.title,
-                    item.subtitle,
-                    item.meta,
-                    item.year != null ? String(item.year) : null,
-                  ])}
-                />
-              )}
-            </SectionShell>
+            <Fragment key={key}>
+              <SectionShell
+                id={sectionNavId(key)}
+                title={SECTION_LABELS[key][locale]}
+                accent={accent}
+                count={items.length}
+                locale={locale}
+              >
+                {useCards ? (
+                  <CardGrid items={items} accent={accent} />
+                ) : useTimeline ? (
+                  <TimelineList items={items} accent={accent} />
+                ) : (
+                  <AcademicTable
+                    align={align}
+                    accent={accent}
+                    headers={[...sectionCopy.headers]}
+                    rows={items.map((item) => [
+                      item.title,
+                      item.subtitle,
+                      item.meta,
+                      item.year != null ? String(item.year) : null,
+                    ])}
+                  />
+                )}
+              </SectionShell>
+
+              {key === "research" && hasExtracted ? (
+                <SectionShell
+                  id={sectionNavId("extracted")}
+                  title={copy.extractedPublicationsSection}
+                  accent={EXTRACTED_SECTION_COLOR}
+                  count={extractedPublications.length}
+                  locale={locale}
+                >
+                  <ExtractedPublicationsBlock
+                    items={extractedPublications}
+                    copy={copy}
+                    align={align}
+                  />
+                </SectionShell>
+              ) : null}
+            </Fragment>
           );
         })}
+
+        {hasExtracted && !publishedSections.includes("research") ? (
+          <SectionShell
+            id={sectionNavId("extracted")}
+            title={copy.extractedPublicationsSection}
+            accent={EXTRACTED_SECTION_COLOR}
+            count={extractedPublications.length}
+            locale={locale}
+          >
+            <ExtractedPublicationsBlock
+              items={extractedPublications}
+              copy={copy}
+              align={align}
+            />
+          </SectionShell>
+        ) : null}
       </main>
 
       <footer className="mt-10 border-t border-[#1e3a5f]/20 bg-[#0a1c30] text-white">

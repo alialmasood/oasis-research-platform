@@ -13,6 +13,9 @@ const PUBLIC_EXACT = new Set([
   "/sitemap.xml",
   "/humans.txt",
   "/super-admin/login",
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/manifest.json",
 ]);
 
 /**
@@ -118,6 +121,6 @@ function addSecurityHeaders(
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

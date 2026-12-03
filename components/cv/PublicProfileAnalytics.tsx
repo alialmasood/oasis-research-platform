@@ -68,25 +68,25 @@ export function PublicProfileAnalytics({
       id="section-overview"
       className="overflow-hidden rounded-2xl border border-[#1e3a5f]/12 bg-white shadow-sm"
     >
-      <div className="border-b border-slate-100 bg-gradient-to-l from-[#1e3a5f]/5 via-teal-50/40 to-white px-5 py-4 sm:px-6">
+      <div className="border-b border-slate-100 bg-gradient-to-l from-[#1e3a5f]/5 via-teal-50/40 to-white px-4 py-3 sm:px-6 sm:py-4">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">
           {isEn ? "Academic analytics" : "التحليل الأكاديمي"}
         </p>
-        <h2 className="mt-1 text-lg font-extrabold text-[#1e3a5f] sm:text-xl">
+        <h2 className="mt-1 text-base font-extrabold text-[#1e3a5f] sm:text-xl">
           {isEn
             ? "Published activity at a glance"
             : "لمحة عن النشاط الأكاديمي المنشور"}
         </h2>
-        <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+        <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">
           {isEn
             ? `${totalActivities} published academic records visualized for global visibility.`
             : `${totalActivities} سجلاً أكاديمياً منشوراً معروضاً بصرياً للظهور العالمي.`}
         </p>
       </div>
 
-      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-12">
+      <div className="grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-5 lg:grid-cols-12">
         {/* شريط مقارنة CSS — يبقى في HTML للفهرسة */}
-        <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 lg:col-span-4">
+        <div className="min-w-0 space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4 lg:col-span-4">
           <h3 className="text-sm font-bold text-[#1e3a5f]">
             {isEn ? "Category comparison" : "مقارنة التصنيفات"}
           </h3>
@@ -114,30 +114,30 @@ export function PublicProfileAnalytics({
         </div>
 
         {/* مخطط أعمدة */}
-        <div className="rounded-xl border border-slate-100 bg-white p-3 sm:p-4 lg:col-span-5">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-white p-3 sm:p-4 lg:col-span-5">
           <h3 className="mb-2 px-1 text-sm font-bold text-[#1e3a5f]">
             {isEn ? "Activity volume" : "حجم النشاط"}
           </h3>
           {mounted ? (
-            <div className="h-[220px] w-full" dir="ltr">
+            <div className="h-[200px] w-full sm:h-[220px]" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={metrics}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 48 }}
+                  margin={{ top: 8, right: 4, left: -8, bottom: 56 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    tick={{ fontSize: 9, fill: "#64748b" }}
                     interval={0}
-                    angle={-28}
+                    angle={-35}
                     textAnchor="end"
-                    height={56}
+                    height={60}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    width={28}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    width={24}
                   />
                   <Tooltip
                     contentStyle={{
@@ -159,18 +159,18 @@ export function PublicProfileAnalytics({
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-[220px] animate-pulse rounded-lg bg-slate-50" />
+            <div className="h-[200px] animate-pulse rounded-lg bg-slate-50 sm:h-[220px]" />
           )}
         </div>
 
         {/* دونات + رادار */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
-          <div className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-teal-50/30 p-3">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-3 lg:grid-cols-1">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-gradient-to-b from-white to-teal-50/30 p-3">
             <h3 className="mb-1 px-1 text-sm font-bold text-[#1e3a5f]">
               {isEn ? "Share by type" : "التوزيع النسبي"}
             </h3>
             {mounted ? (
-              <div className="h-[160px] w-full" dir="ltr">
+              <div className="h-[150px] w-full sm:h-[160px]" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -179,8 +179,8 @@ export function PublicProfileAnalytics({
                       nameKey="label"
                       cx="50%"
                       cy="50%"
-                      innerRadius={38}
-                      outerRadius={58}
+                      innerRadius={34}
+                      outerRadius={54}
                       paddingAngle={2}
                     >
                       {metrics.map((m) => (
@@ -198,23 +198,23 @@ export function PublicProfileAnalytics({
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="h-[160px] animate-pulse rounded-lg bg-slate-50" />
+              <div className="h-[150px] animate-pulse rounded-lg bg-slate-50 sm:h-[160px]" />
             )}
           </div>
 
           {radarData.length >= 3 ? (
-            <div className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-sky-50/40 p-3">
+            <div className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-gradient-to-b from-white to-sky-50/40 p-3">
               <h3 className="mb-1 px-1 text-sm font-bold text-[#1e3a5f]">
                 {isEn ? "Profile balance" : "توازن الملف"}
               </h3>
               {mounted ? (
-                <div className="h-[160px] w-full" dir="ltr">
+                <div className="h-[150px] w-full sm:h-[160px]" dir="ltr">
                   <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="70%">
+                    <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="65%">
                       <PolarGrid stroke="#cbd5e1" />
                       <PolarAngleAxis
                         dataKey="subject"
-                        tick={{ fontSize: 9, fill: "#64748b" }}
+                        tick={{ fontSize: 8, fill: "#64748b" }}
                       />
                       <PolarRadiusAxis
                         angle={30}
@@ -239,23 +239,23 @@ export function PublicProfileAnalytics({
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="h-[160px] animate-pulse rounded-lg bg-slate-50" />
+                <div className="h-[150px] animate-pulse rounded-lg bg-slate-50 sm:h-[160px]" />
               )}
             </div>
           ) : null}
         </div>
 
         {byYear.length > 0 ? (
-          <div className="rounded-xl border border-slate-100 bg-white p-3 sm:p-4 lg:col-span-12">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-white p-3 sm:p-4 lg:col-span-12">
             <h3 className="mb-2 px-1 text-sm font-bold text-[#1e3a5f]">
               {isEn ? "Activity by year" : "النشاط عبر السنوات"}
             </h3>
             {mounted ? (
-              <div className="h-[200px] w-full" dir="ltr">
+              <div className="h-[180px] w-full sm:h-[200px]" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={byYear}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+                    margin={{ top: 8, right: 8, left: -8, bottom: 8 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis

@@ -164,15 +164,16 @@ function LoginAuthFormInner() {
   return (
     <>
       <div className="mb-7">
-        <div className="oasis-form-brand flex flex-col items-center text-center gap-1.5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight tracking-tight">
+        {/* مكرر مع واجهة المقدمة على الهاتف — يظهر من sm فما فوق فقط */}
+        <div className="oasis-form-brand hidden flex-col items-center gap-1.5 text-center sm:flex">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">
             واحة الباحث
           </h1>
-          <p className="font-inter text-[0.8rem] sm:text-[0.85rem] font-medium text-slate-400 tracking-[0.08em]">
+          <p className="font-inter text-[0.8rem] font-medium tracking-[0.08em] text-slate-400 sm:text-[0.85rem]">
             Oasis Research Platform
           </p>
         </div>
-        <div className="pt-5 space-y-1 text-center sm:text-right">
+        <div className="space-y-1 text-center sm:pt-5 sm:text-right">
           <h2 className="text-lg font-semibold text-slate-800">مرحبًا بك</h2>
           <p className="text-sm text-slate-500">أدخل بيانات حسابك للوصول إلى منصتك البحثية.</p>
         </div>
@@ -267,26 +268,26 @@ function LoginAuthFormInner() {
           )}
         </div>
 
-        <div className="flex items-start justify-between gap-3 text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <button
             type="button"
             onClick={openForgotModal}
-            className="text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:underline"
+            className="shrink-0 whitespace-nowrap text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:underline"
             disabled={loading}
           >
             نسيت كلمة المرور؟
           </button>
-          <label className="flex items-start gap-2 text-slate-600 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-2 text-slate-600">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]/20"
+              className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]/20"
               disabled={loading}
             />
-            <span>
+            <span className="leading-tight">
               تذكرني
-              <span className="block text-[11px] text-slate-400">
+              <span className="mt-0.5 hidden text-[11px] text-slate-400 sm:block">
                 ابقَ مسجّلاً على هذا الجهاز حتى تضغط تسجيل الخروج.
               </span>
             </span>

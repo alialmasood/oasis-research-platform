@@ -4,7 +4,6 @@ import {
   SESSION_REMEMBER_MAX_AGE_SECONDS,
 } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
-import { cookies } from "next/headers";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,33 +27,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cookieStore = await cookies();
-    const cookieOptions: {
-      httpOnly: boolean;
-      secure: boolean;
-      sameSite: "lax";
-      path: string;
-      maxAge?: number;
-    } = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    };
-
-    if (rememberMe) {
-      // جلسة ممتدة على الجهاز حتى تسجيل الخروج أو انتهاء المدة
-      cookieOptions.maxAge = SESSION_REMEMBER_MAX_AGE_SECONDS;
-    }
-    // بدون تذكرني: كوكي جلسة المتصفح (تُحذف عند إغلاق المتصفح)
-
-    cookieStore.set("session", result.token, cookieOptions);
-
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       user: result.user,
       rememberMe,
     });
+
+    // ضبط الكوكي على الاستجابة مباشرة لضمان بقاء الجلسة مع «تذكرني»
+    if (rememberMe) {
+      response.cookies.set("session", result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_REMEMBER_MAX_AGE_SECONDS,
+        expires: new Date(
+          Date.now() + SESSION_REMEMBER_MAX_AGE_SECONDS * 1000
+        ),
+      });
+    } else {
+      // بدون تذكرني: كوكي جلسة المتصفح (تُحذف عند إغلاق المتصفح)
+      response.cookies.set("session", result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
+
+    return response;
   } catch (error: any) {
     console.error("Login error:", error);
 

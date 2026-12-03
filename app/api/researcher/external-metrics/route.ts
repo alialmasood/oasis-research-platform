@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
 import { resolveExternalProfileMetrics } from "@/lib/research/externalProfileMetrics";
+import {
+  cacheExtractedCount,
+  filterExtractedOnly,
+} from "@/lib/research/extractedPublications";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -52,6 +56,9 @@ export async function GET() {
       categories: row.categories,
     })),
   });
+
+  const extractedOnly = filterExtractedOnly(metrics.recentWorks ?? []);
+  await cacheExtractedCount(user.id, extractedOnly.length);
 
   return NextResponse.json({
     researcher: {

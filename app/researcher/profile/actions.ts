@@ -2,6 +2,10 @@
 
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
+import {
+  degreesIncludePhd,
+  resolveCvNameHonorific,
+} from "@/lib/cv/cvNameHonorific";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 2 * 1024 * 1024; // 2MB
@@ -20,6 +24,8 @@ export type ProfileData = {
     email: string;
     phone: string | null;
     academicTitle: string | null;
+    /** اللقب المعرّف (+ الدكتور عند الدكتوراه) للعرض */
+    nameHonorific: string | null;
     entity: string | null;
     department: string | null;
     generalSpecialization: string | null;
@@ -27,6 +33,8 @@ export type ProfileData = {
     employeeNumber: string | null;
     appointmentYear: number | null;
   };
+  /** لبناء اللقب بعد تعديل البيانات في الواجهة */
+  hasPhd: boolean;
   profile: {
     avatarUrl: string | null;
   };
@@ -56,10 +64,20 @@ export async function getProfile(): Promise<ProfileData | null> {
       specificSpecialization: true,
       employeeNumber: true,
       appointmentYear: true,
+      academicDegrees: { select: { degree: true } },
     },
   });
 
   if (!user) return null;
+
+  const hasPhd = degreesIncludePhd(
+    user.academicDegrees.map((d) => ({ degree: String(d.degree) }))
+  );
+  const nameHonorific = resolveCvNameHonorific({
+    academicTitle: user.academicTitle,
+    hasPhd,
+    locale: "ar",
+  });
 
   let profile = await prisma.researcherProfile.findUnique({
     where: { userId: user.id },
@@ -99,6 +117,7 @@ export async function getProfile(): Promise<ProfileData | null> {
       email: user.email,
       phone: user.phone,
       academicTitle: user.academicTitle,
+      nameHonorific,
       entity: user.entity,
       department: user.department,
       generalSpecialization: user.generalSpecialization,
@@ -106,6 +125,7 @@ export async function getProfile(): Promise<ProfileData | null> {
       employeeNumber: user.employeeNumber,
       appointmentYear: user.appointmentYear,
     },
+    hasPhd,
     profile: { avatarUrl },
     cvPersonal,
   };

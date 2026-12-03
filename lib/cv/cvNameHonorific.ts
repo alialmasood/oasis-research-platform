@@ -2,6 +2,7 @@ import type { CvLocale } from "./cvLocale";
 
 export type CvHonorificInput = {
   academicTitle?: string | null;
+  /** يُتجاهل: اللقب العلمي موحّد للجنسين */
   gender?: string | null;
   /** هل الباحث حاصل على شهادة دكتوراه (أي مؤهل) */
   hasPhd: boolean;
@@ -17,18 +18,6 @@ type TitleRank =
 
 function normalizeKey(value: string): string {
   return value.trim().replace(/\s+/g, " ");
-}
-
-function isFemale(gender: string | null | undefined): boolean {
-  if (!gender) return false;
-  const g = normalizeKey(gender).toLowerCase();
-  return (
-    g === "female" ||
-    g === "fem" ||
-    g === "f" ||
-    g === "أنثى" ||
-    g === "انثى"
-  );
 }
 
 function resolveTitleRank(academicTitle: string | null | undefined): TitleRank {
@@ -103,12 +92,11 @@ export function degreesIncludePhd(
 
 /**
  * صيغة اللقب أمام الاسم في السيرة:
- * - اللقب العلمي بصيغة المعرفة (المدرس / المدرس المساعد / الأستاذ ...)
- * - مع الدكتوراه فقط تُضاف «الدكتور/الدكتورة» بعد اللقب
+ * - اللقب العلمي موحّد للجنسين (المدرس / المدرس المساعد / الأستاذ ...)
+ * - مع الدكتوراه فقط تُضاف «الدكتور» بعد اللقب (بدون تمييز مذكر/مؤنث)
  * - لا تُعرض كلمة الماجستير ولا صيغ السيد/السيدة
  */
 export function resolveCvNameHonorific(input: CvHonorificInput): string | null {
-  const female = isFemale(input.gender);
   const rank = resolveTitleRank(input.academicTitle);
   const phd = input.hasPhd === true;
 
@@ -124,26 +112,18 @@ export function resolveCvNameHonorific(input: CvHonorificInput): string | null {
     return null;
   }
 
-  // العربية
+  // العربية — نفس الصيغة للجميع
   if (rank === "professor") {
-    if (phd) return female ? "الأستاذة الدكتورة" : "الأستاذ الدكتور";
-    return female ? "الأستاذة" : "الأستاذ";
+    return phd ? "الأستاذ الدكتور" : "الأستاذ";
   }
   if (rank === "assistant_professor") {
-    if (phd) {
-      return female ? "الأستاذة المساعدة الدكتورة" : "الأستاذ المساعد الدكتور";
-    }
-    return female ? "الأستاذة المساعدة" : "الأستاذ المساعد";
+    return phd ? "الأستاذ المساعد الدكتور" : "الأستاذ المساعد";
   }
   if (rank === "lecturer") {
-    if (phd) return female ? "المدرسة الدكتورة" : "المدرس الدكتور";
-    return female ? "المدرسة" : "المدرس";
+    return phd ? "المدرس الدكتور" : "المدرس";
   }
   if (rank === "assistant_lecturer") {
-    if (phd) {
-      return female ? "المدرسة المساعدة الدكتورة" : "المدرس المساعد الدكتور";
-    }
-    return female ? "المدرسة المساعدة" : "المدرس المساعد";
+    return phd ? "المدرس المساعد الدكتور" : "المدرس المساعد";
   }
 
   return null;

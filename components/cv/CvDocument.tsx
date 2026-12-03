@@ -206,8 +206,17 @@ export function CvDocument({
   const copy = CV_COPY[locale];
   const isRtl = locale === "ar";
   const align = isRtl ? "right" : "left";
-  const { identity, personal, degrees, experiences, languages, skills, links, activities } =
-    data;
+  const {
+    identity,
+    personal,
+    degrees,
+    experiences,
+    languages,
+    skills,
+    links,
+    activities,
+    extractedPublications = [],
+  } = data;
 
   const exportDate = new Date().toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
     year: "numeric",
@@ -534,6 +543,96 @@ export function CvDocument({
               </Section>
             );
           })}
+
+          {extractedPublications.length > 0 ? (
+            <Section title={copy.extractedPublicationsSection} align={align}>
+              {/* هاتف (شاشة): بطاقات */}
+              <ul className="space-y-2 sm:hidden print:hidden">
+                {extractedPublications.map((item, i) => {
+                  const href =
+                    item.url ||
+                    (item.doi
+                      ? `https://doi.org/${item.doi.replace(
+                          /^https?:\/\/(dx\.)?doi\.org\//i,
+                          ""
+                        )}`
+                      : null);
+                  return (
+                    <li
+                      key={`ex-${i}-${item.title.slice(0, 24)}`}
+                      className="rounded-lg border border-[#0d9488]/25 bg-gradient-to-br from-[#f0fdfa] to-white p-2.5"
+                    >
+                      <p
+                        className="text-[10pt] font-bold leading-snug text-[#1e3a5f] break-words"
+                        dir="auto"
+                      >
+                        {item.title}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5 text-[8pt] text-[#475569]">
+                        {item.year != null ? (
+                          <span className="rounded bg-white px-1.5 py-0.5 ring-1 ring-[#99f6e4]" dir="ltr">
+                            {item.year}
+                          </span>
+                        ) : null}
+                        {item.sources ? (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5">
+                            {item.sources}
+                          </span>
+                        ) : null}
+                        {item.citedByCount > 0 ? (
+                          <span className="rounded bg-amber-50 px-1.5 py-0.5" dir="ltr">
+                            {copy.extractedCitationsCol}: {item.citedByCount}
+                          </span>
+                        ) : null}
+                      </div>
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1.5 inline-block text-[8pt] font-semibold text-[#2563EB] underline"
+                          dir="ltr"
+                        >
+                          {href}
+                        </a>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* حاسوب + طباعة: جدول */}
+              <div className="hidden sm:block print:block">
+                <CvTable
+                  align={align}
+                  headers={[
+                    copy.extractedTitleCol,
+                    copy.extractedYearCol,
+                    copy.extractedSourcesCol,
+                    copy.extractedCitationsCol,
+                    copy.extractedLinkCol,
+                  ]}
+                  rows={extractedPublications.map((item) => {
+                    const href =
+                      item.url ||
+                      (item.doi
+                        ? `https://doi.org/${item.doi.replace(
+                            /^https?:\/\/(dx\.)?doi\.org\//i,
+                            ""
+                          )}`
+                        : null);
+                    return [
+                      item.title,
+                      item.year != null ? String(item.year) : "—",
+                      item.sources || "—",
+                      item.citedByCount > 0 ? String(item.citedByCount) : "—",
+                      href,
+                    ];
+                  })}
+                />
+              </div>
+            </Section>
+          ) : null}
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1e3a5f]/20 bg-[#f8fafc] px-5 py-2.5 text-[8pt] text-[#64748b] sm:px-7">

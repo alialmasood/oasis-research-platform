@@ -29,7 +29,13 @@ interface SubSidebarProps {
 
 function buildAcademicActivitiesItems(counts: ResearcherActivityCounts) {
   return [
-    { href: "/researcher/activities/research", label: "البحوث", icon: BookOpen, count: counts.research },
+    {
+      href: "/researcher/activities/research",
+      label: "البحوث",
+      icon: BookOpen,
+      count: counts.research,
+      extractedCount: counts.extractedResearch ?? 0,
+    },
     {
       href: "/researcher/activities/conferences",
       label: "المؤتمرات",
@@ -151,19 +157,37 @@ export function SubSidebar({ isOpen, onClose, counts }: SubSidebarProps) {
                   />
                   <span className="flex-1 min-w-0 truncate text-sm font-medium">{item.label}</span>
                 </div>
-                {/* Count Badge */}
-                {item.count !== undefined && item.count > 0 && (
-                  <span
-                    className={cn(
-                      "text-xs font-medium px-2 py-0.5 rounded-full transition-all duration-200 flex-shrink-0",
-                      isActive
-                        ? "bg-blue-100 text-blue-700"
-                        : "bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600"
-                    )}
-                  >
-                    {item.count}
-                  </span>
-                )}
+                {/* عدد اليدوي + المستخرج (للبحوث) */}
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {item.count !== undefined && item.count > 0 ? (
+                    <span
+                      className={cn(
+                        "text-xs font-medium px-2 py-0.5 rounded-full transition-all duration-200",
+                        isActive
+                          ? "bg-blue-100 text-blue-700"
+                          : "bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600"
+                      )}
+                      title="مدخلة يدوياً"
+                    >
+                      {item.count}
+                    </span>
+                  ) : null}
+                  {"extractedCount" in item &&
+                  typeof item.extractedCount === "number" &&
+                  item.extractedCount > 0 ? (
+                    <span
+                      className={cn(
+                        "text-xs font-medium px-2 py-0.5 rounded-full transition-all duration-200",
+                        isActive
+                          ? "bg-teal-100 text-teal-800"
+                          : "bg-teal-50 text-teal-700 group-hover:bg-teal-100"
+                      )}
+                      title="منشورات مستخرجة"
+                    >
+                      {item.extractedCount}
+                    </span>
+                  ) : null}
+                </div>
               </Link>
             );
           })}

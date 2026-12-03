@@ -130,6 +130,15 @@ export type FullCvData = {
     volunteering: CvListItem[];
     fieldVisits: CvListItem[];
   };
+  /** منشورات مستخرجة من ORCID/المصادر — غير مكررة مع البحوث اليدوية */
+  extractedPublications: Array<{
+    title: string;
+    year: number | null;
+    sources: string;
+    citedByCount: number;
+    url: string | null;
+    doi: string | null;
+  }>;
 };
 
 const DEGREE_LABELS_AR: Record<string, string> = {
@@ -460,6 +469,7 @@ export async function getFullCvData(
         year: yearOf(f.activityDate),
       })),
     },
+    extractedPublications: [],
   };
 
   if (locale === "en") {

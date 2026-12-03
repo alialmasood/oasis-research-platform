@@ -35,11 +35,12 @@ export function AdminLayoutClient({ user, children }: AdminLayoutClientProps) {
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
-        <div className="w-full flex-shrink-0 sticky top-0 z-30 print:hidden">
+        {/* هاتف: هيدر ثابت أثناء التمرير | حاسوب: sticky كما كان */}
+        <div className="fixed inset-x-0 top-0 z-40 w-full flex-shrink-0 print:hidden md:sticky md:z-30">
           <AdminHeader userName={user.fullName} avatarUrl={user.avatarUrl} />
         </div>
 
-        <main className="flex-1 overflow-y-auto overflow-x-visible">
+        <main className="flex-1 overflow-y-auto overflow-x-visible pt-16 md:pt-0">
           <div
             className={cn(
               "mx-auto py-4 lg:py-5",

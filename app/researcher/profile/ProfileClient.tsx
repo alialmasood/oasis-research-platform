@@ -25,6 +25,7 @@ import Image from "next/image";
 import type { ProfileData, BasicInfoForm, AcademicAffiliationForm } from "./actions";
 import { uploadAvatar, removeAvatar, updateBasicInfo, updateAcademicAffiliation } from "./actions";
 import { ENTITIES, DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { resolveCvNameHonorific } from "@/lib/cv/cvNameHonorific";
 
 const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "مدرس مساعد"];
 
@@ -85,6 +86,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
 
   const displayName =
     profile.user.fullNameAr || profile.user.fullNameEn || "—";
+  const nameHonorific = profile.user.nameHonorific;
   const nameForInitials = profile.user.fullNameAr || profile.user.fullNameEn || "";
   const initials = nameForInitials
     ? nameForInitials
@@ -154,13 +156,19 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       setBasicInfoError(result.error);
       return;
     }
+    const nextTitle = basicInfoForm.academicTitle || null;
     setProfile((prev) => ({
       ...prev,
       user: {
         ...prev.user,
         fullNameAr: basicInfoForm.fullNameAr.trim() || null,
         fullNameEn: basicInfoForm.fullNameEn.trim() || null,
-        academicTitle: basicInfoForm.academicTitle || null,
+        academicTitle: nextTitle,
+        nameHonorific: resolveCvNameHonorific({
+          academicTitle: nextTitle,
+          hasPhd: prev.hasPhd,
+          locale: "ar",
+        }),
         phone: basicInfoForm.phone || null,
         employeeNumber: basicInfoForm.employeeNumber || null,
         appointmentYear: basicInfoForm.appointmentYear
@@ -302,12 +310,14 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </DropdownMenu>
 
               <div className="flex-1 min-w-0 space-y-1 pt-0.5">
-                <h1 className="text-base font-bold text-slate-900 leading-snug line-clamp-2">
+                {nameHonorific ? (
+                  <p className="text-xs font-bold leading-snug text-[#1e3a5f] break-words">
+                    {nameHonorific}
+                  </p>
+                ) : null}
+                <h1 className="text-base font-bold text-slate-900 leading-snug break-words">
                   {displayName}
                 </h1>
-                <p className="text-xs font-semibold text-blue-700">
-                  {profile.user.academicTitle || "—"}
-                </p>
                 <div className="flex flex-wrap gap-1 pt-0.5">
                   {profile.user.department && (
                     <span className="inline-flex max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
@@ -423,12 +433,14 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </DropdownMenu>
 
               <div className="flex-1 min-w-0 space-y-1">
-                <h1 className="text-2xl font-bold text-slate-900 leading-tight truncate">
+                {nameHonorific ? (
+                  <p className="text-sm font-bold leading-snug text-[#1e3a5f] break-words">
+                    {nameHonorific}
+                  </p>
+                ) : null}
+                <h1 className="text-2xl font-bold text-slate-900 leading-tight break-words">
                   {displayName}
                 </h1>
-                <p className="text-sm font-medium text-slate-600">
-                  {profile.user.academicTitle || "—"}
-                </p>
                 <p className="text-sm text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   {profile.user.department && <span>{profile.user.department}</span>}
                   {profile.user.department && profile.user.entity && (

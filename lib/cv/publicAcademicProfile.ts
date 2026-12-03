@@ -49,6 +49,8 @@ import {
   resolveVisibility,
   type AcademicVisibilityResolved,
 } from "./visibilityPolicy";
+import { getExtractedPublicationsForUser } from "@/lib/research/extractedPublications";
+import { formatPublicationSources } from "@/lib/research/extractedPublicationsShared";
 
 const INSTITUTIONAL_EMAIL_SUFFIX = "@uobasrah.edu.iq";
 
@@ -322,6 +324,16 @@ export function stripToPublicAcademicProfile(
       : [],
     links: allowProfileExtras ? safeLinks : null,
     activities,
+    extractedPublications: isSectionPublic(vis, "research")
+      ? (data.extractedPublications ?? []).map((item) => ({
+          title: item.title,
+          year: item.year,
+          sources: item.sources,
+          citedByCount: item.citedByCount,
+          url: item.url,
+          doi: item.doi,
+        }))
+      : [],
   };
 }
 
@@ -639,6 +651,18 @@ export async function getPublicAcademicProfileBySlug(
     ? fmtDate(user.profileCv?.dateOfBirth ?? user.dateOfBirth, locale)
     : null;
 
+  const extractedRaw = isSectionPublic(visibility, "research")
+    ? await getExtractedPublicationsForUser(user.id).catch(() => [])
+    : [];
+  const extractedPublications = extractedRaw.map((item) => ({
+    title: item.title,
+    year: item.year,
+    sources: formatPublicationSources(item.sources, locale),
+    citedByCount: item.citedByCount,
+    url: item.openAlexUrl || item.url || null,
+    doi: item.doi,
+  }));
+
   const result: FullCvData = {
     userId: user.id,
     profileSlug: user.profileSlug,
@@ -860,6 +884,7 @@ export async function getPublicAcademicProfileBySlug(
         year: yearOf(f.activityDate),
       })),
     },
+    extractedPublications,
   };
 
   const safe = stripToPublicAcademicProfile(result, visibility);

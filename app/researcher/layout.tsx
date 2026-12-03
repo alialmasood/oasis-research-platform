@@ -4,6 +4,10 @@ import { ResearcherLayoutClient } from "./_components/ResearcherLayoutClient";
 import { getResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { prisma } from "@/lib/db";
 import { resolvePublicUrl } from "@/lib/utils";
+import {
+  degreesIncludePhd,
+  resolveCvNameHonorific,
+} from "@/lib/cv/cvNameHonorific";
 
 export default async function ResearcherLayout({
   children,
@@ -32,6 +36,8 @@ export default async function ResearcherLayout({
         entity: true,
         fullNameAr: true,
         fullNameEn: true,
+        academicTitle: true,
+        academicDegrees: { select: { degree: true } },
       },
     }),
   ]);
@@ -45,11 +51,23 @@ export default async function ResearcherLayout({
     affiliation?.fullNameEn ||
     user.fullName;
 
+  const hasPhd = degreesIncludePhd(
+    (affiliation?.academicDegrees ?? []).map((d) => ({
+      degree: String(d.degree),
+    }))
+  );
+  const nameHonorific = resolveCvNameHonorific({
+    academicTitle: affiliation?.academicTitle,
+    hasPhd,
+    locale: "ar",
+  });
+
   return (
     <ResearcherLayoutClient
       user={{
         ...user,
         fullName,
+        nameHonorific,
         /** التشكيل/الكلية من الانتماء الأكاديمي (تسجيل الحساب) */
         entity: affiliation?.entity ?? null,
         avatarUrl,

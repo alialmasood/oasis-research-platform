@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cairo, Inter } from "next/font/google";
+import { PwaProvider } from "@/components/pwa/PwaProvider";
 import "./globals.css";
 
 const cairo = Cairo({
@@ -33,13 +34,41 @@ export const metadata: Metadata = {
     { name: "Ali Hussein Mezher Almasood" },
   ],
   creator: "Ali Hussein Mezher Almasood",
+  applicationName: "واحة الباحث",
+  appleWebApp: {
+    capable: true,
+    title: "واحة الباحث",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
-    icon: "/ooiissiiss.png",
+    icon: [
+      { url: "/ooiissiiss.png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   robots: {
     index: true,
     follow: true,
   },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0f2744" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f2744" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -53,7 +82,7 @@ export default function RootLayout({
         className={`${cairo.variable} ${inter.variable} font-sans antialiased overflow-y-scroll`}
         style={{ scrollbarGutter: "stable" }}
       >
-        {children}
+        <PwaProvider>{children}</PwaProvider>
       </body>
     </html>
   );
