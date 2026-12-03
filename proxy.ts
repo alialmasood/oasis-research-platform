@@ -52,16 +52,30 @@ function isPasswordResetSurface(pathname: string): boolean {
   );
 }
 
+function isLocalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "[::1]" ||
+    host === "::1"
+  );
+}
+
 /** في الإنتاج: إجبار HTTPS لحماية بيانات الاعتماد أثناء النقل */
 function ensureHttps(request: NextRequest): NextResponse | null {
   if (!isProduction) return null;
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const hostname = (forwardedHost ?? request.nextUrl.hostname).split(":")[0] ?? "";
+  // السماح ببناء الإنتاج محلياً بدون TLS (التحقق والقبول على localhost فقط)
+  if (isLocalHostname(hostname)) return null;
   const proto =
     request.headers.get("x-forwarded-proto") ??
     request.nextUrl.protocol.replace(":", "");
   if (proto === "https") return null;
   const url = request.nextUrl.clone();
   url.protocol = "https:";
-  url.host = request.headers.get("x-forwarded-host") ?? request.nextUrl.host;
+  url.host = forwardedHost ?? request.nextUrl.host;
   return NextResponse.redirect(url, 301);
 }
 

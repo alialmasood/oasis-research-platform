@@ -49,7 +49,7 @@ import {
   resolveVisibility,
   type AcademicVisibilityResolved,
 } from "./visibilityPolicy";
-import { getExtractedPublicationsForUser } from "@/lib/research/extractedPublications";
+import { getExtractedPublicationsForPlatform } from "@/lib/research/intelligence/read/approvedExtracted";
 import { formatPublicationSources } from "@/lib/research/extractedPublicationsShared";
 
 const INSTITUTIONAL_EMAIL_SUFFIX = "@uobasrah.edu.iq";
@@ -652,7 +652,7 @@ export async function getPublicAcademicProfileBySlug(
     : null;
 
   const extractedRaw = isSectionPublic(visibility, "research")
-    ? await getExtractedPublicationsForUser(user.id).catch(() => [])
+    ? await getExtractedPublicationsForPlatform(user.id).catch(() => [])
     : [];
   const extractedPublications = extractedRaw.map((item) => ({
     title: item.title,
@@ -661,6 +661,7 @@ export async function getPublicAcademicProfileBySlug(
     citedByCount: item.citedByCount,
     url: item.openAlexUrl || item.url || null,
     doi: item.doi,
+    venue: item.venue ?? null,
   }));
 
   const result: FullCvData = {

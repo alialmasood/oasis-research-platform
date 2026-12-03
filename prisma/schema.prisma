@@ -87,6 +87,18 @@ model User {
   passwordResetTokens PasswordResetToken[]
   academicVisibilitySettings AcademicVisibilitySettings?
 
+  // Research Intelligence Engine (Phase 1 schema — not wired to live UI yet)
+  bibliometricProfile              ResearcherBibliometricProfile?
+  bibliometricMetricValues         ResearcherMetricValue[]
+  bibliometricSourceSnapshots      ResearcherSourceMetricSnapshot[]
+  bibliometricExternalWorks        ResearcherExternalWork[]
+  bibliometricWorkDecisions        ResearcherWorkDecision[]
+  bibliometricIdentityBindings     ResearcherIdentityBinding[]
+  bibliometricSyncJobs             ResearcherMetricsSyncJob[]
+  bibliometricCompletenessSnapshots ResearcherDataCompletenessSnapshot[]
+  bibliometricSourceSyncStates     ResearcherSourceSyncState[]
+  bibliometricWorkAliases          ResearcherWorkIdentityAlias[]
+
   @@map("users")
 }
 
@@ -410,6 +422,8 @@ model Research {
   updatedAt       DateTime          @updatedAt @map("updated_at")
 
   researcher User @relation(fields: [researcherId], references: [id], onDelete: Cascade)
+  /** روابط اختيارية لأعمال خارجية مطابقة — لا Cascade حذف من/إلى الأعمال الخارجية */
+  matchedExternalWorks ResearcherExternalWork[]
 
   @@map("research")
 }
@@ -1227,4 +1241,448 @@ model SuperAdminAuditLog {
   @@index([targetId])
   @@index([targetEmail])
   @@map("super_admin_audit_logs")
+}
+
+// ============================================
+// Research Intelligence Engine (Phase 1)
+// Schema + persistence foundation only — live sync/UI wiring is Phase 2+
+// ============================================
+
+enum BibliometricSourceKind {
+  SCOPUS
+  OPENALEX
+  SEMANTIC_SCHOLAR
+  ORCID
+  OASIS_CALCULATED
+  WEB_OF_SCIENCE
+  GOOGLE_SCHOLAR
+}
+
+enum MetricKey {
+  PUBLICATIONS_COUNT
+  CITATIONS_COUNT
+  H_INDEX
+  I10_INDEX
+}
+
+enum MetricOriginKind {
+  PROVIDER_REPORTED
+  LOCALLY_CALCULATED
+}
+
+enum MetricCompletenessKind {
+  FULL
+  PARTIAL
+  LOWER_BOUND
+  UNKNOWN
+  UNAVAILABLE
+}
+
+enum TruncationStatus {
+  NOT_TRUNCATED
+  TRUNCATED
+  UNKNOWN
+}
+
+enum ExternalWorkReviewStatus {
+  AUTO_ACCEPTED
+  NEEDS_REVIEW
+  CONFIRMED_BY_USER
+  REJECTED_BY_USER
+}
+
+enum WorkDecisionKind {
+  CONFIRMED
+  REJECTED
+}
+
+enum BibliometricSyncStatus {
+  IDLE
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum MetricsSyncJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum MetricsSyncTrigger {
+  MANUAL
+  TTL_EXPIRED
+  IDENTITY_CHANGED
+  INTERNAL_SCHEDULE
+  SYSTEM
+}
+
+enum IdentityBindingKind {
+  ORCID
+  SCOPUS_AUTHOR_ID
+  OPENALEX_AUTHOR_ID
+  SEMANTIC_SCHOLAR_AUTHOR_ID
+}
+
+enum IdentityBindingStatus {
+  ACTIVE
+  SUPERSEDED
+  REVOKED
+}
+
+enum SnapshotCaptureReason {
+  METRIC_CHANGE
+  MONTHLY
+  IDENTITY_CHANGE
+  MANUAL
+}
+
+enum SourceAvailabilityKind {
+  AVAILABLE
+  UNAVAILABLE
+  ERROR
+  RATE_LIMITED
+  UNSUPPORTED
+  PARTIAL
+}
+
+enum WorkIdentityAliasKind {
+  DOI
+  OPENALEX_WORK
+  SEMANTIC_SCHOLAR_PAPER
+  ORCID_PUT_CODE
+  SCOPUS_EID
+  TITLE_YEAR_FP
+}
+
+enum ResearchIntelligenceMode {
+  LEGACY
+  SHADOW
+  CACHE
+}
+
+/** ملف ببليومتري لكل باحث — حالة المزامنة ومصادر العرض */
+model ResearcherBibliometricProfile {
+  id                             String                  @id @default(cuid())
+  userId                         String                  @unique @map("user_id")
+  /** اختيار الباحث لعرض KPI — لا يؤثر على التقييم المؤسسي */
+  preferredDisplaySource         BibliometricSourceKind? @map("preferred_display_source")
+  /** مصدر معتمد للتقييم المؤسسي/الإدارة — منفصل عن اختيار الباحث */
+  institutionalEvaluationSource  BibliometricSourceKind? @map("institutional_evaluation_source")
+  /** آخر مصدر عُرضت قيمه بنجاح — لا يُستبدل بصمت عند الفشل */
+  lastSuccessfulDisplaySource    BibliometricSourceKind? @map("last_successful_display_source")
+  lastSuccessfulDisplayAt        DateTime?               @map("last_successful_display_at")
+  displayIsStale                 Boolean                 @default(false) @map("display_is_stale")
+
+  syncStatus       BibliometricSyncStatus @default(IDLE) @map("sync_status")
+  lockExpiresAt    DateTime?              @map("lock_expires_at")
+  lockOwnerToken   String?                @map("lock_owner_token")
+  lastSuccessAt    DateTime?              @map("last_success_at")
+  lastAttemptAt    DateTime?              @map("last_attempt_at")
+  lastError        String?                @map("last_error") @db.Text
+
+  /** يزيد عند تغيّر ORCID/Scopus لمنع خلط بيانات الهوية السابقة */
+  identityEpoch        Int     @default(1) @map("identity_epoch")
+  activeOrcid          String? @map("active_orcid")
+  activeScopusAuthorId String? @map("active_scopus_author_id")
+
+  truncationStatus TruncationStatus @default(UNKNOWN) @map("truncation_status")
+
+  extractedWorksCount    Int @default(0) @map("extracted_works_count")
+  acceptedWorksCount     Int @default(0) @map("accepted_works_count")
+  needsReviewCount       Int @default(0) @map("needs_review_count")
+  rejectedWorksCount     Int @default(0) @map("rejected_works_count")
+  knownCitationsCount    Int @default(0) @map("known_citations_count")
+  unknownCitationsCount  Int @default(0) @map("unknown_citations_count")
+  /** نسبة مئوية 0–100 للأعمال ذات استشهاد معروف ضمن المستخرجة؛ null إن تعذّر القياس */
+  citationCoveragePercent Float? @map("citation_coverage_percent")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([syncStatus, lockExpiresAt])
+  @@map("researcher_bibliometric_profiles")
+}
+
+/**
+ * قيمة مؤشر مستقلة مع provenance كامل.
+ * Provider Reported و Locally Calculated يُحفظان معاً دون استبدال.
+ * value = null يعني غير متوفر؛ 0 يعني صفراً صريحاً.
+ */
+model ResearcherMetricValue {
+  id                 String                  @id @default(cuid())
+  userId             String                  @map("user_id")
+  source             BibliometricSourceKind
+  metricKey          MetricKey               @map("metric_key")
+  origin             MetricOriginKind
+  value              Int?
+  recordedAt         DateTime                @map("recorded_at")
+  dataCompleteness   MetricCompletenessKind  @map("data_completeness")
+  /** وصف نطاق الحساب القابل للقياس، مثل works=12;knownCitations=10;truncated=true */
+  calculationScope   String?                 @map("calculation_scope") @db.Text
+  isStale            Boolean                 @default(false) @map("is_stale")
+  identityEpoch      Int                     @default(1) @map("identity_epoch")
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, metricKey, origin])
+  @@index([userId, source])
+  @@index([userId, identityEpoch])
+  @@map("researcher_metric_values")
+}
+
+/** لقطات تاريخية للمؤشرات — عند التغيّر و/أو لقطة شهرية دون اختلاق تاريخ سابق */
+model ResearcherSourceMetricSnapshot {
+  id                 String                 @id @default(cuid())
+  userId             String                 @map("user_id")
+  source             BibliometricSourceKind
+  capturedAt         DateTime               @map("captured_at")
+  captureReason      SnapshotCaptureReason  @map("capture_reason")
+  publicationsCount  Int?                   @map("publications_count")
+  citationsCount     Int?                   @map("citations_count")
+  hIndex             Int?                   @map("h_index")
+  i10Index           Int?                   @map("i10_index")
+  /** provenance لكل مؤشر: { H_INDEX: { origin, completeness, scope }, ... } */
+  metricProvenance   Json                   @map("metric_provenance")
+  completeness       MetricCompletenessKind
+  truncationStatus   TruncationStatus       @default(UNKNOWN) @map("truncation_status")
+  identityEpoch      Int                    @default(1) @map("identity_epoch")
+  createdAt          DateTime               @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, source, capturedAt])
+  @@index([userId, capturedAt])
+  @@map("researcher_source_metric_snapshots")
+}
+
+/**
+ * عمل خارجي فريد لكل باحث.
+ * الهوية الداخلية الثابتة هي `id` (cuid) — لا تتغير عند اكتشاف DOI/معرف خارجي.
+ * المعرفات الخارجية تُدار عبر ResearcherWorkIdentityAlias.
+ */
+model ResearcherExternalWork {
+  id                 String                   @id @default(cuid())
+  userId             String                   @map("user_id")
+  /** مفتاح عرض/تشخيص فقط — ليس هوية قرارات؛ القرارات على workId */
+  canonicalAliasKey  String                   @map("canonical_alias_key")
+  identityEpoch      Int                      @default(1) @map("identity_epoch")
+  title              String
+  normalizedTitle    String?                  @map("normalized_title")
+  year               Int?
+  yearUnknown        Boolean                  @default(false) @map("year_unknown")
+  /** Source-native type string preserved as received */
+  publicationType    String?                  @map("publication_type")
+  /** Unified taxonomy (ORIGINAL_RESEARCH_ARTICLE, CORRECTION, …) */
+  publicationTypeUnified String?              @map("publication_type_unified")
+  /** DOI of the corrected original when this work is a correction/erratum */
+  correctionOfDoi    String?                  @map("correction_of_doi")
+  /** Integrity status independent of publication type (never auto-excludes) */
+  publicationIntegrityStatus String?          @map("publication_integrity_status")
+  publicationIntegrityConfidence Float?       @map("publication_integrity_confidence")
+  publicationIntegrityNotes String?           @map("publication_integrity_notes") @db.Text
+  /** Explicit provider flag when available (e.g. OpenAlex is_retracted) */
+  providerIsRetracted Boolean?                @map("provider_is_retracted")
+  venue              String?
+  authors            Json?
+  doi                String?
+  normalizedDoi      String?                  @map("normalized_doi")
+  isOpenAccess       Boolean?                 @map("is_open_access")
+  reviewStatus       ExternalWorkReviewStatus @default(NEEDS_REVIEW) @map("review_status")
+  matchConfidence    Float?                   @map("match_confidence")
+  /** ربط اختياري ببحث يدوي — يُتحقق من ملكية الباحث في التطبيق + trigger */
+  matchedResearchId  String?                  @map("matched_research_id")
+  quarantined        Boolean                  @default(false)
+  createdAt          DateTime                 @default(now()) @map("created_at")
+  updatedAt          DateTime                 @updatedAt @map("updated_at")
+
+  user            User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchedResearch Research?                     @relation(fields: [matchedResearchId], references: [id], onDelete: SetNull)
+  sources         ResearcherExternalWorkSource[]
+  aliases         ResearcherWorkIdentityAlias[]
+  decision        ResearcherWorkDecision?
+
+  @@unique([userId, canonicalAliasKey])
+  /** Enables composite FKs so alias/decision user_id must match parent work */
+  @@unique([id, userId])
+  @@index([userId, year])
+  @@index([userId, normalizedDoi])
+  @@index([userId, identityEpoch])
+  @@index([userId, reviewStatus])
+  @@index([matchedResearchId])
+  @@map("researcher_external_works")
+}
+
+/** aliases متعددة لنفس العمل الداخلي الثابت (fp → DOI دون فقدان القرارات) */
+model ResearcherWorkIdentityAlias {
+  id        String                @id @default(cuid())
+  userId    String                @map("user_id")
+  workId    String                @map("work_id")
+  kind      WorkIdentityAliasKind
+  value     String
+  createdAt DateTime              @default(now()) @map("created_at")
+
+  user User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work ResearcherExternalWork @relation(fields: [workId, userId], references: [id, userId], onDelete: Cascade)
+
+  // Strong aliases unique via partial SQL index (migration 010).
+  // TITLE_YEAR_FP is intentionally NOT unique — two distinct works may share title/year.
+  @@index([userId, kind, value])
+  @@index([workId])
+  @@map("researcher_work_identity_aliases")
+}
+
+/** ظهور العمل في مصدر معيّن مع استشهاداته ومعرّفاته — مستقلة عن المصادر الأخرى */
+model ResearcherExternalWorkSource {
+  id             String                 @id @default(cuid())
+  workId         String                 @map("work_id")
+  userId         String                 @map("user_id")
+  source         BibliometricSourceKind
+  externalWorkId String?                @map("external_work_id")
+  /** null = مجهول؛ 0 = صفر صريح من المصدر */
+  citations      Int?
+  url            String?                @db.Text
+  /** بيانات خام داخلية فقط — ممنوع تعريضها عبر Public APIs */
+  rawMeta        Json?                  @map("raw_meta")
+  lastSeenAt     DateTime               @default(now()) @map("last_seen_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  work ResearcherExternalWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+
+  @@unique([workId, source])
+  @@index([userId, source])
+  @@index([userId, source, externalWorkId])
+  @@map("researcher_external_work_sources")
+}
+
+/**
+ * قرار باحث مرتبط بالهوية الداخلية الثابتة workId.
+ * يبقى سارياً عند إضافة aliases (fp→DOI) أو دمج آمن.
+ * التراجع عبر revokedAt.
+ */
+model ResearcherWorkDecision {
+  id         String           @id @default(cuid())
+  userId     String           @map("user_id")
+  workId     String           @unique @map("work_id")
+  decision   WorkDecisionKind
+  decidedAt  DateTime         @map("decided_at")
+  note       String?          @db.Text
+  revokedAt  DateTime?        @map("revoked_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  user User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work ResearcherExternalWork @relation(fields: [workId, userId], references: [id, userId], onDelete: Cascade)
+
+  /** Required by Prisma for 1:1 composite FK; workId alone remains unique */
+  @@unique([workId, userId])
+  @@index([userId, decision])
+  @@index([userId, revokedAt])
+  @@map("researcher_work_decisions")
+}
+
+/** حالة مزامنة مستقلة لكل مصدر مع الاحتفاظ بآخر نجاح */
+model ResearcherSourceSyncState {
+  id                   String                  @id @default(cuid())
+  userId               String                  @map("user_id")
+  source               BibliometricSourceKind
+  availability         SourceAvailabilityKind  @default(UNAVAILABLE)
+  externalAuthorId     String?                 @map("external_author_id")
+  lastAttemptAt        DateTime?               @map("last_attempt_at")
+  lastSuccessfulSyncAt DateTime?               @map("last_successful_sync_at")
+  lastErrorCode        String?                 @map("last_error_code")
+  sanitizedError       String?                 @map("sanitized_error") @db.Text
+  retryAfter           DateTime?               @map("retry_after")
+  completeness         MetricCompletenessKind  @default(UNKNOWN)
+  truncationStatus     TruncationStatus        @default(UNKNOWN) @map("truncation_status")
+  identityEpoch        Int                     @default(1) @map("identity_epoch")
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source])
+  @@index([userId, identityEpoch])
+  @@index([availability, retryAfter])
+  @@map("researcher_source_sync_states")
+}
+
+/** ربط هويات خارجية مع تتبّع الاستبدال عند تغيّر ORCID/Scopus */
+model ResearcherIdentityBinding {
+  id            String                 @id @default(cuid())
+  userId        String                 @map("user_id")
+  kind          IdentityBindingKind
+  value         String
+  status        IdentityBindingStatus  @default(ACTIVE)
+  checksumValid Boolean?               @map("checksum_valid")
+  identityEpoch Int                    @map("identity_epoch")
+  validFrom     DateTime               @default(now()) @map("valid_from")
+  validTo       DateTime?              @map("valid_to")
+  createdAt     DateTime               @default(now()) @map("created_at")
+  updatedAt     DateTime               @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, status])
+  @@index([userId, identityEpoch])
+  @@unique([userId, kind, value, identityEpoch])
+  @@map("researcher_identity_bindings")
+}
+
+/** وظائف مزامنة دائمة قابلة للاستئناف — تُفعَّل في Phase 2 */
+model ResearcherMetricsSyncJob {
+  id             String               @id @default(cuid())
+  userId         String               @map("user_id")
+  status         MetricsSyncJobStatus @default(PENDING)
+  trigger        MetricsSyncTrigger
+  attemptCount   Int                  @default(0) @map("attempt_count")
+  maxAttempts    Int                  @default(3) @map("max_attempts")
+  runAfter       DateTime             @default(now()) @map("run_after")
+  lockedAt       DateTime?            @map("locked_at")
+  lockOwnerToken String?              @map("lock_owner_token")
+  lockExpiresAt  DateTime?            @map("lock_expires_at")
+  lastError      String?              @map("last_error") @db.Text
+  startedAt      DateTime?            @map("started_at")
+  finishedAt     DateTime?            @map("finished_at")
+  payload        Json?
+  result         Json?
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAfter])
+  @@index([userId, status])
+  @@index([lockExpiresAt])
+  @@map("researcher_metrics_sync_jobs")
+}
+
+/** لقطة اكتمال بيانات قابلة للقياس (ليست نسبة عشوائية) */
+model ResearcherDataCompletenessSnapshot {
+  id                      String           @id @default(cuid())
+  userId                  String           @map("user_id")
+  capturedAt              DateTime         @map("captured_at")
+  identityEpoch           Int              @default(1) @map("identity_epoch")
+  extractedWorksCount     Int              @map("extracted_works_count")
+  acceptedWorksCount      Int              @map("accepted_works_count")
+  needsReviewCount        Int              @map("needs_review_count")
+  rejectedWorksCount      Int              @map("rejected_works_count")
+  knownCitationsCount     Int              @map("known_citations_count")
+  unknownCitationsCount   Int              @map("unknown_citations_count")
+  citationCoveragePercent Float?           @map("citation_coverage_percent")
+  truncationStatus        TruncationStatus @map("truncation_status")
+  createdAt               DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, capturedAt])
+  @@map("researcher_data_completeness_snapshots")
 }

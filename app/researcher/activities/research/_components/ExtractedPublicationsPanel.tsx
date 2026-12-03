@@ -62,15 +62,15 @@ export function ExtractedPublicationsPanel({
   if (!loading && !error && items.length === 0) return null;
 
   return (
-    <Card className="overflow-hidden rounded-xl border-teal-100 bg-white shadow-sm md:shadow-lg">
+    <Card className="min-w-0 max-w-full overflow-hidden rounded-xl border-teal-100 bg-white shadow-sm md:shadow-lg">
       <CardContent className="p-3 md:p-6">
         <div className="mb-3 flex items-start justify-between gap-2 md:mb-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
                 <BookOpen className="h-4 w-4" />
               </span>
-              <h2 className="text-sm font-semibold text-slate-800 md:text-base">
+              <h2 className="min-w-0 text-sm font-semibold leading-snug text-slate-800 md:text-base">
                 منشورات من البيانات البحثية
               </h2>
             </div>
@@ -110,10 +110,20 @@ export function ExtractedPublicationsPanel({
                     <p className="text-sm font-semibold leading-snug text-[#1e3a5f] break-words" dir="auto">
                       {item.title}
                     </p>
+                    {item.venue ? (
+                      <p className="mt-1 text-[11px] text-slate-500" dir="auto">
+                        {item.venue}
+                      </p>
+                    ) : null}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                       {item.year != null ? (
                         <span className="rounded-full bg-white px-2 py-0.5 font-bold text-teal-800 ring-1 ring-teal-200" dir="ltr">
                           {item.year}
+                        </span>
+                      ) : null}
+                      {item.doi ? (
+                        <span className="rounded-full bg-slate-50 px-2 py-0.5 text-slate-600 ring-1 ring-slate-200" dir="ltr">
+                          {item.doi}
                         </span>
                       ) : null}
                       {sources ? (
@@ -149,16 +159,15 @@ export function ExtractedPublicationsPanel({
                 <thead>
                   <tr className="bg-teal-700 text-white">
                     <th className="px-3 py-2.5 text-right font-semibold">العنوان</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">المجلة</th>
                     <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">السنة</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">المصدر</th>
-                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">الاستشهادات</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">DOI</th>
                     <th className="px-3 py-2.5 text-right font-semibold">الرابط</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item, i) => {
                     const href = publicationHref(item);
-                    const sources = formatPublicationSources(item.sources, "ar");
                     return (
                       <tr
                         key={`d-${item.title}-${item.year ?? "y"}-${i}`}
@@ -167,14 +176,14 @@ export function ExtractedPublicationsPanel({
                         <td className="border-t border-teal-50 px-3 py-2.5 align-top font-semibold text-[#1e3a5f] break-words" dir="auto">
                           {item.title}
                         </td>
+                        <td className="border-t border-teal-50 px-3 py-2.5 align-top text-slate-600" dir="auto">
+                          {item.venue || "—"}
+                        </td>
                         <td className="border-t border-teal-50 px-3 py-2.5 align-top text-slate-700 whitespace-nowrap" dir="ltr">
                           {item.year ?? "—"}
                         </td>
-                        <td className="border-t border-teal-50 px-3 py-2.5 align-top text-slate-600">
-                          {sources || "—"}
-                        </td>
-                        <td className="border-t border-teal-50 px-3 py-2.5 align-top text-slate-700" dir="ltr">
-                          {item.citedByCount > 0 ? item.citedByCount : "—"}
+                        <td className="border-t border-teal-50 px-3 py-2.5 align-top text-slate-600 whitespace-nowrap" dir="ltr">
+                          {item.doi || "—"}
                         </td>
                         <td className="border-t border-teal-50 px-3 py-2.5 align-top">
                           {href ? (

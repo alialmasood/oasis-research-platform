@@ -400,6 +400,11 @@ function ExtractedPublicationsBlock({
               <p className="text-sm font-bold leading-snug text-[#1e3a5f] break-words" dir="auto">
                 {item.title}
               </p>
+              {item.venue ? (
+                <p className="mt-1 text-[11px] text-slate-500" dir="auto">
+                  {item.venue}
+                </p>
+              ) : null}
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600">
                 {item.year != null ? (
                   <span
@@ -407,6 +412,11 @@ function ExtractedPublicationsBlock({
                     dir="ltr"
                   >
                     {item.year}
+                  </span>
+                ) : null}
+                {item.doi ? (
+                  <span className="rounded-full bg-slate-50 px-2 py-0.5 ring-1 ring-slate-200" dir="ltr">
+                    {item.doi}
                   </span>
                 ) : null}
                 {item.sources ? (
@@ -442,18 +452,18 @@ function ExtractedPublicationsBlock({
           accent={EXTRACTED_SECTION_COLOR}
           headers={[
             copy.extractedTitleCol,
+            copy.extractedVenueCol,
             copy.extractedYearCol,
-            copy.extractedSourcesCol,
-            copy.extractedCitationsCol,
+            copy.extractedDoiCol,
             copy.extractedLinkCol,
           ]}
           rows={items.map((item) => {
             const href = publicationHref(item);
             return [
               item.title,
+              item.venue || null,
               item.year != null ? String(item.year) : null,
-              item.sources || null,
-              item.citedByCount > 0 ? String(item.citedByCount) : null,
+              item.doi || null,
               href,
             ];
           })}

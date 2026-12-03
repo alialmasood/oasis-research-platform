@@ -64,7 +64,7 @@ const pageTitles: Record<string, string> = {
   "/researcher/report": "التقرير",
   "/researcher/settings": "الإعدادات",
   "/researcher/links": "روابط الباحث",
-  "/researcher/research-data": "البيانات البحثية",
+  "/researcher/research-data": "تحليلات البحث العلمية",
   "/researcher/collaboration": "التعاون المشترك",
   "/researcher/communication": "التواصل",
 };

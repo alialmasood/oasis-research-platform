@@ -11,6 +11,7 @@ export type ExtractedPublication = {
   year: number | null;
   citedByCount: number;
   doi: string | null;
+  venue?: string | null;
   openAlexUrl: string | null;
   url: string | null;
   sources: PublicationSourceKind[];

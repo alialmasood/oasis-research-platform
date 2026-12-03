@@ -138,6 +138,7 @@ export type FullCvData = {
     citedByCount: number;
     url: string | null;
     doi: string | null;
+    venue?: string | null;
   }>;
 };
 

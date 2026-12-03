@@ -42,6 +42,7 @@ export const adminResearchSubMenuItems: AdminSubMenuItem[] = [
   { href: "/admin/research/international", label: "البحوث العالمية" },
   { href: "/admin/research/scopus", label: "بحوث سكوبس" },
   { href: "/admin/research/evaluation", label: "تقييم وانجازات" },
+  { href: "/admin/research/sync-status", label: "مزامنة التحليلات" },
 ];
 
 export const adminMainMenuItems: AdminMenuItem[] = [
@@ -75,6 +76,7 @@ export const adminPageTitles: Record<string, string> = {
   "/admin/research/international": "البحوث — العالمية",
   "/admin/research/scopus": "البحوث — سكوبس",
   "/admin/research/evaluation": "البحوث — تقييم وانجازات",
+  "/admin/research/sync-status": "البحوث — مزامنة التحليلات",
   "/admin/conferences": "المؤتمرات",
   "/admin/h-index": "H-Index",
 };

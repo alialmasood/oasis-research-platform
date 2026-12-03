@@ -27,10 +27,13 @@ import type { WeeklyTask } from "@/lib/weeklyPlan";
 import { PieChart } from "@/components/charts/pie-chart";
 import { EmptyChartState } from "./EmptyChartState";
 import { getAcademicYearLabel } from "@/lib/academicYear";
+import type { IntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
+import { ResearchIntelligenceSummaryCard } from "./ResearchIntelligenceSummaryCard";
 
 type DashboardClientProps = {
   welcomeName: string;
   welcomeHonorific?: string | null;
+  initialIntelligenceSummary?: IntelligenceDashboardSummary | null;
   initialYear: string;
   initialMonth: string;
   initialType: string;
@@ -64,6 +67,7 @@ type DashboardClientProps = {
 export function DashboardClient({
   welcomeName,
   welcomeHonorific,
+  initialIntelligenceSummary = null,
   initialYear,
   initialMonth,
   initialType,
@@ -716,6 +720,12 @@ export function DashboardClient({
           />
         </div>
       </section>
+
+      {initialIntelligenceSummary?.enabled ? (
+        <section className={`${flushBand} bg-white`}>
+          <ResearchIntelligenceSummaryCard summary={initialIntelligenceSummary} />
+        </section>
+      ) : null}
 
       {/* Annual Progress */}
       <section className={`${flushBand} bg-white`}>

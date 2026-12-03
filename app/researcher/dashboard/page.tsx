@@ -18,6 +18,7 @@ import {
   degreesIncludePhd,
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
+import { getIntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
 import { DashboardClient } from "./_components/DashboardClient";
 
 export default async function ResearcherDashboardPage() {
@@ -97,11 +98,13 @@ export default async function ResearcherDashboardPage() {
 
   const lastUpdateDate = await getLastActivityUpdate(user.id);
   const lastUpdateLabel = lastUpdateDate ? formatRelativeTime(lastUpdateDate) : "—";
+  const intelligenceSummary = await getIntelligenceDashboardSummary(user.id);
 
   return (
     <DashboardClient
       welcomeName={welcomeName}
       welcomeHonorific={welcomeHonorific}
+      initialIntelligenceSummary={intelligenceSummary}
       initialYear={initialYear}
       initialMonth={initialMonth}
       initialType={initialType}

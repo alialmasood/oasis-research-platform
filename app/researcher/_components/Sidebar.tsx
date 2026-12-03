@@ -284,7 +284,7 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
           />
           <NavItem
             href="/researcher/research-data"
-            label="البيانات البحثية"
+            label="تحليلات البحث"
             icon={Database}
             isActive={pathname === "/researcher/research-data"}
           />

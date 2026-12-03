@@ -568,10 +568,20 @@ export function CvDocument({
                       >
                         {item.title}
                       </p>
+                      {item.venue ? (
+                        <p className="mt-1 text-[8pt] text-[#64748b]" dir="auto">
+                          {item.venue}
+                        </p>
+                      ) : null}
                       <div className="mt-1.5 flex flex-wrap gap-1.5 text-[8pt] text-[#475569]">
                         {item.year != null ? (
                           <span className="rounded bg-white px-1.5 py-0.5 ring-1 ring-[#99f6e4]" dir="ltr">
                             {item.year}
+                          </span>
+                        ) : null}
+                        {item.doi ? (
+                          <span className="rounded bg-white px-1.5 py-0.5 ring-1 ring-slate-200" dir="ltr">
+                            {item.doi}
                           </span>
                         ) : null}
                         {item.sources ? (
@@ -607,9 +617,9 @@ export function CvDocument({
                   align={align}
                   headers={[
                     copy.extractedTitleCol,
+                    copy.extractedVenueCol,
                     copy.extractedYearCol,
-                    copy.extractedSourcesCol,
-                    copy.extractedCitationsCol,
+                    copy.extractedDoiCol,
                     copy.extractedLinkCol,
                   ]}
                   rows={extractedPublications.map((item) => {
@@ -623,9 +633,9 @@ export function CvDocument({
                         : null);
                     return [
                       item.title,
+                      item.venue || "—",
                       item.year != null ? String(item.year) : "—",
-                      item.sources || "—",
-                      item.citedByCount > 0 ? String(item.citedByCount) : "—",
+                      item.doi || "—",
                       href,
                     ];
                   })}

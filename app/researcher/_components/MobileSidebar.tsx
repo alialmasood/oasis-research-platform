@@ -65,7 +65,7 @@ const evaluationItems = [
 const toolsItems = [
   { href: "/researcher/form-21", label: "استمارة رقم 21", icon: ClipboardList },
   { href: "/researcher/links", label: "روابط الباحث", icon: LinkIcon },
-  { href: "/researcher/research-data", label: "البيانات البحثية", icon: Database },
+  { href: "/researcher/research-data", label: "تحليلات البحث", icon: Database },
   { href: "/researcher/collaboration", label: "التعاون المشترك", icon: Handshake },
   { href: "/researcher/communication", label: "التواصل", icon: MessageCircle },
 ];

@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/middleware";
 import { getFullCvData } from "@/lib/cv/getFullCvData";
 import { buildPublicCvAbsoluteUrl } from "@/lib/cv/slug";
 import { CvExportClient } from "@/components/cv/CvExportClient";
-import { getExtractedPublicationsForUser } from "@/lib/research/extractedPublications";
+import { getExtractedPublicationsForPlatform } from "@/lib/research/intelligence/read/approvedExtracted";
 import { formatPublicationSources } from "@/lib/research/extractedPublicationsShared";
 import "@/components/cv/cv-print.css";
 
@@ -20,7 +20,7 @@ export default async function ResearcherCvExportPage() {
   const [dataAr, dataEn, extractedRaw] = await Promise.all([
     getFullCvData(user.id, "ar"),
     getFullCvData(user.id, "en"),
-    getExtractedPublicationsForUser(user.id).catch(() => []),
+    getExtractedPublicationsForPlatform(user.id).catch(() => []),
   ]);
   if (!dataAr || !dataEn) redirect("/researcher/cv");
 
@@ -31,6 +31,7 @@ export default async function ResearcherCvExportPage() {
     citedByCount: item.citedByCount,
     url: item.openAlexUrl || item.url || null,
     doi: item.doi,
+    venue: item.venue ?? null,
   }));
   const extractedEn = extractedRaw.map((item) => ({
     title: item.title,
@@ -39,6 +40,7 @@ export default async function ResearcherCvExportPage() {
     citedByCount: item.citedByCount,
     url: item.openAlexUrl || item.url || null,
     doi: item.doi,
+    venue: item.venue ?? null,
   }));
 
   dataAr.extractedPublications = extractedAr;

@@ -23,7 +23,9 @@ export type CvDocumentCopy = {
   linkUrlCol: string;
   extractedPublicationsSection: string;
   extractedTitleCol: string;
+  extractedVenueCol: string;
   extractedYearCol: string;
+  extractedDoiCol: string;
   extractedSourcesCol: string;
   extractedCitationsCol: string;
   extractedLinkCol: string;
@@ -90,9 +92,11 @@ export const CV_COPY: Record<CvLocale, CvDocumentCopy> = {
     researchLinksSection: "الروابط البحثية",
     linkTypeCol: "نوع الرابط",
     linkUrlCol: "الرابط الكامل",
-    extractedPublicationsSection: "ومنشورات وبحوث من ORCID",
+    extractedPublicationsSection: "منشورات مستخرجة من المصادر البحثية",
     extractedTitleCol: "العنوان",
+    extractedVenueCol: "المجلة / الجهة",
     extractedYearCol: "السنة",
+    extractedDoiCol: "DOI",
     extractedSourcesCol: "المصدر",
     extractedCitationsCol: "الاستشهادات",
     extractedLinkCol: "الرابط",
@@ -201,9 +205,11 @@ export const CV_COPY: Record<CvLocale, CvDocumentCopy> = {
     researchLinksSection: "Research Profiles",
     linkTypeCol: "Profile",
     linkUrlCol: "Full URL",
-    extractedPublicationsSection: "Publications and research from ORCID",
+    extractedPublicationsSection: "Publications from research sources",
     extractedTitleCol: "Title",
+    extractedVenueCol: "Journal / Venue",
     extractedYearCol: "Year",
+    extractedDoiCol: "DOI",
     extractedSourcesCol: "Source",
     extractedCitationsCol: "Citations",
     extractedLinkCol: "Link",
