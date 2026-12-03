@@ -311,7 +311,7 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
           size="sm"
           asChild
         >
-          <Link href="/researcher/cv/export" target="_blank" rel="noopener noreferrer">
+          <Link href="/researcher/cv/export">
             <Download className="h-4 w-4 ml-2" />
             تصدير CV
           </Link>

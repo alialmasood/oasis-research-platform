@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/middleware";
 import { getProfile } from "./actions";
@@ -10,5 +11,9 @@ export default async function ProfilePage() {
   const data = await getProfile();
   if (!data) redirect("/login");
 
-  return <ProfileClient initialData={data} />;
+  return (
+    <Suspense fallback={null}>
+      <ProfileClient initialData={data} />
+    </Suspense>
+  );
 }

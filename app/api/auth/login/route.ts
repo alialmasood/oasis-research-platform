@@ -33,27 +33,19 @@ export async function POST(request: NextRequest) {
       rememberMe,
     });
 
-    // ضبط الكوكي على الاستجابة مباشرة لضمان بقاء الجلسة مع «تذكرني»
-    if (rememberMe) {
-      response.cookies.set("session", result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: SESSION_REMEMBER_MAX_AGE_SECONDS,
-        expires: new Date(
-          Date.now() + SESSION_REMEMBER_MAX_AGE_SECONDS * 1000
-        ),
-      });
-    } else {
-      // بدون تذكرني: كوكي جلسة المتصفح (تُحذف عند إغلاق المتصفح)
-      response.cookies.set("session", result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-      });
-    }
+    // دائماً كوكي دائمة بـ maxAge — على أندرويد/PWA تُحذف كوكيز الجلسة
+    // بدون Max-Age عند إغلاق التطبيق فيُطلب تسجيل الدخول مجدداً.
+    void rememberMe;
+    response.cookies.set("session", result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_REMEMBER_MAX_AGE_SECONDS,
+      expires: new Date(
+        Date.now() + SESSION_REMEMBER_MAX_AGE_SECONDS * 1000
+      ),
+    });
 
     return response;
   } catch (error: any) {

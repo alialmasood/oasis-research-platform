@@ -48,6 +48,7 @@ export function PublicCvDocumentPageView({ data, locale, slug }: Props) {
         researcherName={displayName}
         showShare
         locale={locale}
+        backHref={profileHref}
       />
 
       <div className="cv-no-print mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-2 px-3 pt-3 text-[11px] text-slate-500">

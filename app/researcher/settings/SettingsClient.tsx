@@ -347,7 +347,9 @@ export function SettingsClient({ initialData }: { initialData: VisibilitySetting
               size="sm"
               className="h-8 gap-1"
               disabled={linksDisabled}
-              onClick={() => links && window.open(links.cvAr, "_blank", "noopener,noreferrer")}
+              onClick={() => {
+                if (links?.cvAr) window.location.assign(links.cvAr);
+              }}
             >
               <Eye className="h-4 w-4" />
               معاينة

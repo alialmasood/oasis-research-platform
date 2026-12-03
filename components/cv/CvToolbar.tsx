@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CvLocale } from "@/lib/cv/cvLocale";
+import { useInAppBack } from "@/lib/useInAppBack";
 
 type CvToolbarProps = {
   publicUrl: string | null;
@@ -12,6 +14,8 @@ type CvToolbarProps = {
   locale?: CvLocale;
   onLocaleChange?: (locale: CvLocale) => void;
   showLocaleSwitch?: boolean;
+  /** مسار الرجوع عند عدم وجود تاريخ داخلي */
+  backHref?: string;
 };
 
 export function CvToolbar({
@@ -21,10 +25,12 @@ export function CvToolbar({
   locale = "ar",
   onLocaleChange,
   showLocaleSwitch = false,
+  backHref = "/researcher/dashboard",
 }: CvToolbarProps) {
   const [copied, setCopied] = useState(false);
   const canShare = showShare ?? Boolean(publicUrl);
   const isRtl = locale === "ar";
+  const goBack = useInAppBack(backHref);
 
   const shareText =
     locale === "en"
@@ -109,7 +115,8 @@ export function CvToolbar({
     ) : null;
 
   const mobileBtn =
-    "h-9 min-w-0 flex-1 px-1 text-[10px] font-semibold leading-tight";
+    "inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-0.5 px-1 text-[10px] font-semibold leading-tight";
+  const BackIcon = locale === "en" ? ArrowLeft : ArrowRight;
 
   return (
     <div
@@ -124,8 +131,6 @@ export function CvToolbar({
             {publicUrl ? (
               <a
                 href={publicUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="block truncate text-[11px] font-medium text-[#2563EB] underline"
                 title={publicUrl}
               >
@@ -145,6 +150,16 @@ export function CvToolbar({
         </div>
 
         <div className="flex w-full items-stretch gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={mobileBtn}
+            onClick={goBack}
+          >
+            <BackIcon className="h-3 w-3 shrink-0" aria-hidden />
+            {locale === "en" ? "Back" : "رجوع"}
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -204,12 +219,22 @@ export function CvToolbar({
 
       {/* حاسوب — كما كان */}
       <div className="mx-auto hidden max-w-[210mm] flex-wrap items-center gap-2 px-4 py-2 sm:flex">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={goBack}
+          className="h-8 gap-1 px-3 text-xs font-semibold"
+        >
+          <BackIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {locale === "en" ? "Back" : "رجوع"}
+        </Button>
         {localeSwitch ? <div className="mr-1">{localeSwitch}</div> : null}
 
-        <Button type="button" size="sm" onClick={handlePrint}>
+        <Button type="button" size="sm" className="h-8 px-3 text-xs font-semibold" onClick={handlePrint}>
           {locale === "en" ? "Print" : "طباعة"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={handlePdf}>
+        <Button type="button" size="sm" variant="outline" className="h-8 px-3 text-xs font-semibold" onClick={handlePdf}>
           {locale === "en" ? "Save PDF" : "حفظ PDF"}
         </Button>
 
@@ -223,6 +248,7 @@ export function CvToolbar({
               type="button"
               size="sm"
               variant="secondary"
+              className="h-8 px-3 text-xs font-semibold"
               onClick={handleWhatsApp}
             >
               {locale === "en" ? "WhatsApp" : "واتساب"}
@@ -231,6 +257,7 @@ export function CvToolbar({
               type="button"
               size="sm"
               variant="secondary"
+              className="h-8 px-3 text-xs font-semibold"
               onClick={handleTelegram}
             >
               {locale === "en" ? "Telegram" : "تيليجرام"}
@@ -239,6 +266,7 @@ export function CvToolbar({
               type="button"
               size="sm"
               variant="outline"
+              className="h-8 px-3 text-xs font-semibold"
               onClick={handleCopy}
             >
               {copied

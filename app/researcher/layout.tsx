@@ -8,6 +8,7 @@ import {
   degreesIncludePhd,
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
+import { isCompleteTripleArabicName } from "@/lib/fullNameAr";
 
 export default async function ResearcherLayout({
   children,
@@ -62,6 +63,13 @@ export default async function ResearcherLayout({
     locale: "ar",
   });
 
+  const needsTripleNameCompletion = !isCompleteTripleArabicName(
+    affiliation?.fullNameAr
+  );
+  const needsAvatarUpload = !(
+    Boolean(profile?.avatarData) || Boolean(profile?.avatarUrl?.trim())
+  );
+
   return (
     <ResearcherLayoutClient
       user={{
@@ -73,6 +81,8 @@ export default async function ResearcherLayout({
         avatarUrl,
       }}
       activityCounts={activityCounts}
+      needsTripleNameCompletion={needsTripleNameCompletion}
+      needsAvatarUpload={needsAvatarUpload}
     >
       {children}
     </ResearcherLayoutClient>

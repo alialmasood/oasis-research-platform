@@ -333,8 +333,6 @@ export function MobileSidebar({
         <SheetClose asChild>
           <Link
             href="/researcher/cv/export"
-            target="_blank"
-            rel="noopener noreferrer"
             onClick={onNavigate}
             className="inline-flex h-9 w-full items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >

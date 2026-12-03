@@ -114,10 +114,6 @@ export default async function PublicResearchersDirectoryPage({
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
             دليل الباحثين والتدريسيين
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
-            صفحات عامة للقراءة فقط — يمكن لأي شخص الاطلاع على السيرة والأنشطة
-            الأكاديمية دون تسجيل دخول، ودون إمكانية التعديل على الحساب.
-          </p>
         </div>
       </header>
 

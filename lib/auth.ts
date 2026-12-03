@@ -308,10 +308,12 @@ export async function loginUser(
       permissions,
     };
 
+    // JWT طويل دائماً مع كوكي maxAge — يمنع فقدان الجلسة عند إغلاق تطبيق أندرويد
+    void rememberMe;
     const token = await createSession(
       sessionUser,
       user.sessionVersion,
-      rememberMe ? SESSION_REMEMBER_JWT_EXP : SESSION_TEMP_JWT_EXP
+      SESSION_REMEMBER_JWT_EXP
     );
     return { user: sessionUser, token, rememberMe };
   } catch (error) {

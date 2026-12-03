@@ -8,6 +8,7 @@ import { SubSidebar } from "./SubSidebar";
 import { Header } from "./Header";
 import type { ResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { onDashboardUpdate } from "@/lib/dashboardSync";
+import { ProfileCompletionReminder } from "@/components/researcher/ProfileCompletionReminder";
 
 interface ResearcherLayoutClientProps {
   user: {
@@ -20,12 +21,16 @@ interface ResearcherLayoutClientProps {
     avatarUrl: string | null;
   };
   activityCounts: ResearcherActivityCounts;
+  needsTripleNameCompletion?: boolean;
+  needsAvatarUpload?: boolean;
   children: React.ReactNode;
 }
 
 export function ResearcherLayoutClient({
   user,
   activityCounts,
+  needsTripleNameCompletion = false,
+  needsAvatarUpload = false,
   children,
 }: ResearcherLayoutClientProps) {
   const pathname = usePathname();
@@ -116,6 +121,10 @@ export function ResearcherLayoutClient({
           </div>
         </main>
       </div>
+      <ProfileCompletionReminder
+        needsTripleNameCompletion={needsTripleNameCompletion}
+        needsAvatarUpload={needsAvatarUpload}
+      />
     </div>
   );
 }

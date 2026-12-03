@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -20,12 +21,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Edit, CheckCircle2, AlertCircle, Building2, ImagePlus, Trash2, Save, X } from "lucide-react";
+import { Edit, CheckCircle2, AlertCircle, Building2, ImagePlus, Save, X } from "lucide-react";
 import Image from "next/image";
 import type { ProfileData, BasicInfoForm, AcademicAffiliationForm } from "./actions";
-import { uploadAvatar, removeAvatar, updateBasicInfo, updateAcademicAffiliation } from "./actions";
+import { uploadAvatar, updateBasicInfo, updateAcademicAffiliation } from "./actions";
 import { ENTITIES, DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
 import { resolveCvNameHonorific } from "@/lib/cv/cvNameHonorific";
+import {
+  isCompleteTripleArabicName,
+  splitArabicFullNameParts,
+} from "@/lib/fullNameAr";
 
 const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "مدرس مساعد"];
 
@@ -39,6 +44,8 @@ const emptyBasicForm: BasicInfoForm = {
 };
 
 export function ProfileClient({ initialData }: { initialData: ProfileData }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [profile, setProfile] = useState(initialData);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.profile.avatarUrl);
   const [uploading, setUploading] = useState(false);
@@ -57,6 +64,9 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const [academicSaving, setAcademicSaving] = useState(false);
   const [academicError, setAcademicError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const basicInfoCardRef = useRef<HTMLDivElement>(null);
+  const avatarSectionRef = useRef<HTMLDivElement>(null);
+  const autoEditStarted = useRef(false);
 
   const isBasicInfoComplete = !!(
     (profile.user.fullNameAr || profile.user.fullNameEn) &&
@@ -111,23 +121,20 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     }
     if (result.url) {
       setAvatarUrl(result.url + "?t=" + Date.now());
+      router.refresh();
     }
     e.target.value = "";
   };
 
-  const handleRemoveAvatar = async () => {
-    setAvatarError(null);
-    setUploading(true);
-    const result = await removeAvatar();
-    setUploading(false);
-    if (result.error) {
-      setAvatarError(result.error);
-      return;
-    }
-    setAvatarUrl(null);
-  };
-
   const openFileInput = () => fileInputRef.current?.click();
+
+  const arabicNameIncomplete = !isCompleteTripleArabicName(
+    isEditingBasicInfo ? basicInfoForm.fullNameAr : profile.user.fullNameAr
+  );
+  const arabicNamePartCount = splitArabicFullNameParts(
+    isEditingBasicInfo ? basicInfoForm.fullNameAr : profile.user.fullNameAr
+  ).length;
+  const avatarMissing = !avatarUrl;
 
   const startEditingBasicInfo = () => {
     setBasicInfoError(null);
@@ -142,6 +149,37 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     setIsEditingBasicInfo(true);
   };
 
+  useEffect(() => {
+    if (autoEditStarted.current) return;
+    const wantName = searchParams.get("completeName") === "1";
+    const wantAvatar = searchParams.get("completeAvatar") === "1";
+    if (!wantName && !wantAvatar) return;
+
+    autoEditStarted.current = true;
+    const nameNeeded = !isCompleteTripleArabicName(profile.user.fullNameAr);
+    const avatarNeeded = !avatarUrl;
+
+    if (wantName && nameNeeded) {
+      startEditingBasicInfo();
+      requestAnimationFrame(() => {
+        basicInfoCardRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    } else if ((wantAvatar || wantName) && avatarNeeded) {
+      requestAnimationFrame(() => {
+        avatarSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+
+    router.replace("/researcher/profile", { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- تشغيل لمرة واحدة عند القدوم من تنبيه الإكمال
+  }, [searchParams, profile.user.fullNameAr, avatarUrl, router]);
+
   const cancelEditingBasicInfo = () => {
     setIsEditingBasicInfo(false);
     setBasicInfoError(null);
@@ -149,12 +187,23 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
 
   const saveBasicInfo = async () => {
     setBasicInfoError(null);
+    if (!isCompleteTripleArabicName(basicInfoForm.fullNameAr)) {
+      setBasicInfoError(
+        "يرجى إدخال الاسم الثلاثي بالعربية كاملاً (ثلاثة أسماء على الأقل)."
+      );
+      return;
+    }
     setBasicInfoSaving(true);
     const result = await updateBasicInfo(basicInfoForm);
     setBasicInfoSaving(false);
     if (result.error) {
       setBasicInfoError(result.error);
       return;
+    }
+    try {
+      sessionStorage.removeItem("oasis:triple-name-reminder-dismissed");
+    } catch {
+      /* ignore */
     }
     const nextTitle = basicInfoForm.academicTitle || null;
     setProfile((prev) => ({
@@ -177,6 +226,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       },
     }));
     setIsEditingBasicInfo(false);
+    router.refresh();
   };
 
   const startEditingAcademic = () => {
@@ -256,8 +306,31 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       />
 
       {/* هوية الباحث */}
+      <div ref={avatarSectionRef} id="profile-avatar" className="scroll-mt-20">
       <Card className={`${cardClass} bg-gradient-to-b from-blue-50/70 via-white to-white md:bg-white md:bg-none`}>
         <CardContent className="p-3 md:p-5">
+          {avatarMissing ? (
+            <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2.5 text-sm leading-relaxed text-amber-950">
+              <p className="font-semibold text-amber-900">
+                نرجو رفع الصورة الشخصية
+              </p>
+              <p className="mt-1 text-xs text-amber-800/90 sm:text-sm">
+                الصورة الشخصية مطلوبة لإكمال الملف الأكاديمي. اضغط على دائرة
+                الصورة ثم اختر «رفع صورة».
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-2 h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                onClick={openFileInput}
+                disabled={uploading}
+              >
+                <ImagePlus className="ml-1 h-3.5 w-3.5" />
+                رفع الصورة الآن
+              </Button>
+            </div>
+          ) : null}
           {/* موبايل */}
           <div className="md:hidden space-y-3">
             <div className="flex items-start gap-3">
@@ -265,8 +338,12 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="relative flex-shrink-0 rounded-full overflow-hidden ring-2 ring-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
-                    aria-label="الصورة الشخصية - رفع أو تغيير أو إزالة"
+                    className={`relative flex-shrink-0 rounded-full overflow-hidden shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                      avatarMissing
+                        ? "ring-2 ring-amber-400 focus:ring-amber-400"
+                        : "ring-2 ring-white focus:ring-blue-400"
+                    }`}
+                    aria-label="الصورة الشخصية - رفع أو تغيير"
                   >
                     {avatarUrl ? (
                       <div className="h-[4.5rem] w-[4.5rem] rounded-full overflow-hidden">
@@ -296,16 +373,6 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                     <ImagePlus className="h-4 w-4 ml-2" />
                     {avatarUrl ? "تغيير الصورة" : "رفع صورة"}
                   </DropdownMenuItem>
-                  {avatarUrl && (
-                    <DropdownMenuItem
-                      onClick={handleRemoveAvatar}
-                      disabled={uploading}
-                      variant="destructive"
-                    >
-                      <Trash2 className="h-4 w-4 ml-2" />
-                      إزالة الصورة
-                    </DropdownMenuItem>
-                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -388,8 +455,12 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="relative flex-shrink-0 rounded-full overflow-hidden ring-2 ring-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
-                    aria-label="الصورة الشخصية - رفع أو تغيير أو إزالة"
+                    className={`relative flex-shrink-0 rounded-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                      avatarMissing
+                        ? "ring-2 ring-amber-400 focus:ring-amber-400"
+                        : "ring-2 ring-slate-100 focus:ring-blue-400"
+                    }`}
+                    aria-label="الصورة الشخصية - رفع أو تغيير"
                   >
                     {avatarUrl ? (
                       <div className="h-[72px] w-[72px] rounded-full overflow-hidden">
@@ -419,16 +490,6 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                     <ImagePlus className="h-4 w-4 ml-2" />
                     {avatarUrl ? "تغيير الصورة" : "رفع صورة"}
                   </DropdownMenuItem>
-                  {avatarUrl && (
-                    <DropdownMenuItem
-                      onClick={handleRemoveAvatar}
-                      disabled={uploading}
-                      variant="destructive"
-                    >
-                      <Trash2 className="h-4 w-4 ml-2" />
-                      إزالة الصورة
-                    </DropdownMenuItem>
-                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -471,11 +532,13 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
           )}
         </CardContent>
       </Card>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5 items-start">
         {/* المحتوى الرئيسي */}
         <div className="lg:col-span-8 space-y-3 md:space-y-5 min-w-0">
           {/* المعلومات الأساسية */}
+          <div ref={basicInfoCardRef} id="basic-info" className="scroll-mt-20">
           <Card className={cardClass}>
             <CardHeader className={`px-3 md:px-5 pt-3 md:pt-5 ${sectionHeaderClass}`}>
               <CardTitle className="text-sm md:text-base font-semibold text-slate-900 min-w-0">
@@ -520,6 +583,33 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               {basicInfoError && (
                 <p className="text-sm text-red-600">{basicInfoError}</p>
               )}
+              {arabicNameIncomplete ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2.5 text-sm leading-relaxed text-amber-950">
+                  <p className="font-semibold text-amber-900">
+                    نرجو إكمال الاسم الثلاثي بالعربية
+                  </p>
+                  <p className="mt-1 text-xs text-amber-800/90 sm:text-sm">
+                    {arabicNamePartCount === 0
+                      ? "لم يُدخل الاسم الثلاثي بعد."
+                      : arabicNamePartCount === 1
+                        ? "المدخل الحالي يتكون من جزء واحد فقط."
+                        : "المدخل الحالي يتكون من جزأين فقط."}{" "}
+                    نرجو إدخال ثلاثة أسماء على الأقل لضمان اكتمال السجلات
+                    الأكاديمية.
+                  </p>
+                  {!isEditingBasicInfo ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                      onClick={startEditingBasicInfo}
+                    >
+                      تعديل الاسم الآن
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 md:gap-x-4 gap-y-2.5 md:gap-y-3.5">
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
                   <Label className={labelClass}>الاسم الثلاثي (عربي)</Label>
@@ -538,10 +628,24 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                       }))
                     }
                     className={
-                      isEditingBasicInfo ? editInputClass : readonlyInputClass
+                      isEditingBasicInfo
+                        ? `${editInputClass}${
+                            arabicNameIncomplete
+                              ? " border-amber-300 focus-visible:ring-amber-200"
+                              : ""
+                          }`
+                        : `${readonlyInputClass}${
+                            arabicNameIncomplete ? " border-amber-200" : ""
+                          }`
                     }
                     placeholder="الاسم الثلاثي بالعربية"
+                    aria-invalid={arabicNameIncomplete}
                   />
+                  {isEditingBasicInfo && arabicNameIncomplete ? (
+                    <p className="text-[11px] text-amber-700">
+                      أدخل ثلاثة أسماء مفصولة بمسافات.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
                   <Label className={labelClass}>الاسم الثلاثي (إنجليزي)</Label>
@@ -675,6 +779,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </div>
             </CardContent>
           </Card>
+          </div>
 
           {/* الانتماء الأكاديمي */}
           <Card className={cardClass}>

@@ -21,6 +21,7 @@ import {
   type ProfileMetricPoint,
   type ProfileYearPoint,
 } from "@/components/cv/PublicProfileAnalytics";
+import { InAppBackButton } from "@/components/cv/InAppBackButton";
 
 const EXTRACTED_SECTION_COLOR = "#0d9488";
 
@@ -647,16 +648,23 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
             </div>
           </div>
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+            <InAppBackButton
+              fallbackHref="/researchers"
+              locale={locale}
+              labelAr="رجوع"
+              labelEn="Back"
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold text-white backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
+            />
             <Link
               href={otherHref}
               hrefLang={otherLocale}
-              className="flex-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
+              className="inline-flex flex-1 items-center justify-center rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
             >
               {otherLocale === "en" ? "English" : "العربية"}
             </Link>
             <Link
               href="/researchers"
-              className="flex-1 rounded-lg border border-teal-300/30 bg-teal-500/20 px-3 py-2 text-center text-xs font-semibold text-teal-50 hover:bg-teal-500/30 sm:flex-none sm:py-1.5"
+              className="inline-flex flex-1 items-center justify-center rounded-lg border border-teal-300/30 bg-teal-500/20 px-3 py-2 text-center text-xs font-semibold text-teal-50 hover:bg-teal-500/30 sm:flex-none sm:py-1.5"
             >
               {isEn ? "Researchers" : "دليل الباحثين"}
             </Link>
