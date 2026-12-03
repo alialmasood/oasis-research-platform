@@ -104,7 +104,9 @@ export function ProfileCompletionReminder({
                       <span>
                         رفع{" "}
                         <span className="font-semibold">الصورة الشخصية</span>{" "}
-                        الرسمية للملف.
+                        الرسمية للملف بحجم{" "}
+                        <span className="font-semibold">أقل من 1 ميجابايت</span>
+                        .
                       </span>
                     </li>
                   ) : null}

@@ -110,6 +110,14 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setAvatarError(null);
+
+    const maxBytes = 1 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setAvatarError("حجم الصورة يجب أن يكون أقل من 1 ميجابايت.");
+      e.target.value = "";
+      return;
+    }
+
     setUploading(true);
     const formData = new FormData();
     formData.set("avatar", file);
@@ -117,6 +125,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     setUploading(false);
     if (result.error) {
       setAvatarError(result.error);
+      e.target.value = "";
       return;
     }
     if (result.url) {
@@ -315,8 +324,10 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 نرجو رفع الصورة الشخصية
               </p>
               <p className="mt-1 text-xs text-amber-800/90 sm:text-sm">
-                الصورة الشخصية مطلوبة لإكمال الملف الأكاديمي. اضغط على دائرة
-                الصورة ثم اختر «رفع صورة».
+                الصورة الشخصية مطلوبة لإكمال الملف الأكاديمي. يُرجى اختيار صورة
+                واضحة بصيغة JPG أو PNG أو WebP، على أن يكون حجمها{" "}
+                <span className="font-bold">أقل من 1 ميجابايت</span>. اضغط على
+                دائرة الصورة ثم اختر «رفع صورة».
               </p>
               <Button
                 type="button"

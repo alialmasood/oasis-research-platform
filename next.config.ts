@@ -3,7 +3,13 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   // ابقِ Prisma خارج حزمة Webpack حتى يُحمَّل العميل المُولَّد من node_modules بعد prisma generate
-  serverExternalPackages: ["@prisma/client", ".prisma/client", "pg", "@prisma/adapter-pg"],
+  serverExternalPackages: [
+    "@prisma/client",
+    ".prisma/client",
+    "pg",
+    "@prisma/adapter-pg",
+    "sharp",
+  ],
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals = config.externals || [];

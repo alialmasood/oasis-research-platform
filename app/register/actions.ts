@@ -30,6 +30,14 @@ const registerSchema = z.object({
 export async function register(formData: FormData) {
   try {
     // استخراج البيانات من FormData
+    const departmentRaw = formData.get("department");
+    const departmentValue =
+      typeof departmentRaw === "string" &&
+      departmentRaw.trim() &&
+      departmentRaw.trim() !== "لا توجد أقسام"
+        ? departmentRaw.trim()
+        : undefined;
+
     const rawData = {
       email: formData.get("email") as string,
       password: formData.get("password") as string,
@@ -39,7 +47,7 @@ export async function register(formData: FormData) {
       phone: formData.get("phone") as string,
       academicTitle: formData.get("academicTitle") as string,
       entity: formData.get("entity") as string,
-      department: formData.get("department") as string | null,
+      department: departmentValue,
     };
 
     // التحقق من صحة البيانات
@@ -70,7 +78,7 @@ export async function register(formData: FormData) {
         phone: validatedData.phone,
         academicTitle: validatedData.academicTitle,
         entity: validatedData.entity,
-        department: validatedData.department || null,
+        department: validatedData.department ?? null,
         role: "RESEARCHER",
         isActive: true,
       },

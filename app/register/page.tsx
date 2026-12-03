@@ -32,6 +32,14 @@ import { cn } from "@/lib/utils";
 
 const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "مدرس مساعد"];
 
+function entityDepartments(entity: string): string[] {
+  return DEPARTMENTS_BY_ENTITY[entity] ?? [];
+}
+
+function entityHasDepartments(entity: string): boolean {
+  return Boolean(entity) && entityDepartments(entity).length > 0;
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
@@ -54,6 +62,8 @@ export default function RegisterPage() {
     entity: "",
     department: "",
   });
+
+  const showDepartmentField = entityHasDepartments(formData.entity);
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
@@ -106,6 +116,11 @@ export default function RegisterPage() {
 
     if (!formData.entity) {
       newErrors.entity = "الكلية/التشكيل مطلوب";
+    } else if (
+      entityHasDepartments(formData.entity) &&
+      !formData.department.trim()
+    ) {
+      newErrors.department = "القسم مطلوب";
     }
 
     if (!acceptedTerms) {
@@ -155,8 +170,8 @@ export default function RegisterPage() {
       formDataToSubmit.append("phone", formData.phone);
       formDataToSubmit.append("academicTitle", formData.academicTitle);
       formDataToSubmit.append("entity", formData.entity);
-      if (formData.department && formData.department !== "لا توجد أقسام") {
-        formDataToSubmit.append("department", formData.department);
+      if (showDepartmentField && formData.department.trim()) {
+        formDataToSubmit.append("department", formData.department.trim());
       }
 
       const result = await register(formDataToSubmit);
@@ -487,14 +502,18 @@ export default function RegisterPage() {
                     الكلية/التشكيل *
                   </Label>
                   <Select
-                    value={formData.entity}
+                    value={formData.entity || undefined}
                     onValueChange={(value) => {
-                      const depts = DEPARTMENTS_BY_ENTITY[value] ?? [];
-                      const noDepts = depts.length === 0 && value in DEPARTMENTS_BY_ENTITY;
                       setFormData({
                         ...formData,
                         entity: value,
-                        department: noDepts ? "لا توجد أقسام" : "",
+                        department: "",
+                      });
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.entity;
+                        delete next.department;
+                        return next;
                       });
                     }}
                   >
@@ -512,41 +531,42 @@ export default function RegisterPage() {
                   {errors.entity && <p className="text-xs text-red-600">{errors.entity}</p>}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="department" className="text-sm font-medium text-slate-700">
-                    القسم
-                  </Label>
-                  <Select
-                    value={formData.department}
-                    onValueChange={(value) => setFormData({ ...formData, department: value })}
-                    disabled={!formData.entity}
-                  >
-                    <SelectTrigger
-                      className="h-11 rounded-xl border border-slate-200 bg-white text-sm"
-                      disabled={!formData.entity}
+                {showDepartmentField ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="department" className="text-sm font-medium text-slate-700">
+                      القسم *
+                    </Label>
+                    <Select
+                      value={formData.department || undefined}
+                      onValueChange={(value) => {
+                        setFormData({ ...formData, department: value });
+                        setErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.department;
+                          return next;
+                        });
+                      }}
                     >
-                      <SelectValue
-                        placeholder={formData.entity ? "اختر القسم" : "اختر الكلية/التشكيل أولاً"}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(DEPARTMENTS_BY_ENTITY[formData.entity] ?? []).length > 0 ? (
-                        DEPARTMENTS_BY_ENTITY[formData.entity].map((dept) => (
+                      <SelectTrigger className={inputClass(!!errors.department)}>
+                        <SelectValue placeholder="اختر القسم" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {entityDepartments(formData.entity).map((dept) => (
                           <SelectItem key={dept} value={dept}>
                             {dept}
                           </SelectItem>
-                        ))
-                      ) : formData.entity in DEPARTMENTS_BY_ENTITY ? (
-                        <SelectItem value="لا توجد أقسام">لا توجد أقسام</SelectItem>
-                      ) : (
-                        <SelectItem value="placeholder">قريباً</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {!formData.entity && (
-                    <p className="text-xs text-slate-400">اختر الكلية/التشكيل أولاً</p>
-                  )}
-                </div>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.department && (
+                      <p className="text-xs text-red-600">{errors.department}</p>
+                    )}
+                  </div>
+                ) : formData.entity ? (
+                  <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                    هذا التشكيل لا يحتوي أقساماً، لذلك لن يُطلب اختيار قسم.
+                  </p>
+                ) : null}
 
                 <div className="space-y-2">
                   <label className="flex items-start gap-3 cursor-pointer">

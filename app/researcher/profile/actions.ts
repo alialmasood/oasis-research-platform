@@ -6,9 +6,11 @@ import {
   degreesIncludePhd,
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
-
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+import {
+  AVATAR_UPLOAD_MAX_BYTES,
+  compressAvatarToWebp,
+  isAllowedAvatarMime,
+} from "@/lib/avatarImage";
 
 const CV_GENDER_LABELS: Record<string, string> = {
   MALE: "ذكر",
@@ -138,29 +140,38 @@ export async function uploadAvatar(formData: FormData): Promise<{ error?: string
   const file = formData.get("avatar") as File | null;
   if (!file || !(file instanceof File)) return { error: "لم يتم اختيار ملف" };
 
-  if (!ALLOWED_TYPES.includes(file.type))
+  if (!isAllowedAvatarMime(file.type)) {
     return { error: "نوع الملف غير مدعوم. استخدم JPG أو PNG أو WebP" };
-  if (file.size > MAX_SIZE) return { error: "حجم الصورة يجب أن لا يتجاوز 2 ميجابايت" };
+  }
+  if (file.size > AVATAR_UPLOAD_MAX_BYTES) {
+    return { error: "حجم الصورة يجب أن يكون أقل من 1 ميجابايت" };
+  }
 
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
+  try {
+    const bytes = await file.arrayBuffer();
+    const input = Buffer.from(bytes);
+    const { buffer, mimeType } = await compressAvatarToWebp(input);
 
-  await prisma.researcherProfile.upsert({
-    where: { userId: session.id },
-    create: {
-      userId: session.id,
-      avatarData: buffer,
-      avatarMimeType: file.type,
-      avatarUrl: null,
-    },
-    update: {
-      avatarData: buffer,
-      avatarMimeType: file.type,
-      avatarUrl: null,
-    },
-  });
+    await prisma.researcherProfile.upsert({
+      where: { userId: session.id },
+      create: {
+        userId: session.id,
+        avatarData: buffer,
+        avatarMimeType: mimeType,
+        avatarUrl: null,
+      },
+      update: {
+        avatarData: buffer,
+        avatarMimeType: mimeType,
+        avatarUrl: null,
+      },
+    });
 
-  return { url: `/api/avatar/${session.id}` };
+    return { url: `/api/avatar/${session.id}` };
+  } catch (error) {
+    console.error("uploadAvatar compress failed:", error);
+    return { error: "تعذّر معالجة الصورة. جرّب صورة أوضح بحجم أقل من 1 ميجابايت." };
+  }
 }
 
 export async function removeAvatar(): Promise<{ error?: string }> {
