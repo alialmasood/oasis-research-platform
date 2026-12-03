@@ -44,6 +44,23 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((prefix) => matchesPublicPrefix(pathname, prefix));
 }
 
+/** Exact match only — never treat as a prefix under /api/internal. */
+export const INTERNAL_METRICS_SYNC_PATH = "/api/internal/metrics-sync";
+
+/**
+ * Worker tick uses Bearer INTERNAL_METRICS_SYNC_SECRET (validated in the route),
+ * not a session cookie. Only POST to this exact path bypasses the proxy session gate.
+ */
+export function isInternalMetricsSyncWorkerRequest(
+  pathname: string,
+  method: string
+): boolean {
+  return (
+    pathname === INTERNAL_METRICS_SYNC_PATH &&
+    method.trim().toUpperCase() === "POST"
+  );
+}
+
 function isPasswordResetSurface(pathname: string): boolean {
   return (
     pathname === "/reset-password" ||
@@ -89,6 +106,13 @@ export function proxy(request: NextRequest) {
   if (publicRoute) {
     const res = NextResponse.next();
     addSecurityHeaders(res, { passwordReset: isPasswordResetSurface(pathname) });
+    return res;
+  }
+
+  // Internal sync worker: exact POST path only. Auth remains Bearer secret in the route.
+  if (isInternalMetricsSyncWorkerRequest(pathname, request.method)) {
+    const res = NextResponse.next();
+    addSecurityHeaders(res);
     return res;
   }
 
