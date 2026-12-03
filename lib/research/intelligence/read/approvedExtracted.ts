@@ -11,6 +11,10 @@ import {
   type PublicationSourceKind,
 } from "@/lib/research/extractedPublicationsShared";
 import { normalizeDoi } from "../normalize";
+import {
+  getOrcidExtractedPublicationsForPlatform,
+  isSourceProfilesEnabled,
+} from "@/lib/research/sourceProfiles";
 
 const SOURCE_KIND: Record<string, PublicationSourceKind> = {
   OPENALEX: "openalex",
@@ -145,6 +149,10 @@ export async function getStoredApprovedExtractedPublications(
 export async function getExtractedPublicationsForPlatform(
   userId: string
 ): Promise<ExtractedPublication[]> {
+  // Simplified path: ORCID works only (privacy + manual DOI dedupe).
+  if (isSourceProfilesEnabled()) {
+    return getOrcidExtractedPublicationsForPlatform(userId);
+  }
   if (canUseIntelligenceDashboard(userId)) {
     return getStoredApprovedExtractedPublications(userId, {
       researcherConfirmedOnly: true,
@@ -160,6 +168,40 @@ export async function getExtractedPublicationsForPlatform(
 export async function getIntelligenceDashboardSummary(
   userId: string
 ): Promise<IntelligenceDashboardSummary> {
+  if (isSourceProfilesEnabled()) {
+    const { readIndependentSourceProfiles } = await import(
+      "@/lib/research/sourceProfiles"
+    );
+    const { sources } = await readIndependentSourceProfiles(userId);
+    const orcid = sources.find((s) => s.source === "ORCID");
+    const scopus = sources.find((s) => s.source === "SCOPUS");
+    const orcidCount =
+      orcid?.payload?.source === "ORCID" ? orcid.payload.totalWorks : 0;
+    const citations =
+      scopus?.payload?.source === "SCOPUS" &&
+      scopus.payload.citationsCount.available
+        ? scopus.payload.citationsCount.value
+        : null;
+    const hIndex =
+      scopus?.payload?.source === "SCOPUS" && scopus.payload.hIndex.available
+        ? scopus.payload.hIndex.value
+        : null;
+    return {
+      enabled: true,
+      confirmedPublications: orcidCount,
+      needsReview: 0,
+      rejected: 0,
+      discovered: orcidCount,
+      citations,
+      hIndex,
+      i10Index: null,
+      citationSourceLabel: "Scopus",
+      metricScopeLabel: "ORCID للمنشورات · Scopus للمؤشرات الرسمية",
+      lastSuccessAt: orcid?.fetchedAt ?? scopus?.fetchedAt ?? null,
+      syncStatus: orcid?.syncing || scopus?.syncing ? "RUNNING" : "IDLE",
+    };
+  }
+
   const enabled = canUseIntelligenceDashboard(userId);
   if (!enabled) {
     return {

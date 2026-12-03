@@ -98,6 +98,7 @@ model User {
   bibliometricCompletenessSnapshots ResearcherDataCompletenessSnapshot[]
   bibliometricSourceSyncStates     ResearcherSourceSyncState[]
   bibliometricWorkAliases          ResearcherWorkIdentityAlias[]
+  sourceProfileCaches              ResearcherSourceProfileCache[]
 
   @@map("users")
 }
@@ -1685,4 +1686,29 @@ model ResearcherDataCompletenessSnapshot {
 
   @@index([userId, capturedAt])
   @@map("researcher_data_completeness_snapshots")
+}
+
+/// Independent source-profile cache (ORCID / Scopus / Web of Science).
+/// One row per user+source; payload is only valid for the stored externalId.
+model ResearcherSourceProfileCache {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  source         String
+  externalId     String    @map("external_id")
+  status         String
+  payload        Json      @default("{}")
+  errorCode      String?   @map("error_code")
+  errorMessage   String?   @map("error_message") @db.Text
+  fetchedAt      DateTime? @map("fetched_at")
+  expiresAt      DateTime? @map("expires_at")
+  lockOwnerToken String?   @map("lock_owner_token")
+  lockExpiresAt  DateTime? @map("lock_expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source])
+  @@index([userId, externalId])
+  @@map("researcher_source_profile_cache")
 }

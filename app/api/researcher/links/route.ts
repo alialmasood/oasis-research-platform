@@ -8,6 +8,10 @@ import {
 import { canEnqueueIntelligenceSync } from "@/lib/research/intelligence/flags";
 import { applyIdentityBindingChange } from "@/lib/research/intelligence/sync/identityChange";
 import { ensureBibliometricProfile } from "@/lib/research/intelligence/sync/engine";
+import {
+  isSourceProfilesEnabled,
+  syncChangedSourceLinks,
+} from "@/lib/research/sourceProfiles";
 
 export type ResearcherLinksPayload = {
   googleScholar?: string | null;
@@ -100,6 +104,11 @@ export async function PUT(request: Request) {
     otherLinks: validatedOther ?? undefined,
   };
 
+  const previous = await prisma.researcherLinks.findUnique({
+    where: { userId: user.id },
+    select: { orcid: true, scopus: true, webOfScience: true },
+  });
+
   const updated = await prisma.researcherLinks.upsert({
     where: { userId: user.id },
     create: {
@@ -109,8 +118,21 @@ export async function PUT(request: Request) {
     update: data,
   });
 
-  // Research Intelligence: apply normalized ORCID/Scopus binding when eligible.
-  // Re-saving the same identity is a no-op; real changes enqueue IDENTITY_CHANGED.
+  // Simplified independent sources: refresh only changed source IDs.
+  let changedSources: string[] | undefined;
+  if (isSourceProfilesEnabled()) {
+    changedSources = await syncChangedSourceLinks({
+      userId: user.id,
+      previous: previous ?? {},
+      next: {
+        orcid: updated.orcid,
+        scopus: updated.scopus,
+        webOfScience: updated.webOfScience,
+      },
+    });
+  }
+
+  // Legacy Research Intelligence path (allowlist) — unchanged when simplified path is off.
   let identity: {
     changed: boolean;
     previousEpoch: number;
@@ -118,7 +140,7 @@ export async function PUT(request: Request) {
     jobId?: string;
     enqueueReason?: string;
   } | null = null;
-  if (canEnqueueIntelligenceSync(user.id)) {
+  if (!isSourceProfilesEnabled() && canEnqueueIntelligenceSync(user.id)) {
     await ensureBibliometricProfile(user.id);
     identity = await applyIdentityBindingChange({
       userId: user.id,
@@ -138,6 +160,9 @@ export async function PUT(request: Request) {
     github: updated.github,
     personalWebsite: updated.personalWebsite,
     otherLinks: Array.isArray(updated.otherLinks) ? updated.otherLinks : null,
+    sourceProfiles: changedSources
+      ? { refreshedSources: changedSources }
+      : undefined,
     researchIntelligence: identity
       ? {
           identityChanged: identity.changed,
