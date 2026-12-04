@@ -15,6 +15,17 @@ export type ScopusOcrMetrics = {
   extraction?: "body_text" | "dom" | "ocr" | "mixed" | null;
 };
 
+function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Parse Scopus Preview author page text (as in browser "Save as TXT").
  * Layout-independent — works for desktop and mobile page renderings.
@@ -36,19 +47,23 @@ export function parseScopusPreviewBodyText(bodyText: string): {
 
   // 307\nCitations by *263* documents
   const citBy = text.match(
-    /(\d{1,7})\s*\n+\s*Citations\s+by\s+\*?(\d{1,7})\*?\s+documents/i
+    /(\d{1,7})\s*(?:\n+\s*|\s+)Citations\s+by\s+\*?(\d{1,7})\*?\s+documents/i
   );
   if (citBy) {
     citations = Number(citBy[1]);
     citingDocuments = Number(citBy[2]);
   }
   if (citations == null) {
-    const cit = text.match(/(\d{1,7})\s*\n+\s*Citations\b(?!\s+by)/i);
+    const cit = text.match(
+      /(\d{1,7})\s*(?:\n+\s*|\s+)Citations\b(?!\s+by)/i
+    );
     if (cit) citations = Number(cit[1]);
   }
 
   // 13\nDocuments  (avoid matching "Documents (13)" tab alone as the leading digit)
-  const docsBlock = text.match(/(\d{1,7})\s*\n+\s*Documents\b/i);
+  const docsBlock = text.match(
+    /(\d{1,7})\s*(?:\n+\s*|\s+)Documents\b/i
+  );
   if (docsBlock) documents = Number(docsBlock[1]);
   if (documents == null) {
     const tab = text.match(/\bDocuments\s*\((\d{1,7})\)/i);
@@ -57,7 +72,7 @@ export function parseScopusPreviewBodyText(bodyText: string): {
 
   // 8\nh-index  or  8\n/h/-indexView… (Preview often glues "indexView")
   const h = text.match(
-    /(\d{1,7})\s*\n+\s*\/?\s*h\s*\/?\s*-?\s*index/i
+    /(\d{1,7})\s*(?:\n+\s*|\s+)\/?\s*h\s*\/?\s*-?\s*index/i
   );
   if (h) hIndex = Number(h[1]);
 
@@ -75,6 +90,50 @@ export function parseScopusPreviewBodyText(bodyText: string): {
     hIndex: clean(hIndex),
     citingDocuments: clean(citingDocuments),
   };
+}
+
+async function tryScopusPreviewTextFirst(authorId: string): Promise<ScopusOcrMetrics | null> {
+  const id = authorId.trim();
+  if (!/^\d{1,15}$/.test(id)) return null;
+  const url = `https://www.scopus.com/authid/detail.uri?authorId=${encodeURIComponent(
+    id
+  )}`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    const res = await fetch(url, {
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const text = stripHtmlToText(html);
+    const parsed = parseScopusPreviewBodyText(text);
+    if (
+      parsed.citations == null ||
+      parsed.documents == null ||
+      parsed.hIndex == null
+    ) {
+      return null;
+    }
+    return {
+      citations: parsed.citations,
+      documents: parsed.documents,
+      hIndex: parsed.hIndex,
+      citingDocuments: parsed.citingDocuments,
+      screenshotPath: null,
+      elapsedMs: null,
+      extraction: "body_text",
+    };
+  } catch {
+    return null;
+  }
 }
 
 function asFiniteInt(value: unknown): number | null {
@@ -367,6 +426,10 @@ export async function runScopusScreenshotOcr(
 ): Promise<ScopusOcrMetrics | null> {
   const id = authorId.trim();
   if (!/^\d{1,15}$/.test(id)) return null;
+
+  // Preferred path: parse Scopus Preview text directly (works across desktop/mobile layouts).
+  const fromText = await tryScopusPreviewTextFirst(id);
+  if (fromText) return fromText;
 
   return withOcrLock(async () => {
     const cwd = pocRootDir();
