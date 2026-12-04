@@ -56,6 +56,7 @@ import type {
   GoogleScholarPayload,
   IndependentSource,
   ResearchGatePayload,
+  SourcePayload,
   SourceProfileView,
 } from "./types";
 
@@ -99,7 +100,9 @@ async function stageIdentityChange(args: {
           | "STALE"
           | "UNAVAILABLE"
           | "MISSING_LINK",
-        payload: (existing.payload as object) ?? {},
+        payload:
+          (existing.payload as SourcePayload | Record<string, never> | null) ??
+          {},
         errorCode: existing.errorCode,
         errorMessage: existing.errorMessage,
         fetchedAt: existing.fetchedAt,
