@@ -302,6 +302,15 @@ export async function syncIndependentSource(args: {
           externalId,
           trigger: args.trigger,
           apiErrorCode: outcome.errorCode,
+          nodeEnv: process.env.NODE_ENV || null,
+          platform: process.platform,
+          profilesEnabled: true,
+          scopusCaptureEnabled: isScopusScreenshotOcrEnabled(),
+          imageOcrFallback:
+            (process.env.SCOPUS_OCR_IMAGE_FALLBACK || "").trim().toLowerCase() ===
+              "true" ||
+            (process.env.SCOPUS_OCR_IMAGE_FALLBACK || "").trim() === "1",
+          hasDisplay: Boolean((process.env.DISPLAY || "").trim()),
         });
         const first = await runScopusScreenshotOcrAttempt(externalId);
         if (first.ok) {

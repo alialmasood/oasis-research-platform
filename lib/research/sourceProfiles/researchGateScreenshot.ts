@@ -10,6 +10,7 @@ import {
   isRetryableCaptureFailure,
   logCaptureEvent,
   removeRunDir,
+  resolveCaptureProcess,
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
@@ -384,7 +385,15 @@ export async function runResearchGateScreenshotDomAttempt(
     }
 
     const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
-    const headless = shouldUseHeadlessBrowser();
+    const launch = resolveCaptureProcess({
+      scriptArgs: [
+        "pipeline.mjs",
+        "--profile",
+        id,
+        "--cleanup",
+        "--no-wait-human",
+      ],
+    });
     try {
       const result = await new Promise<{
         code: number | null;
@@ -392,17 +401,7 @@ export async function runResearchGateScreenshotDomAttempt(
         stderr: string;
         timedOut: boolean;
       }>((resolve) => {
-        const child = spawn(
-          process.execPath,
-          [
-            "pipeline.mjs",
-            "--profile",
-            id,
-            "--cleanup",
-            "--no-wait-human",
-            ...(headless ? ["--headless"] : ["--headed"]),
-          ],
-          {
+        const child = spawn(launch.command, launch.args, {
             cwd: pocRootDir(),
             env: {
               ...process.env,
@@ -412,7 +411,7 @@ export async function runResearchGateScreenshotDomAttempt(
               RG_TEXT_ONLY: "1",
               RG_POC_OUT_DIR: runDir,
               RG_POC_RUN_ID: runId,
-              RG_POC_HEADLESS: headless ? "1" : "0",
+              RG_POC_HEADLESS: launch.headless ? "1" : "0",
             },
             windowsHide: true,
             stdio: ["ignore", "pipe", "pipe"],

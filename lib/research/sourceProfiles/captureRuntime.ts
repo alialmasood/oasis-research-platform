@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -70,14 +71,81 @@ export function shouldUseHeadlessBrowser(
     return false;
   }
 
-  // Ubuntu/Linux servers under PM2 usually have no display.
+  // Ubuntu/Linux: prefer headed when a display exists.
+  // Without DISPLAY, callers may still wrap with xvfb-run (see resolveCaptureProcess).
   if (process.platform === "linux") {
     const display = (env.DISPLAY || env.WAYLAND_DISPLAY || "").trim();
-    return !display;
+    if (display) return false;
+    // Default headless only when xvfb-run is unavailable; otherwise prefer headed+xvfb.
+    return !hasXvfbRun();
   }
 
   // Windows desktop: headed works; still allow headless when forced above.
   return false;
+}
+
+let xvfbCached: boolean | null = null;
+
+export function hasXvfbRun(): boolean {
+  if (process.platform !== "linux") return false;
+  if (xvfbCached != null) return xvfbCached;
+  try {
+    execFileSync("xvfb-run", ["--help"], { stdio: "ignore" });
+    xvfbCached = true;
+  } catch {
+    xvfbCached = false;
+  }
+  return xvfbCached;
+}
+
+/**
+ * Choose how to spawn the capture child so Linux production mirrors Windows headed.
+ * Uses xvfb-run + headed Chromium when no DISPLAY is available.
+ *
+ * `scriptArgs` should be pipeline args WITHOUT --headed/--headless; those are appended.
+ */
+export function resolveCaptureProcess(args: {
+  scriptArgs: string[];
+  env?: NodeJS.ProcessEnv;
+}): {
+  command: string;
+  args: string[];
+  headless: boolean;
+  viaXvfb: boolean;
+} {
+  const env = args.env || process.env;
+  const headless = shouldUseHeadlessBrowser(env);
+  const nodeArgs = [
+    ...args.scriptArgs,
+    ...(headless ? ["--headless"] : ["--headed"]),
+  ];
+
+  // Prefer headed under Xvfb on Linux servers — closest to local Windows behavior.
+  if (!headless && process.platform === "linux" && hasXvfbRun()) {
+    const noDisplay =
+      !(env.DISPLAY || "").trim() && !(env.WAYLAND_DISPLAY || "").trim();
+    if (noDisplay) {
+      return {
+        command: "xvfb-run",
+        args: [
+          "-a",
+          "-s",
+          "-screen 0 1920x1080x24",
+          process.execPath,
+          ...nodeArgs,
+        ],
+        headless: false,
+        viaXvfb: true,
+      };
+    }
+  }
+
+  return {
+    command: process.execPath,
+    args: nodeArgs,
+    headless,
+    viaXvfb: false,
+  };
 }
 
 export function createRunId(): string {

@@ -10,6 +10,7 @@ import {
   isRetryableCaptureFailure,
   logCaptureEvent,
   removeRunDir,
+  resolveCaptureProcess,
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
@@ -570,20 +571,21 @@ export async function runScopusScreenshotOcrAttempt(
     }
 
     const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
-    const headless = shouldUseHeadlessBrowser();
-    const cliArgs = [
-      "pipeline.mjs",
-      "--authorId",
-      id,
-      "--cleanup",
-      ...(allowImageOcr ? ["--allow-ocr-images"] : ["--text-only"]),
-      ...(headless ? ["--headless"] : ["--headed"]),
-    ];
+    const launch = resolveCaptureProcess({
+      scriptArgs: [
+        "pipeline.mjs",
+        "--authorId",
+        id,
+        "--cleanup",
+        ...(allowImageOcr ? ["--allow-ocr-images"] : ["--text-only"]),
+      ],
+    });
 
     logCaptureEvent("scopus_capture", "pipeline_spawn", {
       runId,
       authorId: id,
-      headless,
+      headless: launch.headless,
+      viaXvfb: launch.viaXvfb,
       mode: allowImageOcr ? "ocr_images" : "text_only",
       runDir: path.basename(runDir),
     });
@@ -595,7 +597,7 @@ export async function runScopusScreenshotOcrAttempt(
         stderr: string;
         timedOut: boolean;
       }>((resolve) => {
-        const child = spawn(process.execPath, cliArgs, {
+        const child = spawn(launch.command, launch.args, {
           cwd: pocRootDir(),
           env: {
             ...process.env,
@@ -603,7 +605,7 @@ export async function runScopusScreenshotOcrAttempt(
             SCOPUS_OCR_CLEANUP: "1",
             SCOPUS_POC_OUT_DIR: runDir,
             SCOPUS_POC_RUN_ID: runId,
-            SCOPUS_POC_HEADLESS: headless ? "1" : "0",
+            SCOPUS_POC_HEADLESS: launch.headless ? "1" : "0",
             SCOPUS_OCR_IMAGE_FALLBACK: allowImageOcr ? "1" : "0",
           },
           windowsHide: true,
