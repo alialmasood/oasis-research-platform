@@ -13,6 +13,7 @@ import {
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
+import { isScopusOcrImageFallbackEnabled } from "./flags";
 import type { ScopusPayload } from "./types";
 
 export type ScopusOcrMetrics = {
@@ -357,8 +358,8 @@ export function mergeScreenshotOcrMetrics(
   const extraction = metrics.extraction ?? "ocr";
   const fromTextOrDom = extraction === "body_text" || extraction === "dom";
   const note = fromTextOrDom
-    ? "مؤشرات Citations / Documents / h-index من نص صفحة Scopus Preview (DOM/نص الصفحة)."
-    : "مؤشرات Citations / Documents / h-index من لقطة صفحة Scopus Preview + OCR (احتياطي عند تعذّر النص).";
+    ? "مؤشرات Citations / Documents / h-index من نص صفحة Scopus Preview (مسار TXT/DOM — بدون التقاط صورة)."
+    : "مؤشرات Citations / Documents / h-index من لقطة صفحة + OCR (احتياطي صور مفعّل صراحة فقط).";
   const notes = payload.notes.includes(note)
     ? payload.notes
     : [...payload.notes, note];
@@ -484,9 +485,11 @@ async function withOcrLock<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-async function ensurePipelineReady(runId: string): Promise<CaptureFailure | null> {
+async function ensurePipelineReady(
+  runId: string,
+  allowImageOcr: boolean
+): Promise<CaptureFailure | null> {
   const pipelinePath = path.join(pocRootDir(), "pipeline.mjs");
-  const helperPath = path.join(pocRootDir(), "lib-ocr.mjs");
   try {
     await access(pipelinePath);
   } catch {
@@ -497,15 +500,19 @@ async function ensurePipelineReady(runId: string): Promise<CaptureFailure | null
       retryable: false,
     };
   }
-  try {
-    await access(helperPath);
-  } catch {
-    return {
-      kind: "missing_deps",
-      stage: "deps",
-      detail: "lib-ocr.mjs missing",
-      retryable: false,
-    };
+  // lib-ocr.mjs is only required for the optional screenshot OCR path.
+  if (allowImageOcr) {
+    const helperPath = path.join(pocRootDir(), "lib-ocr.mjs");
+    try {
+      await access(helperPath);
+    } catch {
+      return {
+        kind: "missing_deps",
+        stage: "deps",
+        detail: "lib-ocr.mjs missing",
+        retryable: false,
+      };
+    }
   }
   try {
     await import("playwright");
@@ -542,10 +549,12 @@ export async function runScopusScreenshotOcrAttempt(
     };
   }
 
+  const allowImageOcr = isScopusOcrImageFallbackEnabled();
   logCaptureEvent("scopus_capture", "start", {
     runId,
     authorId: id,
     headless: shouldUseHeadlessBrowser(),
+    mode: allowImageOcr ? "ocr_images" : "text_only",
   });
 
   const fromText = await tryScopusPreviewTextFirst(id, runId);
@@ -555,7 +564,7 @@ export async function runScopusScreenshotOcrAttempt(
   }
 
   const locked = await withOcrLock(async (): Promise<ScopusCaptureAttempt> => {
-    const depsFail = await ensurePipelineReady(runId);
+    const depsFail = await ensurePipelineReady(runId, allowImageOcr);
     if (depsFail) {
       return { ok: false, runId, failure: depsFail };
     }
@@ -567,6 +576,7 @@ export async function runScopusScreenshotOcrAttempt(
       "--authorId",
       id,
       "--cleanup",
+      ...(allowImageOcr ? ["--allow-ocr-images"] : ["--text-only"]),
       ...(headless ? ["--headless"] : ["--headed"]),
     ];
 
@@ -574,6 +584,7 @@ export async function runScopusScreenshotOcrAttempt(
       runId,
       authorId: id,
       headless,
+      mode: allowImageOcr ? "ocr_images" : "text_only",
       runDir: path.basename(runDir),
     });
 
@@ -593,6 +604,7 @@ export async function runScopusScreenshotOcrAttempt(
             SCOPUS_POC_OUT_DIR: runDir,
             SCOPUS_POC_RUN_ID: runId,
             SCOPUS_POC_HEADLESS: headless ? "1" : "0",
+            SCOPUS_OCR_IMAGE_FALLBACK: allowImageOcr ? "1" : "0",
           },
           windowsHide: true,
           stdio: ["ignore", "pipe", "pipe"],

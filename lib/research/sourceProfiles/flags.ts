@@ -29,14 +29,24 @@ export function getSourceProfileManualCooldownMs(
 }
 
 /**
- * When Author Retrieval metrics are unavailable, optionally capture the
- * Scopus Preview page and OCR Citations / Documents / h-index.
- * Local/dev only — requires Playwright PoC deps under scripts/poc-scopus-screenshot-ocr.
+ * When Author Retrieval metrics are unavailable, allow Preview-page text/DOM
+ * extraction (TXT-like). Screenshot+OCR image fallback stays OFF unless
+ * SCOPUS_OCR_IMAGE_FALLBACK is explicitly enabled.
  */
 export function isScopusScreenshotOcrEnabled(
   env: SourceProfilesEnv = process.env
 ): boolean {
   const raw = (env.SCOPUS_SCREENSHOT_OCR_ENABLED || "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+/**
+ * Last-resort ROI screenshot OCR. Default OFF — production must use text/DOM.
+ */
+export function isScopusOcrImageFallbackEnabled(
+  env: SourceProfilesEnv = process.env
+): boolean {
+  const raw = (env.SCOPUS_OCR_IMAGE_FALLBACK || "").trim().toLowerCase();
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 

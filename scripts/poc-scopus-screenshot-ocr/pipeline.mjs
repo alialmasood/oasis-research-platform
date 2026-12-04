@@ -46,6 +46,7 @@ function resolveAutoHeadless(explicitHeadless, explicitHeadedFlag) {
 
 function parseArgs(argv) {
   // Default: delete temporary images after extraction (keep metrics JSON only).
+  // textOnly=true → TXT/DOM path only (no screenshots / ROI OCR).
   const out = {
     url: null,
     authorId: null,
@@ -54,6 +55,7 @@ function parseArgs(argv) {
     headedFlag: false,
     headlessFlag: false,
     cleanup: true,
+    textOnly: true,
   };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === "--url") out.url = argv[++i];
@@ -70,6 +72,15 @@ function parseArgs(argv) {
     }
     if (argv[i] === "--cleanup") out.cleanup = true;
     if (argv[i] === "--keep-images") out.cleanup = false;
+    if (argv[i] === "--text-only") out.textOnly = true;
+    if (argv[i] === "--allow-ocr-images") out.textOnly = false;
+  }
+  const imgFb = (process.env.SCOPUS_OCR_IMAGE_FALLBACK || "").trim().toLowerCase();
+  if (imgFb === "1" || imgFb === "true" || imgFb === "yes" || imgFb === "on") {
+    out.textOnly = false;
+  }
+  if (imgFb === "0" || imgFb === "false" || imgFb === "no" || imgFb === "off") {
+    out.textOnly = true;
   }
   if (
     process.env.SCOPUS_OCR_CLEANUP === "0" ||
@@ -370,6 +381,83 @@ async function readMetricCardFromDom(loc) {
 }
 
 /**
+ * DOM-only metric read (no screenshots). Used by the TXT-first production path.
+ */
+async function captureDomMetricsOnly(page) {
+  await page.keyboard.press("Escape").catch(() => undefined);
+  const defs = [
+    {
+      key: "citations",
+      locator: page.getByText(/^Citations by\b/i).first(),
+      fallback: page.getByText(/^Citations\b/i).first(),
+    },
+    {
+      key: "documents",
+      locator: page
+        .locator(
+          "xpath=//*[normalize-space(.)='Documents' and not(ancestor::*[contains(@class,'tab')])]"
+        )
+        .first(),
+      fallback: page.getByText(/^Documents$/i).first(),
+    },
+    {
+      key: "hIndex",
+      locator: page.getByText(/^h-index$/i).first(),
+      fallback: page.getByText(/h-index/i).first(),
+    },
+  ];
+
+  const details = {};
+  let citingDocuments = null;
+  for (const def of defs) {
+    let loc = def.locator;
+    let visible = await loc.isVisible().catch(() => false);
+    if (!visible) {
+      loc = def.fallback;
+      await loc
+        .waitFor({ state: "visible", timeout: 12_000 })
+        .catch(() => undefined);
+      visible = await loc.isVisible().catch(() => false);
+    }
+    if (!visible) {
+      details[def.key] = {
+        value: null,
+        source: "dom",
+        rawText: "",
+      };
+      continue;
+    }
+    if (def.key === "citations") {
+      const labelText = (await loc.innerText().catch(() => "")) || "";
+      const m = labelText.match(/Citations\s+by\s+(\d+)\s+documents/i);
+      if (m) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n >= 0) citingDocuments = n;
+      }
+    }
+    const dom = await readMetricCardFromDom(loc);
+    details[def.key] = {
+      value: Number.isFinite(dom.value) ? dom.value : null,
+      confidence: Number.isFinite(dom.value) ? 100 : null,
+      rawText: dom.cardText || "",
+      source: "dom",
+      cropPath: null,
+    };
+  }
+
+  return {
+    stripPath: null,
+    strip: null,
+    citations: details.citations?.value ?? null,
+    documents: details.documents?.value ?? null,
+    hIndex: details.hIndex?.value ?? null,
+    citingDocuments,
+    details,
+    extraction: "dom",
+  };
+}
+
+/**
  * Locate Citations / Documents / h-index labels.
  * Prefer DOM digits; fall back to ROI OCR only when needed.
  */
@@ -622,10 +710,13 @@ async function main() {
     const bodyText = await page.locator("body").innerText().catch(() => "");
 
     if (isBlocked({ status, finalUrl, title, bodyText })) {
-      const blockedShot = path.join(OUT_DIR, `blocked-${Date.now()}.png`);
-      await page
-        .screenshot({ path: blockedShot, fullPage: false })
-        .catch(() => undefined);
+      let blockedShot = null;
+      if (!args.textOnly) {
+        blockedShot = path.join(OUT_DIR, `blocked-${Date.now()}.png`);
+        await page
+          .screenshot({ path: blockedShot, fullPage: false })
+          .catch(() => undefined);
+      }
       const result = {
         ok: false,
         stage: "navigation_blocked",
@@ -636,6 +727,7 @@ async function main() {
         finalUrl,
         title,
         blockedScreenshot: blockedShot,
+        mode: args.textOnly ? "text_only" : "ocr_images",
         reason:
           "Stopped on 403/429/CAPTCHA/auth/access restriction — no bypass attempted",
         elapsedMs: Date.now() - started,
@@ -674,7 +766,28 @@ async function main() {
         details: { source: "body_text" },
         extraction: "body_text",
       };
-      console.error(`[pipeline] metrics complete from body text — skipping ROI OCR`);
+      console.error(
+        `[pipeline] metrics complete from body text (TXT path) — no screenshots`
+      );
+    } else if (args.textOnly) {
+      console.error(
+        `[pipeline] body text incomplete — DOM text only (no screenshots/OCR)`
+      );
+      liveOcr = await captureDomMetricsOnly(page);
+      liveOcr.citations = liveOcr.citations ?? fromText.citations;
+      liveOcr.documents = liveOcr.documents ?? fromText.documents;
+      liveOcr.hIndex = liveOcr.hIndex ?? fromText.hIndex;
+      liveOcr.citingDocuments =
+        liveOcr.citingDocuments ?? fromText.citingDocuments;
+      const complete =
+        liveOcr.citations != null &&
+        liveOcr.documents != null &&
+        liveOcr.hIndex != null;
+      liveOcr.extraction = complete
+        ? fromText.citations != null
+          ? "mixed"
+          : "dom"
+        : "dom";
     } else {
       console.error(`[pipeline] body text incomplete — capturing DOM/ROI…`);
       liveOcr = await captureAndOcrMetrics(page, authorId);
@@ -702,8 +815,9 @@ async function main() {
     await browser.close();
   }
 
-  // Secondary pass: template ROI OCR on the strip (only if we still miss digits).
+  // Secondary pass: template ROI OCR on the strip (only if image fallback allowed).
   const needStripOcr =
+    !args.textOnly &&
     liveOcr?.stripPath &&
     (liveOcr.citations == null ||
       liveOcr.documents == null ||
@@ -720,7 +834,10 @@ async function main() {
       };
     }
   } else {
-    fallbackOcr = { skipped: true, reason: "body_text_or_dom_complete" };
+    fallbackOcr = {
+      skipped: true,
+      reason: args.textOnly ? "text_only_mode" : "body_text_or_dom_complete",
+    };
   }
 
   const citations = liveOcr.citations ?? fallbackOcr?.citations ?? null;
@@ -738,8 +855,11 @@ async function main() {
       ? extraction === "body_text"
         ? "complete_body_text"
         : "complete"
-      : "ocr_partial",
+      : args.textOnly
+        ? "text_partial"
+        : "ocr_partial",
     runId: RUN_ID,
+    mode: args.textOnly ? "text_only" : "ocr_images",
     url,
     authorId,
     extraction,

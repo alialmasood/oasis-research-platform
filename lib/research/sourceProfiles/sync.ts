@@ -284,7 +284,7 @@ export async function syncIndependentSource(args: {
   try {
     let outcome = await runFetch(args.source, externalId);
 
-    // Fallback: when Author Retrieval metrics are missing, try Preview screenshot OCR.
+    // Fallback: when Author Retrieval metrics are missing, extract Preview page as TXT/DOM.
     if (
       args.source === "SCOPUS" &&
       outcome.payload?.source === "SCOPUS" &&

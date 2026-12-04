@@ -442,10 +442,17 @@ async function main() {
   }
   const page = context.pages()[0] || (await context.newPage());
 
+  const textOnly =
+    (process.env.GS_TEXT_ONLY || process.env.SCREENSHOT_TEXT_ONLY || "1")
+      .trim()
+      .toLowerCase() !== "0" &&
+    (process.env.GS_TEXT_ONLY || process.env.SCREENSHOT_TEXT_ONLY || "1")
+      .trim()
+      .toLowerCase() !== "false";
   let screenshotPath = null;
   try {
     console.error(
-      `[gs-pipeline] opening ${url} (headed=${!args.headless}, waitHuman=${args.waitHuman}, channel=${channel || "chromium"})`
+      `[gs-pipeline] opening ${url} (headed=${!args.headless}, waitHuman=${args.waitHuman}, channel=${channel || "chromium"}, textOnly=${textOnly})`
     );
     const response = await page.goto(url, {
       waitUntil: "domcontentloaded",
@@ -463,15 +470,18 @@ async function main() {
         });
       } else {
         const gate = await detectGate(page, status);
-        screenshotPath = path.join(
-          OUT_DIR,
-          `gs-${user || "unknown"}-${Date.now()}.png`
-        );
-        await page.screenshot({ path: screenshotPath, fullPage: false });
+        if (!textOnly) {
+          screenshotPath = path.join(
+            OUT_DIR,
+            `gs-${user || "unknown"}-${Date.now()}.png`
+          );
+          await page.screenshot({ path: screenshotPath, fullPage: false });
+        }
         const result = {
           ok: false,
           stage: "navigation_blocked",
           runId: RUN_ID,
+          mode: textOnly ? "text_only" : "screenshot",
           url,
           user,
           httpStatus: status,
@@ -512,16 +522,19 @@ async function main() {
     const found = countFound(metrics);
     ready = found >= 2;
 
-    screenshotPath = path.join(
-      OUT_DIR,
-      `gs-${user || "unknown"}-${Date.now()}.png`
-    );
-    await page.screenshot({ path: screenshotPath, fullPage: false });
+    if (!textOnly) {
+      screenshotPath = path.join(
+        OUT_DIR,
+        `gs-${user || "unknown"}-${Date.now()}.png`
+      );
+      await page.screenshot({ path: screenshotPath, fullPage: false });
+    }
 
     const result = {
       ok: ready,
       stage: ready ? "complete" : "partial",
       runId: RUN_ID,
+      mode: textOnly ? "text_only" : "screenshot",
       url,
       user,
       finalUrl: page.url(),

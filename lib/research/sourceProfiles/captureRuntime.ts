@@ -195,7 +195,12 @@ export function classifyPipelineFailure(raw: unknown): CaptureFailure {
   if (/enotfound|econnrefused|econnreset|network|dns|fetch failed/.test(lower)) {
     return { kind: "network", stage, detail, httpStatus, retryable: true };
   }
-  if (stage === "ocr_partial" || stage === "extraction") {
+  if (
+    stage === "ocr_partial" ||
+    stage === "text_partial" ||
+    stage === "extraction" ||
+    stage === "partial"
+  ) {
     return {
       kind: "extraction_failed",
       stage,

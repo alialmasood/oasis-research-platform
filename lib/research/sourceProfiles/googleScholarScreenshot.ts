@@ -419,6 +419,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
               GS_POC_ALLOW_AUTOMATED: "1",
               GS_OCR_CLEANUP: "1",
               GS_WAIT_HUMAN: "0",
+              GS_TEXT_ONLY: "1",
               GS_POC_OUT_DIR: runDir,
               GS_POC_RUN_ID: runId,
               GS_POC_HEADLESS: headless ? "1" : "0",

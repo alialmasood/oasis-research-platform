@@ -409,6 +409,7 @@ export async function runResearchGateScreenshotDomAttempt(
               RG_POC_ALLOW_AUTOMATED: "1",
               RG_OCR_CLEANUP: "1",
               RG_WAIT_HUMAN: "0",
+              RG_TEXT_ONLY: "1",
               RG_POC_OUT_DIR: runDir,
               RG_POC_RUN_ID: runId,
               RG_POC_HEADLESS: headless ? "1" : "0",
