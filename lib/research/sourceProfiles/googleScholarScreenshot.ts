@@ -366,11 +366,29 @@ export async function runGoogleScholarScreenshotDom(
         parsed = null;
       }
     }
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof (parsed as { user?: unknown }).user === "string" &&
+      String((parsed as { user?: string }).user).trim() !== id
+    ) {
+      parsed = null;
+    }
     if (!parsed) {
       try {
-        parsed = JSON.parse(
+        const fileParsed = JSON.parse(
           await readFile(path.join(pocOutputDir(), "pipeline-result.json"), "utf8")
         );
+        if (
+          fileParsed &&
+          typeof fileParsed === "object" &&
+          typeof (fileParsed as { user?: unknown }).user === "string" &&
+          String((fileParsed as { user?: string }).user).trim() === id
+        ) {
+          parsed = fileParsed;
+        } else {
+          parsed = null;
+        }
       } catch {
         parsed = null;
       }

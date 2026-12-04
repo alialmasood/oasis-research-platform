@@ -360,11 +360,29 @@ export async function runResearchGateScreenshotDom(
         parsed = null;
       }
     }
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof (parsed as { profile?: unknown }).profile === "string" &&
+      String((parsed as { profile?: string }).profile).trim() !== id
+    ) {
+      parsed = null;
+    }
     if (!parsed) {
       try {
-        parsed = JSON.parse(
+        const fileParsed = JSON.parse(
           await readFile(path.join(pocOutputDir(), "pipeline-result.json"), "utf8")
         );
+        if (
+          fileParsed &&
+          typeof fileParsed === "object" &&
+          typeof (fileParsed as { profile?: unknown }).profile === "string" &&
+          String((fileParsed as { profile?: string }).profile).trim() === id
+        ) {
+          parsed = fileParsed;
+        } else {
+          parsed = null;
+        }
       } catch {
         parsed = null;
       }

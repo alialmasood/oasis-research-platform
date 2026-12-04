@@ -38,3 +38,14 @@ next-env.d.ts
 
 # prisma
 /lib/generated
+
+# PoC artifacts (do not commit local runtime/output caches)
+scripts/poc-*/node_modules/
+scripts/poc-*/output/
+scripts/poc-*/.browser-profile/
+scripts/poc-*/tmp/
+scripts/poc-*/temp/
+scripts/poc-*/logs/
+scripts/poc-*/screenshots/
+scripts/poc-*/pipeline-result.json
+scripts/poc-*/.ocr.lock
