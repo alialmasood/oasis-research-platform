@@ -16,7 +16,32 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(__dirname, "output");
+const OUT_DIR = process.env.GS_POC_OUT_DIR
+  ? path.resolve(process.env.GS_POC_OUT_DIR)
+  : path.join(__dirname, "output");
+const RUN_ID = process.env.GS_POC_RUN_ID || null;
+
+function resolveAutoHeadless(explicitHeadless, explicitHeadedFlag) {
+  const env = (
+    process.env.GS_POC_HEADLESS ||
+    process.env.SCREENSHOT_BROWSER_HEADLESS ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (env === "1" || env === "true" || env === "yes" || env === "on") return true;
+  if (env === "0" || env === "false" || env === "no" || env === "off") return false;
+  if (explicitHeadless) return true;
+  if (explicitHeadedFlag) return false;
+  if (
+    process.platform === "linux" &&
+    !(process.env.DISPLAY || "").trim() &&
+    !(process.env.WAYLAND_DISPLAY || "").trim()
+  ) {
+    return true;
+  }
+  return false;
+}
 
 function parseArgs(argv) {
   const out = {
@@ -24,6 +49,8 @@ function parseArgs(argv) {
     user: null,
     headed: true,
     headless: false,
+    headedFlag: false,
+    headlessFlag: false,
     cleanup: true,
     waitHuman: null,
     waitHumanMs: 5 * 60_000,
@@ -31,10 +58,15 @@ function parseArgs(argv) {
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === "--url") out.url = argv[++i];
     if (argv[i] === "--user") out.user = argv[++i];
-    if (argv[i] === "--headed") out.headed = true;
+    if (argv[i] === "--headed") {
+      out.headed = true;
+      out.headless = false;
+      out.headedFlag = true;
+    }
     if (argv[i] === "--headless") {
       out.headless = true;
       out.headed = false;
+      out.headlessFlag = true;
     }
     if (argv[i] === "--cleanup") out.cleanup = true;
     if (argv[i] === "--keep-images") out.cleanup = false;
@@ -48,6 +80,8 @@ function parseArgs(argv) {
   if (process.env.GS_OCR_CLEANUP === "0" || process.env.GS_OCR_CLEANUP === "false") {
     out.cleanup = false;
   }
+  out.headless = resolveAutoHeadless(out.headlessFlag, out.headedFlag);
+  out.headed = !out.headless;
   const envWait = (process.env.GS_WAIT_HUMAN || "").trim().toLowerCase();
   if (out.waitHuman == null) {
     if (envWait === "0" || envWait === "false" || envWait === "no") out.waitHuman = false;
@@ -115,7 +149,7 @@ async function detectGate(page, httpStatus = 0) {
   const title = await page.title().catch(() => "");
   const text = await pageBodyText(page);
   const blob = `${url}\n${title}\n${text}`.toLowerCase();
-  if (httpStatus === 403 || httpStatus === 401) {
+  if (httpStatus === 403 || httpStatus === 401 || httpStatus === 429) {
     return { kind: "http_auth", detail: `HTTP ${httpStatus}` };
   }
   if (
@@ -373,6 +407,7 @@ async function main() {
       JSON.stringify({
         ok: false,
         stage: "policy_gate",
+        runId: RUN_ID,
         reason: "Set GS_POC_ALLOW_AUTOMATED=1",
         url,
         user,
@@ -436,6 +471,7 @@ async function main() {
         const result = {
           ok: false,
           stage: "navigation_blocked",
+          runId: RUN_ID,
           url,
           user,
           httpStatus: status,
@@ -443,7 +479,7 @@ async function main() {
           gate: gate || { kind: "metrics_missing", detail: "scholar content not found" },
           screenshot: screenshotPath,
           reason:
-            "Stopped on auth/CAPTCHA/empty — no bypass. Re-run headed with --wait-human once.",
+            "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once.",
           elapsedMs: Date.now() - started,
         };
         await writeFile(
@@ -485,6 +521,7 @@ async function main() {
     const result = {
       ok: ready,
       stage: ready ? "complete" : "partial",
+      runId: RUN_ID,
       url,
       user,
       finalUrl: page.url(),
@@ -521,6 +558,7 @@ main().catch(async (err) => {
   const payload = {
     ok: false,
     stage: "fatal",
+    runId: RUN_ID,
     error: err instanceof Error ? err.message : String(err),
   };
   try {
@@ -530,9 +568,9 @@ main().catch(async (err) => {
       JSON.stringify(payload, null, 2),
       "utf8"
     );
+    console.log(JSON.stringify(payload));
   } catch {
-    // ignore
+    console.error(JSON.stringify(payload));
   }
-  console.error(JSON.stringify(payload));
   process.exit(1);
 });

@@ -1,0 +1,247 @@
+import { randomBytes } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
+
+/**
+ * Shared helpers for screenshot/DOM capture fallbacks.
+ * Never log secrets (API keys, cookies, Authorization, raw HTML dumps).
+ */
+
+export type CaptureFailureKind =
+  | "browser_launch"
+  | "network"
+  | "access_denied"
+  | "api_permission"
+  | "extraction_failed"
+  | "timeout"
+  | "policy_gate"
+  | "missing_deps"
+  | "busy"
+  | "unknown";
+
+export type CaptureFailure = {
+  kind: CaptureFailureKind;
+  stage: string;
+  detail?: string;
+  httpStatus?: number | null;
+  retryable: boolean;
+};
+
+const SECRET_KEY =
+  /(api[_-]?key|authorization|cookie|set-cookie|password|token|secret|credential)/i;
+
+export function isRetryableCaptureFailure(failure: CaptureFailure | null | undefined): boolean {
+  if (!failure) return true;
+  return failure.retryable;
+}
+
+export function shouldUseHeadlessBrowser(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  const forced = (
+    env.SCREENSHOT_BROWSER_HEADLESS ||
+    env.SCOPUS_POC_HEADLESS ||
+    env.RG_POC_HEADLESS ||
+    env.GS_POC_HEADLESS ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (forced === "1" || forced === "true" || forced === "yes" || forced === "on") {
+    return true;
+  }
+  if (forced === "0" || forced === "false" || forced === "no" || forced === "off") {
+    return false;
+  }
+
+  const forceHeaded = (
+    env.SCREENSHOT_BROWSER_HEADED ||
+    env.SCOPUS_POC_HEADED ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (
+    forceHeaded === "1" ||
+    forceHeaded === "true" ||
+    forceHeaded === "yes" ||
+    forceHeaded === "on"
+  ) {
+    return false;
+  }
+
+  // Ubuntu/Linux servers under PM2 usually have no display.
+  if (process.platform === "linux") {
+    const display = (env.DISPLAY || env.WAYLAND_DISPLAY || "").trim();
+    return !display;
+  }
+
+  // Windows desktop: headed works; still allow headless when forced above.
+  return false;
+}
+
+export function createRunId(): string {
+  return `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
+}
+
+export async function createIsolatedRunDir(
+  baseOutputDir: string,
+  runId: string
+): Promise<string> {
+  const dir = path.join(baseOutputDir, `run-${runId}`);
+  await mkdir(dir, { recursive: true });
+  return dir;
+}
+
+export async function removeRunDir(runDir: string | null | undefined): Promise<void> {
+  if (!runDir) return;
+  try {
+    await rm(runDir, { recursive: true, force: true });
+  } catch {
+    // ignore
+  }
+}
+
+function redactValue(key: string, value: unknown): unknown {
+  if (SECRET_KEY.test(key)) return "[redacted]";
+  if (typeof value === "string") {
+    if (value.length > 240) return `${value.slice(0, 240)}…`;
+    return value;
+  }
+  return value;
+}
+
+export function logCaptureEvent(
+  scope: string,
+  event: string,
+  fields: Record<string, unknown> = {}
+): void {
+  const safe: Record<string, unknown> = {
+    scope,
+    event,
+    ts: new Date().toISOString(),
+    platform: process.platform,
+    node: process.version,
+  };
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    safe[key] = redactValue(key, value);
+  }
+  try {
+    console.info(JSON.stringify(safe));
+  } catch {
+    console.info(`[${scope}] ${event}`);
+  }
+}
+
+export function classifyPipelineFailure(raw: unknown): CaptureFailure {
+  if (!raw || typeof raw !== "object") {
+    return {
+      kind: "unknown",
+      stage: "empty_result",
+      detail: "pipeline returned no parseable result",
+      retryable: true,
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  const stage = typeof obj.stage === "string" ? obj.stage : "unknown";
+  const httpStatus =
+    typeof obj.httpStatus === "number" && Number.isFinite(obj.httpStatus)
+      ? obj.httpStatus
+      : null;
+  const reason =
+    typeof obj.reason === "string"
+      ? obj.reason
+      : typeof obj.error === "string"
+        ? obj.error
+        : undefined;
+  const detail = reason;
+  const lower = `${stage} ${reason || ""}`.toLowerCase();
+
+  if (stage === "policy_gate") {
+    return { kind: "policy_gate", stage, detail, httpStatus, retryable: false };
+  }
+  if (
+    stage === "navigation_blocked" ||
+    httpStatus === 401 ||
+    httpStatus === 403 ||
+    httpStatus === 429 ||
+    /captcha|cloudflare|access denied|forbidden|rate.?limit|unusual traffic/.test(
+      lower
+    )
+  ) {
+    return {
+      kind: "access_denied",
+      stage,
+      detail,
+      httpStatus,
+      retryable: false,
+    };
+  }
+  if (/timeout|timed out|etimedout/.test(lower)) {
+    return { kind: "timeout", stage, detail, httpStatus, retryable: true };
+  }
+  if (
+    /browser|launch|executable|display|missing x server|target closed/.test(lower)
+  ) {
+    return {
+      kind: "browser_launch",
+      stage,
+      detail,
+      httpStatus,
+      retryable: true,
+    };
+  }
+  if (/enotfound|econnrefused|econnreset|network|dns|fetch failed/.test(lower)) {
+    return { kind: "network", stage, detail, httpStatus, retryable: true };
+  }
+  if (stage === "ocr_partial" || stage === "extraction") {
+    return {
+      kind: "extraction_failed",
+      stage,
+      detail: detail || "metrics digits not found",
+      httpStatus,
+      retryable: true,
+    };
+  }
+  if (stage === "fatal") {
+    return {
+      kind: /display|browser|launch/.test(lower)
+        ? "browser_launch"
+        : "unknown",
+      stage,
+      detail,
+      httpStatus,
+      retryable: true,
+    };
+  }
+  return {
+    kind: "unknown",
+    stage,
+    detail,
+    httpStatus,
+    retryable: true,
+  };
+}
+
+export function classifyHttpStatus(status: number): CaptureFailure | null {
+  if (status === 401) {
+    return {
+      kind: "api_permission",
+      stage: "http",
+      detail: "unauthorized",
+      httpStatus: status,
+      retryable: false,
+    };
+  }
+  if (status === 403 || status === 429) {
+    return {
+      kind: "access_denied",
+      stage: "http",
+      detail: status === 429 ? "rate_limited" : "forbidden",
+      httpStatus: status,
+      retryable: false,
+    };
+  }
+  return null;
+}

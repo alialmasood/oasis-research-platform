@@ -1,6 +1,18 @@
 import { spawn } from "node:child_process";
+import { access } from "node:fs/promises";
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  classifyHttpStatus,
+  classifyPipelineFailure,
+  createIsolatedRunDir,
+  createRunId,
+  isRetryableCaptureFailure,
+  logCaptureEvent,
+  removeRunDir,
+  shouldUseHeadlessBrowser,
+  type CaptureFailure,
+} from "./captureRuntime";
 import type { ScopusPayload } from "./types";
 
 export type ScopusOcrMetrics = {
@@ -14,6 +26,19 @@ export type ScopusOcrMetrics = {
   /** How the capture pipeline obtained the digits. */
   extraction?: "body_text" | "dom" | "ocr" | "mixed" | null;
 };
+
+export type ScopusCaptureAttempt =
+  | {
+      ok: true;
+      metrics: ScopusOcrMetrics;
+      via: "text_first" | "pipeline";
+      runId: string;
+    }
+  | {
+      ok: false;
+      failure: CaptureFailure;
+      runId: string;
+    };
 
 function stripHtmlToText(html: string): string {
   return html
@@ -45,7 +70,6 @@ export function parseScopusPreviewBodyText(bodyText: string): {
   let hIndex: number | null = null;
   let citingDocuments: number | null = null;
 
-  // 307\nCitations by *263* documents
   const citBy = text.match(
     /(\d{1,7})\s*(?:\n+\s*|\s+)Citations\s+by\s+\*?(\d{1,7})\*?\s+documents/i
   );
@@ -54,26 +78,18 @@ export function parseScopusPreviewBodyText(bodyText: string): {
     citingDocuments = Number(citBy[2]);
   }
   if (citations == null) {
-    const cit = text.match(
-      /(\d{1,7})\s*(?:\n+\s*|\s+)Citations\b(?!\s+by)/i
-    );
+    const cit = text.match(/(\d{1,7})\s*(?:\n+\s*|\s+)Citations\b(?!\s+by)/i);
     if (cit) citations = Number(cit[1]);
   }
 
-  // 13\nDocuments  (avoid matching "Documents (13)" tab alone as the leading digit)
-  const docsBlock = text.match(
-    /(\d{1,7})\s*(?:\n+\s*|\s+)Documents\b/i
-  );
+  const docsBlock = text.match(/(\d{1,7})\s*(?:\n+\s*|\s+)Documents\b/i);
   if (docsBlock) documents = Number(docsBlock[1]);
   if (documents == null) {
     const tab = text.match(/\bDocuments\s*\((\d{1,7})\)/i);
     if (tab) documents = Number(tab[1]);
   }
 
-  // 8\nh-index  or  8\n/h/-indexView… (Preview often glues "indexView")
-  const h = text.match(
-    /(\d{1,7})\s*(?:\n+\s*|\s+)\/?\s*h\s*\/?\s*-?\s*index/i
-  );
+  const h = text.match(/(\d{1,7})\s*(?:\n+\s*|\s+)\/?\s*h\s*\/?\s*-?\s*index/i);
   if (h) hIndex = Number(h[1]);
 
   if (citingDocuments == null) {
@@ -92,7 +108,10 @@ export function parseScopusPreviewBodyText(bodyText: string): {
   };
 }
 
-async function tryScopusPreviewTextFirst(authorId: string): Promise<ScopusOcrMetrics | null> {
+async function tryScopusPreviewTextFirst(
+  authorId: string,
+  runId: string
+): Promise<ScopusCaptureAttempt | null> {
   const id = authorId.trim();
   if (!/^\d{1,15}$/.test(id)) return null;
   const url = `https://www.scopus.com/authid/detail.uri?authorId=${encodeURIComponent(
@@ -111,7 +130,27 @@ async function tryScopusPreviewTextFirst(authorId: string): Promise<ScopusOcrMet
       },
     });
     clearTimeout(timer);
-    if (!res.ok) return null;
+
+    const denied = classifyHttpStatus(res.status);
+    if (denied) {
+      logCaptureEvent("scopus_capture", "text_first_denied", {
+        runId,
+        authorId: id,
+        httpStatus: res.status,
+        kind: denied.kind,
+      });
+      return { ok: false, failure: denied, runId };
+    }
+
+    if (!res.ok) {
+      logCaptureEvent("scopus_capture", "text_first_http_error", {
+        runId,
+        authorId: id,
+        httpStatus: res.status,
+      });
+      return null; // allow pipeline fallback
+    }
+
     const html = await res.text();
     const text = stripHtmlToText(html);
     const parsed = parseScopusPreviewBodyText(text);
@@ -120,18 +159,42 @@ async function tryScopusPreviewTextFirst(authorId: string): Promise<ScopusOcrMet
       parsed.documents == null ||
       parsed.hIndex == null
     ) {
+      logCaptureEvent("scopus_capture", "text_first_incomplete", {
+        runId,
+        authorId: id,
+        httpStatus: res.status,
+      });
       return null;
     }
-    return {
-      citations: parsed.citations,
-      documents: parsed.documents,
-      hIndex: parsed.hIndex,
-      citingDocuments: parsed.citingDocuments,
-      screenshotPath: null,
-      elapsedMs: null,
+
+    logCaptureEvent("scopus_capture", "text_first_ok", {
+      runId,
+      authorId: id,
       extraction: "body_text",
+    });
+    return {
+      ok: true,
+      via: "text_first",
+      runId,
+      metrics: {
+        citations: parsed.citations,
+        documents: parsed.documents,
+        hIndex: parsed.hIndex,
+        citingDocuments: parsed.citingDocuments,
+        screenshotPath: null,
+        elapsedMs: null,
+        extraction: "body_text",
+      },
     };
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const kind = /abort|timeout/i.test(msg) ? "timeout" : "network";
+    logCaptureEvent("scopus_capture", "text_first_error", {
+      runId,
+      authorId: id,
+      kind,
+      detail: msg.slice(0, 180),
+    });
     return null;
   }
 }
@@ -202,11 +265,13 @@ export async function cleanupScopusOcrArtifacts(
       }
     })
   );
-  // Ensure no temporary capture images remain after metrics are extracted.
   await sweepPocPngs(pocOutputDir());
 }
 
-function collectArtifactPaths(parsed: Record<string, unknown>): string[] {
+function collectArtifactPaths(
+  parsed: Record<string, unknown>,
+  runDir: string
+): string[] {
   const paths: string[] = [];
   const screenshot = parsed.screenshot;
   if (screenshot && typeof screenshot === "object") {
@@ -225,7 +290,7 @@ function collectArtifactPaths(parsed: Record<string, unknown>): string[] {
       for (const key of Object.keys(details as object)) {
         const row = (details as Record<string, { cropPath?: unknown }>)[key];
         if (typeof row?.cropPath === "string") paths.push(row.cropPath);
-        paths.push(path.join(pocOutputDir(), `roi-${key}-prep.png`));
+        paths.push(path.join(runDir, `roi-${key}-prep.png`));
       }
     }
   }
@@ -237,7 +302,7 @@ function collectArtifactPaths(parsed: Record<string, unknown>): string[] {
     "roi-documents-prep.png",
     "roi-hIndex-prep.png",
   ]) {
-    paths.push(path.join(pocOutputDir(), name));
+    paths.push(path.join(runDir, name));
   }
   return paths;
 }
@@ -365,23 +430,28 @@ function metricsFromParsed(parsed: Record<string, unknown>): ScopusOcrMetrics | 
   };
 }
 
-async function readPipelineResultFile(): Promise<Record<string, unknown> | null> {
+async function readPipelineResultFile(
+  runDir: string,
+  authorId: string,
+  runId: string
+): Promise<Record<string, unknown> | null> {
   try {
-    const raw = await readFile(
-      path.join(pocOutputDir(), "pipeline-result.json"),
-      "utf8"
-    );
+    const raw = await readFile(path.join(runDir, "pipeline-result.json"), "utf8");
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return null;
-    return parsed as Record<string, unknown>;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.authorId === "string" && obj.authorId.trim() !== authorId) {
+      return null;
+    }
+    if (typeof obj.runId === "string" && obj.runId.trim() !== runId) {
+      return null;
+    }
+    return obj;
   } catch {
     return null;
   }
 }
 
-/**
- * Simple cross-process lock so Next sync / heal / manual refresh don't fight.
- */
 async function withOcrLock<T>(fn: () => Promise<T>): Promise<T | null> {
   await mkdir(pocOutputDir(), { recursive: true });
   const lockPath = path.join(pocOutputDir(), ".ocr.lock");
@@ -389,11 +459,9 @@ async function withOcrLock<T>(fn: () => Promise<T>): Promise<T | null> {
   try {
     await writeFile(lockPath, token, { flag: "wx" });
   } catch {
-    // Lock exists — another capture is running.
     try {
       const existing = await readFile(lockPath, "utf8");
       const ts = Number(String(existing).split("-").pop());
-      // Stale lock older than 3 minutes → steal.
       if (Number.isFinite(ts) && Date.now() - ts > 180_000) {
         await writeFile(lockPath, token, "utf8");
       } else {
@@ -416,94 +484,278 @@ async function withOcrLock<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+async function ensurePipelineReady(runId: string): Promise<CaptureFailure | null> {
+  const pipelinePath = path.join(pocRootDir(), "pipeline.mjs");
+  const helperPath = path.join(pocRootDir(), "lib-ocr.mjs");
+  try {
+    await access(pipelinePath);
+  } catch {
+    return {
+      kind: "missing_deps",
+      stage: "deps",
+      detail: "pipeline.mjs missing",
+      retryable: false,
+    };
+  }
+  try {
+    await access(helperPath);
+  } catch {
+    return {
+      kind: "missing_deps",
+      stage: "deps",
+      detail: "lib-ocr.mjs missing",
+      retryable: false,
+    };
+  }
+  try {
+    await import("playwright");
+  } catch {
+    logCaptureEvent("scopus_capture", "missing_playwright", { runId });
+    return {
+      kind: "missing_deps",
+      stage: "deps",
+      detail: "playwright not installed",
+      retryable: false,
+    };
+  }
+  return null;
+}
+
 /**
- * Runs the isolated PoC pipeline (headed Playwright + DOM/OCR).
- * Returns null on block/failure — never invents numbers.
- * Deletes temporary screenshot/ROI PNGs after the run (metrics only are kept).
+ * Detailed capture attempt (preferred by sync).
  */
-export async function runScopusScreenshotOcr(
+export async function runScopusScreenshotOcrAttempt(
   authorId: string
-): Promise<ScopusOcrMetrics | null> {
+): Promise<ScopusCaptureAttempt> {
   const id = authorId.trim();
-  if (!/^\d{1,15}$/.test(id)) return null;
+  const runId = createRunId();
+  if (!/^\d{1,15}$/.test(id)) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "extraction_failed",
+        stage: "args",
+        detail: "invalid_author_id",
+        retryable: false,
+      },
+    };
+  }
 
-  // Preferred path: parse Scopus Preview text directly (works across desktop/mobile layouts).
-  const fromText = await tryScopusPreviewTextFirst(id);
-  if (fromText) return fromText;
+  logCaptureEvent("scopus_capture", "start", {
+    runId,
+    authorId: id,
+    headless: shouldUseHeadlessBrowser(),
+  });
 
-  return withOcrLock(async () => {
-    const cwd = pocRootDir();
+  const fromText = await tryScopusPreviewTextFirst(id, runId);
+  if (fromText?.ok) return fromText;
+  if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
+    return fromText;
+  }
 
-    const result = await new Promise<{
-      code: number | null;
-      stdout: string;
-      stderr: string;
-    }>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        ["pipeline.mjs", "--authorId", id, "--cleanup"],
-        {
-          cwd,
+  const locked = await withOcrLock(async (): Promise<ScopusCaptureAttempt> => {
+    const depsFail = await ensurePipelineReady(runId);
+    if (depsFail) {
+      return { ok: false, runId, failure: depsFail };
+    }
+
+    const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
+    const headless = shouldUseHeadlessBrowser();
+    const cliArgs = [
+      "pipeline.mjs",
+      "--authorId",
+      id,
+      "--cleanup",
+      ...(headless ? ["--headless"] : ["--headed"]),
+    ];
+
+    logCaptureEvent("scopus_capture", "pipeline_spawn", {
+      runId,
+      authorId: id,
+      headless,
+      runDir: path.basename(runDir),
+    });
+
+    try {
+      const result = await new Promise<{
+        code: number | null;
+        stdout: string;
+        stderr: string;
+        timedOut: boolean;
+      }>((resolve) => {
+        const child = spawn(process.execPath, cliArgs, {
+          cwd: pocRootDir(),
           env: {
             ...process.env,
             SCOPUS_POC_ALLOW_AUTOMATED: "1",
             SCOPUS_OCR_CLEANUP: "1",
+            SCOPUS_POC_OUT_DIR: runDir,
+            SCOPUS_POC_RUN_ID: runId,
+            SCOPUS_POC_HEADLESS: headless ? "1" : "0",
           },
-          windowsHide: false,
-          // Detach stdio buffering issues on Windows under Next.
+          windowsHide: true,
           stdio: ["ignore", "pipe", "pipe"],
+        });
+
+        let stdout = "";
+        let stderr = "";
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          child.kill();
+        }, 150_000);
+
+        child.stdout.on("data", (chunk: Buffer) => {
+          stdout += chunk.toString("utf8");
+        });
+        child.stderr.on("data", (chunk: Buffer) => {
+          stderr += chunk.toString("utf8");
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          resolve({ code, stdout, stderr, timedOut });
+        });
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          resolve({
+            code: 1,
+            stdout,
+            stderr: `${stderr}\n${err instanceof Error ? err.message : String(err)}`,
+            timedOut,
+          });
+        });
+      });
+
+      if (result.timedOut) {
+        logCaptureEvent("scopus_capture", "pipeline_timeout", {
+          runId,
+          authorId: id,
+        });
+        return {
+          ok: false,
+          runId,
+          failure: {
+            kind: "timeout",
+            stage: "pipeline_timeout",
+            detail: "capture exceeded 150s",
+            retryable: true,
+          },
+        };
+      }
+
+      let parsed: Record<string, unknown> | null = null;
+      const jsonLine = result.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .reverse()
+        .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+
+      if (jsonLine) {
+        try {
+          parsed = JSON.parse(jsonLine) as Record<string, unknown>;
+        } catch {
+          parsed = null;
         }
-      );
+      }
 
-      let stdout = "";
-      let stderr = "";
-      const timer = setTimeout(() => {
-        child.kill();
-      }, 150_000);
-
-      child.stdout.on("data", (chunk: Buffer) => {
-        stdout += chunk.toString("utf8");
-      });
-      child.stderr.on("data", (chunk: Buffer) => {
-        stderr += chunk.toString("utf8");
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        resolve({ code, stdout, stderr });
-      });
-      child.on("error", () => {
-        clearTimeout(timer);
-        resolve({ code: 1, stdout, stderr });
-      });
-    });
-
-    let parsed: Record<string, unknown> | null = null;
-    const jsonLine = result.stdout
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .reverse()
-      .find((l) => l.startsWith("{") && l.includes('"metrics"'));
-
-    if (jsonLine) {
-      try {
-        parsed = JSON.parse(jsonLine) as Record<string, unknown>;
-      } catch {
+      if (
+        parsed &&
+        typeof parsed.authorId === "string" &&
+        parsed.authorId.trim() !== id
+      ) {
         parsed = null;
       }
-    }
-
-    // Fallback: pipeline always writes pipeline-result.json (survives stdout loss under Next).
-    if (!parsed || parsed.ok !== true) {
-      const fromFile = await readPipelineResultFile();
-      if (fromFile && fromFile.authorId === id) {
-        parsed = fromFile;
+      if (
+        parsed &&
+        typeof parsed.runId === "string" &&
+        parsed.runId.trim() !== runId
+      ) {
+        parsed = null;
       }
+
+      if (!parsed || parsed.ok !== true) {
+        const fromFile = await readPipelineResultFile(runDir, id, runId);
+        if (fromFile) parsed = fromFile;
+      }
+
+      if (!parsed) {
+        const stderrHint = result.stderr
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .slice(-3)
+          .join(" | ")
+          .slice(0, 220);
+        const failure = classifyPipelineFailure({
+          stage: "fatal",
+          error: stderrHint || `exit_${result.code ?? "null"}`,
+        });
+        logCaptureEvent("scopus_capture", "pipeline_empty", {
+          runId,
+          authorId: id,
+          exitCode: result.code,
+          kind: failure.kind,
+          detail: failure.detail,
+        });
+        return { ok: false, runId, failure };
+      }
+
+      await cleanupScopusOcrArtifacts(collectArtifactPaths(parsed, runDir));
+
+      if (parsed.ok === true) {
+        const metrics = metricsFromParsed(parsed);
+        if (metrics) {
+          logCaptureEvent("scopus_capture", "pipeline_ok", {
+            runId,
+            authorId: id,
+            extraction: metrics.extraction,
+            elapsedMs: metrics.elapsedMs,
+          });
+          return { ok: true, via: "pipeline", runId, metrics };
+        }
+      }
+
+      const failure = classifyPipelineFailure(parsed);
+      logCaptureEvent("scopus_capture", "pipeline_failed", {
+        runId,
+        authorId: id,
+        stage: failure.stage,
+        kind: failure.kind,
+        httpStatus: failure.httpStatus ?? null,
+        detail: failure.detail,
+        retryable: failure.retryable,
+      });
+      return { ok: false, runId, failure };
+    } finally {
+      await removeRunDir(runDir);
     }
-
-    if (!parsed) return null;
-
-    await cleanupScopusOcrArtifacts(collectArtifactPaths(parsed));
-    return metricsFromParsed(parsed);
   });
+
+  if (!locked) {
+    logCaptureEvent("scopus_capture", "busy", { runId, authorId: id });
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "busy",
+        stage: "lock",
+        detail: "another capture is running",
+        retryable: true,
+      },
+    };
+  }
+  return locked;
+}
+
+/**
+ * Runs the isolated PoC pipeline (Playwright + DOM/OCR).
+ * Returns null on block/failure — never invents numbers.
+ */
+export async function runScopusScreenshotOcr(
+  authorId: string
+): Promise<ScopusOcrMetrics | null> {
+  const attempt = await runScopusScreenshotOcrAttempt(authorId);
+  return attempt.ok ? attempt.metrics : null;
 }

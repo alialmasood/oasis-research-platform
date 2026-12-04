@@ -1,7 +1,18 @@
 import { spawn } from "node:child_process";
-import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildResearchGateProfileUrl } from "@/lib/research/externalProfileMetrics";
+import {
+  classifyHttpStatus,
+  classifyPipelineFailure,
+  createIsolatedRunDir,
+  createRunId,
+  isRetryableCaptureFailure,
+  logCaptureEvent,
+  removeRunDir,
+  shouldUseHeadlessBrowser,
+  type CaptureFailure,
+} from "./captureRuntime";
 import type {
   NullableMetric,
   ResearchGateItem,
@@ -17,6 +28,15 @@ export type ResearchGateDomMetrics = {
   items?: ResearchGateItem[];
   itemsTruncated?: boolean;
 };
+
+export type ResearchGateCaptureAttempt =
+  | {
+      ok: true;
+      metrics: ResearchGateDomMetrics;
+      via: "text_first" | "pipeline";
+      runId: string;
+    }
+  | { ok: false; failure: CaptureFailure; runId: string };
 
 function asMetric(
   value: number | null | undefined,
@@ -124,7 +144,10 @@ function parseResearchGateBodyText(text: string): ResearchGateDomMetrics | null 
   };
 }
 
-async function tryResearchGateTextFirst(profileSlug: string): Promise<ResearchGateDomMetrics | null> {
+async function tryResearchGateTextFirst(
+  profileSlug: string,
+  runId: string
+): Promise<ResearchGateCaptureAttempt | null> {
   const profileUrl = buildResearchGateProfileUrl(profileSlug);
   try {
     const controller = new AbortController();
@@ -139,11 +162,30 @@ async function tryResearchGateTextFirst(profileSlug: string): Promise<ResearchGa
       },
     });
     clearTimeout(timer);
+    const denied = classifyHttpStatus(res.status);
+    if (denied) {
+      logCaptureEvent("rg_capture", "text_first_denied", {
+        runId,
+        profile: profileSlug,
+        httpStatus: res.status,
+        kind: denied.kind,
+      });
+      return { ok: false, failure: denied, runId };
+    }
     if (!res.ok) return null;
     const html = await res.text();
     const text = stripHtmlToText(html);
-    return parseResearchGateBodyText(text);
-  } catch {
+    const metrics = parseResearchGateBodyText(text);
+    if (!metrics) return null;
+    logCaptureEvent("rg_capture", "text_first_ok", { runId, profile: profileSlug });
+    return { ok: true, via: "text_first", runId, metrics };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    logCaptureEvent("rg_capture", "text_first_error", {
+      runId,
+      profile: profileSlug,
+      detail: msg.slice(0, 180),
+    });
     return null;
   }
 }
@@ -293,6 +335,221 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+export async function runResearchGateScreenshotDomAttempt(
+  profileSlug: string
+): Promise<ResearchGateCaptureAttempt> {
+  const id = profileSlug.trim();
+  const runId = createRunId();
+  if (!id) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "extraction_failed",
+        stage: "args",
+        detail: "missing_profile",
+        retryable: false,
+      },
+    };
+  }
+
+  logCaptureEvent("rg_capture", "start", {
+    runId,
+    profile: id,
+    headless: shouldUseHeadlessBrowser(),
+  });
+
+  const fromText = await tryResearchGateTextFirst(id, runId);
+  if (fromText?.ok) return fromText;
+  if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
+    return fromText;
+  }
+
+  const locked = await withLock(async (): Promise<ResearchGateCaptureAttempt> => {
+    try {
+      await access(path.join(pocRootDir(), "pipeline.mjs"));
+      await import("playwright");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "missing_deps",
+          stage: "deps",
+          detail: detail.slice(0, 180),
+          retryable: false,
+        },
+      };
+    }
+
+    const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
+    const headless = shouldUseHeadlessBrowser();
+    try {
+      const result = await new Promise<{
+        code: number | null;
+        stdout: string;
+        stderr: string;
+        timedOut: boolean;
+      }>((resolve) => {
+        const child = spawn(
+          process.execPath,
+          [
+            "pipeline.mjs",
+            "--profile",
+            id,
+            "--cleanup",
+            "--no-wait-human",
+            ...(headless ? ["--headless"] : ["--headed"]),
+          ],
+          {
+            cwd: pocRootDir(),
+            env: {
+              ...process.env,
+              RG_POC_ALLOW_AUTOMATED: "1",
+              RG_OCR_CLEANUP: "1",
+              RG_WAIT_HUMAN: "0",
+              RG_POC_OUT_DIR: runDir,
+              RG_POC_RUN_ID: runId,
+              RG_POC_HEADLESS: headless ? "1" : "0",
+            },
+            windowsHide: true,
+            stdio: ["ignore", "pipe", "pipe"],
+          }
+        );
+        let stdout = "";
+        let stderr = "";
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          child.kill();
+        }, 180_000);
+        child.stdout.on("data", (c: Buffer) => {
+          stdout += c.toString("utf8");
+        });
+        child.stderr.on("data", (c: Buffer) => {
+          stderr += c.toString("utf8");
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          resolve({ code, stdout, stderr, timedOut });
+        });
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          resolve({
+            code: 1,
+            stdout,
+            stderr: `${stderr}\n${err instanceof Error ? err.message : String(err)}`,
+            timedOut,
+          });
+        });
+      });
+
+      if (result.timedOut) {
+        return {
+          ok: false,
+          runId,
+          failure: {
+            kind: "timeout",
+            stage: "pipeline_timeout",
+            detail: "capture exceeded 180s",
+            retryable: true,
+          },
+        };
+      }
+
+      let parsed: unknown = null;
+      const jsonLine = result.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .reverse()
+        .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+      if (jsonLine) {
+        try {
+          parsed = JSON.parse(jsonLine);
+        } catch {
+          parsed = null;
+        }
+      }
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof (parsed as { profile?: unknown }).profile === "string" &&
+        String((parsed as { profile?: string }).profile).trim() !== id
+      ) {
+        parsed = null;
+      }
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof (parsed as { runId?: unknown }).runId === "string" &&
+        String((parsed as { runId?: string }).runId).trim() !== runId
+      ) {
+        parsed = null;
+      }
+      if (!parsed) {
+        try {
+          const fileParsed = JSON.parse(
+            await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
+          );
+          if (
+            fileParsed &&
+            typeof fileParsed === "object" &&
+            typeof (fileParsed as { profile?: unknown }).profile === "string" &&
+            String((fileParsed as { profile?: string }).profile).trim() === id &&
+            (typeof (fileParsed as { runId?: unknown }).runId !== "string" ||
+              String((fileParsed as { runId?: string }).runId).trim() === runId)
+          ) {
+            parsed = fileParsed;
+          }
+        } catch {
+          parsed = null;
+        }
+      }
+
+      await sweepPngs(runDir);
+      const metrics = parseMetricsPayload(parsed);
+      if (metrics) {
+        logCaptureEvent("rg_capture", "pipeline_ok", { runId, profile: id });
+        return { ok: true, via: "pipeline", runId, metrics };
+      }
+
+      const failure = classifyPipelineFailure(
+        parsed || {
+          stage: "fatal",
+          error: result.stderr.slice(-200) || `exit_${result.code ?? "null"}`,
+        }
+      );
+      logCaptureEvent("rg_capture", "pipeline_failed", {
+        runId,
+        profile: id,
+        kind: failure.kind,
+        stage: failure.stage,
+        httpStatus: failure.httpStatus ?? null,
+        detail: failure.detail,
+      });
+      return { ok: false, runId, failure };
+    } finally {
+      await removeRunDir(runDir);
+    }
+  });
+
+  if (!locked) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "busy",
+        stage: "lock",
+        detail: "another capture is running",
+        retryable: true,
+      },
+    };
+  }
+  return locked;
+}
+
 /**
  * Open ResearchGate profile and extract header metrics + research items via DOM.
  * Temporary screenshot deleted after extraction.
@@ -300,95 +557,6 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
 export async function runResearchGateScreenshotDom(
   profileSlug: string
 ): Promise<ResearchGateDomMetrics | null> {
-  const id = profileSlug.trim();
-  if (!id) return null;
-
-  // Preferred path: parse metrics from page text (works regardless of viewport/layout).
-  const fromText = await tryResearchGateTextFirst(id);
-  if (fromText) return fromText;
-
-  return withLock(async () => {
-    const cwd = pocRootDir();
-    const result = await new Promise<{
-      code: number | null;
-      stdout: string;
-    }>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        ["pipeline.mjs", "--profile", id, "--cleanup", "--no-wait-human"],
-        {
-          cwd,
-          env: {
-            ...process.env,
-            RG_POC_ALLOW_AUTOMATED: "1",
-            RG_OCR_CLEANUP: "1",
-            RG_WAIT_HUMAN: "0",
-          },
-          windowsHide: false,
-          stdio: ["ignore", "pipe", "pipe"],
-        }
-      );
-      let stdout = "";
-      const timer = setTimeout(() => child.kill(), 180_000);
-      child.stdout.on("data", (c: Buffer) => {
-        stdout += c.toString("utf8");
-      });
-      child.stderr.on("data", (c: Buffer) => {
-        process.stderr.write(c);
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        resolve({ code, stdout });
-      });
-      child.on("error", () => {
-        clearTimeout(timer);
-        resolve({ code: 1, stdout });
-      });
-    });
-
-    let parsed: unknown = null;
-    const jsonLine = result.stdout
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .reverse()
-      .find((l) => l.startsWith("{") && l.includes('"metrics"'));
-    if (jsonLine) {
-      try {
-        parsed = JSON.parse(jsonLine);
-      } catch {
-        parsed = null;
-      }
-    }
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as { profile?: unknown }).profile === "string" &&
-      String((parsed as { profile?: string }).profile).trim() !== id
-    ) {
-      parsed = null;
-    }
-    if (!parsed) {
-      try {
-        const fileParsed = JSON.parse(
-          await readFile(path.join(pocOutputDir(), "pipeline-result.json"), "utf8")
-        );
-        if (
-          fileParsed &&
-          typeof fileParsed === "object" &&
-          typeof (fileParsed as { profile?: unknown }).profile === "string" &&
-          String((fileParsed as { profile?: string }).profile).trim() === id
-        ) {
-          parsed = fileParsed;
-        } else {
-          parsed = null;
-        }
-      } catch {
-        parsed = null;
-      }
-    }
-
-    await sweepPngs(pocOutputDir());
-    return parseMetricsPayload(parsed);
-  });
+  const attempt = await runResearchGateScreenshotDomAttempt(profileSlug);
+  return attempt.ok ? attempt.metrics : null;
 }

@@ -32,8 +32,13 @@ import { fetchClarivateSource } from "./clients/clarivate";
 import { fetchResearchGateSource } from "./clients/researchgate";
 import { fetchGoogleScholarSource } from "./clients/googleScholar";
 import {
+  isRetryableCaptureFailure,
+  logCaptureEvent,
+} from "./captureRuntime";
+import {
   mergeScreenshotOcrMetrics,
-  runScopusScreenshotOcr,
+  runScopusScreenshotOcrAttempt,
+  type ScopusOcrMetrics,
 } from "./scopusScreenshotOcr";
 import {
   emptyClarivatePayload,
@@ -43,12 +48,14 @@ import {
 import {
   emptyResearchGatePayload,
   mergeResearchGateDomMetrics,
-  runResearchGateScreenshotDom,
+  runResearchGateScreenshotDomAttempt,
+  type ResearchGateDomMetrics,
 } from "./researchGateScreenshot";
 import {
   emptyGoogleScholarPayload,
   mergeGoogleScholarDomMetrics,
-  runGoogleScholarScreenshotDom,
+  runGoogleScholarScreenshotDomAttempt,
+  type GoogleScholarDomMetrics,
 } from "./googleScholarScreenshot";
 import type {
   ClarivatePayload,
@@ -283,15 +290,45 @@ export async function syncIndependentSource(args: {
       outcome.payload?.source === "SCOPUS" &&
       outcome.payload.metricsSource === "unavailable"
     ) {
-      let ocrMetrics = null as
-        | Awaited<ReturnType<typeof runScopusScreenshotOcr>>
-        | null;
+      let ocrMetrics: ScopusOcrMetrics | null = null;
+
+      let lastFailure: Awaited<
+        ReturnType<typeof runScopusScreenshotOcrAttempt>
+      > | null = null;
 
       if (isScopusScreenshotOcrEnabled()) {
-        ocrMetrics = await runScopusScreenshotOcr(externalId);
-        // One retry — headed capture can flake on first Cloudflare challenge.
-        if (!ocrMetrics) {
-          ocrMetrics = await runScopusScreenshotOcr(externalId);
+        logCaptureEvent("source_sync", "scopus_capture_begin", {
+          userId: args.userId,
+          externalId,
+          trigger: args.trigger,
+          apiErrorCode: outcome.errorCode,
+        });
+        const first = await runScopusScreenshotOcrAttempt(externalId);
+        if (first.ok) {
+          ocrMetrics = first.metrics;
+        } else {
+          lastFailure = first;
+          // Retry only for transient failures — never on access_denied/policy/deps.
+          if (isRetryableCaptureFailure(first.failure)) {
+            const second = await runScopusScreenshotOcrAttempt(externalId);
+            if (second.ok) {
+              ocrMetrics = second.metrics;
+              lastFailure = null;
+            } else {
+              lastFailure = second;
+            }
+          }
+        }
+        if (!ocrMetrics && lastFailure && !lastFailure.ok) {
+          logCaptureEvent("source_sync", "scopus_capture_failed", {
+            userId: args.userId,
+            externalId,
+            kind: lastFailure.failure.kind,
+            stage: lastFailure.failure.stage,
+            httpStatus: lastFailure.failure.httpStatus ?? null,
+            detail: lastFailure.failure.detail,
+            retryable: lastFailure.failure.retryable,
+          });
         }
       }
 
@@ -356,13 +393,21 @@ export async function syncIndependentSource(args: {
           };
         }
       } else if (isScopusScreenshotOcrEnabled()) {
+        const failKind =
+          lastFailure && !lastFailure.ok ? lastFailure.failure.kind : "unknown";
         const note =
-          "تعذّر استخراج Citations/Documents/h-index من لقطة Scopus (حظر أو فشل OCR). أعد المحاولة لاحقاً.";
+          failKind === "access_denied"
+            ? "تعذّر الوصول إلى صفحة Scopus Preview (403/429/CAPTCHA). لم تُجرَ أي محاولة تجاوز."
+            : failKind === "browser_launch"
+              ? "تعذّر تشغيل متصفح الالتقاط على الخادم. تحقق من Playwright/Chromium وDISPLAY."
+              : failKind === "missing_deps"
+                ? "اعتماديات الالتقاط غير مكتملة على الخادم (playwright/lib-ocr)."
+                : "تعذّر استخراج Citations/Documents/h-index من لقطة Scopus. أعد المحاولة لاحقاً.";
         if (!outcome.payload.notes.includes(note)) {
           outcome.payload.notes = [...outcome.payload.notes, note];
         }
+        // Never overwrite previously good screenshot metrics with empty API metrics.
         if (
-          args.trigger !== "TTL" &&
           existing?.externalId === externalId &&
           existing.payload &&
           typeof existing.payload === "object" &&
@@ -393,15 +438,38 @@ export async function syncIndependentSource(args: {
       outcome.payload?.source === "RESEARCHGATE" &&
       outcome.payload.metricsSource === "unavailable"
     ) {
-      let domMetrics = null as
-        | Awaited<ReturnType<typeof runResearchGateScreenshotDom>>
-        | null;
+      let domMetrics: ResearchGateDomMetrics | null = null;
       let liveDomOk = false;
 
       if (isResearchGateScreenshotEnabled()) {
-        domMetrics = await runResearchGateScreenshotDom(externalId);
-        if (!domMetrics) {
-          domMetrics = await runResearchGateScreenshotDom(externalId);
+        logCaptureEvent("source_sync", "rg_capture_begin", {
+          userId: args.userId,
+          externalId,
+          trigger: args.trigger,
+        });
+        const first = await runResearchGateScreenshotDomAttempt(externalId);
+        if (first.ok) {
+          domMetrics = first.metrics;
+        } else if (isRetryableCaptureFailure(first.failure)) {
+          const second = await runResearchGateScreenshotDomAttempt(externalId);
+          if (second.ok) domMetrics = second.metrics;
+          else {
+            logCaptureEvent("source_sync", "rg_capture_failed", {
+              userId: args.userId,
+              externalId,
+              kind: second.failure.kind,
+              stage: second.failure.stage,
+              detail: second.failure.detail,
+            });
+          }
+        } else {
+          logCaptureEvent("source_sync", "rg_capture_failed", {
+            userId: args.userId,
+            externalId,
+            kind: first.failure.kind,
+            stage: first.failure.stage,
+            detail: first.failure.detail,
+          });
         }
         liveDomOk = Boolean(domMetrics);
       }
@@ -487,15 +555,38 @@ export async function syncIndependentSource(args: {
       outcome.payload?.source === "GOOGLE_SCHOLAR" &&
       outcome.payload.metricsSource === "unavailable"
     ) {
-      let domMetrics = null as
-        | Awaited<ReturnType<typeof runGoogleScholarScreenshotDom>>
-        | null;
+      let domMetrics: GoogleScholarDomMetrics | null = null;
       let liveDomOk = false;
 
       if (isGoogleScholarScreenshotEnabled()) {
-        domMetrics = await runGoogleScholarScreenshotDom(externalId);
-        if (!domMetrics) {
-          domMetrics = await runGoogleScholarScreenshotDom(externalId);
+        logCaptureEvent("source_sync", "gs_capture_begin", {
+          userId: args.userId,
+          externalId,
+          trigger: args.trigger,
+        });
+        const first = await runGoogleScholarScreenshotDomAttempt(externalId);
+        if (first.ok) {
+          domMetrics = first.metrics;
+        } else if (isRetryableCaptureFailure(first.failure)) {
+          const second = await runGoogleScholarScreenshotDomAttempt(externalId);
+          if (second.ok) domMetrics = second.metrics;
+          else {
+            logCaptureEvent("source_sync", "gs_capture_failed", {
+              userId: args.userId,
+              externalId,
+              kind: second.failure.kind,
+              stage: second.failure.stage,
+              detail: second.failure.detail,
+            });
+          }
+        } else {
+          logCaptureEvent("source_sync", "gs_capture_failed", {
+            userId: args.userId,
+            externalId,
+            kind: first.failure.kind,
+            stage: first.failure.stage,
+            detail: first.failure.detail,
+          });
         }
         liveDomOk = Boolean(domMetrics);
       }

@@ -16,7 +16,33 @@ import sharp from "sharp";
 import { createWorker, PSM } from "tesseract.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(__dirname, "output");
+const OUT_DIR = process.env.SCOPUS_POC_OUT_DIR
+  ? path.resolve(process.env.SCOPUS_POC_OUT_DIR)
+  : path.join(__dirname, "output");
+const RUN_ID = process.env.SCOPUS_POC_RUN_ID || null;
+
+function resolveAutoHeadless(explicitHeadless, explicitHeadedFlag) {
+  const env = (
+    process.env.SCOPUS_POC_HEADLESS ||
+    process.env.SCREENSHOT_BROWSER_HEADLESS ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (env === "1" || env === "true" || env === "yes" || env === "on") return true;
+  if (env === "0" || env === "false" || env === "no" || env === "off") return false;
+  if (explicitHeadless) return true;
+  if (explicitHeadedFlag) return false;
+  // Linux servers under PM2 typically have no DISPLAY — prefer headless.
+  if (
+    process.platform === "linux" &&
+    !(process.env.DISPLAY || "").trim() &&
+    !(process.env.WAYLAND_DISPLAY || "").trim()
+  ) {
+    return true;
+  }
+  return false;
+}
 
 function parseArgs(argv) {
   // Default: delete temporary images after extraction (keep metrics JSON only).
@@ -25,15 +51,22 @@ function parseArgs(argv) {
     authorId: null,
     headed: true,
     headless: false,
+    headedFlag: false,
+    headlessFlag: false,
     cleanup: true,
   };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === "--url") out.url = argv[++i];
     if (argv[i] === "--authorId") out.authorId = argv[++i];
-    if (argv[i] === "--headed") out.headed = true;
+    if (argv[i] === "--headed") {
+      out.headed = true;
+      out.headless = false;
+      out.headedFlag = true;
+    }
     if (argv[i] === "--headless") {
       out.headless = true;
       out.headed = false;
+      out.headlessFlag = true;
     }
     if (argv[i] === "--cleanup") out.cleanup = true;
     if (argv[i] === "--keep-images") out.cleanup = false;
@@ -49,6 +82,8 @@ function parseArgs(argv) {
   ) {
     out.cleanup = true;
   }
+  out.headless = resolveAutoHeadless(out.headlessFlag, out.headedFlag);
+  out.headed = !out.headless;
   return out;
 }
 
@@ -140,7 +175,7 @@ function extractAuthorId(url) {
 }
 
 function isBlocked({ status, finalUrl, title, bodyText }) {
-  if (status === 403 || status === 401) return true;
+  if (status === 403 || status === 401 || status === 429) return true;
   if (/attention required|you have been blocked|cloudflare/i.test(title)) {
     return true;
   }
@@ -150,7 +185,7 @@ function isBlocked({ status, finalUrl, title, bodyText }) {
     return true;
   }
   if (
-    /access denied|forbidden|you have been blocked|unable to access scopus|unusual traffic|please verify you are a human/i.test(
+    /access denied|forbidden|you have been blocked|unable to access scopus|unusual traffic|please verify you are a human|too many requests/i.test(
       bodyText
     )
   ) {
@@ -502,6 +537,7 @@ async function main() {
     const result = {
       ok: false,
       stage: "policy_gate",
+      runId: RUN_ID,
       url,
       authorId,
       reason:
@@ -517,10 +553,49 @@ async function main() {
     process.exit(2);
   }
 
-  const { chromium } = await import("playwright");
-  const browser = await chromium.launch({
-    headless: args.headless,
-  });
+  let chromium;
+  try {
+    ({ chromium } = await import("playwright"));
+  } catch (err) {
+    const result = {
+      ok: false,
+      stage: "fatal",
+      runId: RUN_ID,
+      authorId,
+      error: `playwright_import_failed: ${err instanceof Error ? err.message : String(err)}`,
+      elapsedMs: Date.now() - started,
+    };
+    await writeFile(
+      path.join(OUT_DIR, "pipeline-result.json"),
+      JSON.stringify(result, null, 2),
+      "utf8"
+    );
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(1);
+  }
+
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: args.headless,
+    });
+  } catch (err) {
+    const result = {
+      ok: false,
+      stage: "fatal",
+      runId: RUN_ID,
+      authorId,
+      error: `browser_launch_failed: ${err instanceof Error ? err.message : String(err)}`,
+      elapsedMs: Date.now() - started,
+    };
+    await writeFile(
+      path.join(OUT_DIR, "pipeline-result.json"),
+      JSON.stringify(result, null, 2),
+      "utf8"
+    );
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(1);
+  }
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     locale: "en-US",
@@ -531,7 +606,9 @@ async function main() {
   let fallbackOcr = null;
 
   try {
-    console.error(`[pipeline] opening ${url} (headed=${!args.headless})`);
+    console.error(
+      `[pipeline] opening ${url} (headless=${args.headless}, platform=${process.platform}, display=${process.env.DISPLAY || ""}, runId=${RUN_ID || "-"})`
+    );
     const response = await page.goto(url, {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
@@ -552,6 +629,7 @@ async function main() {
       const result = {
         ok: false,
         stage: "navigation_blocked",
+        runId: RUN_ID,
         url,
         authorId,
         httpStatus: status,
@@ -559,7 +637,7 @@ async function main() {
         title,
         blockedScreenshot: blockedShot,
         reason:
-          "Stopped on 403/CAPTCHA/auth/access restriction — no bypass attempted",
+          "Stopped on 403/429/CAPTCHA/auth/access restriction — no bypass attempted",
         elapsedMs: Date.now() - started,
       };
       await writeFile(
@@ -661,6 +739,7 @@ async function main() {
         ? "complete_body_text"
         : "complete"
       : "ocr_partial",
+    runId: RUN_ID,
     url,
     authorId,
     extraction,
@@ -709,6 +788,7 @@ main().catch(async (err) => {
   const payload = {
     ok: false,
     stage: "fatal",
+    runId: RUN_ID,
     error: err instanceof Error ? err.message : String(err),
   };
   try {
@@ -718,9 +798,9 @@ main().catch(async (err) => {
       JSON.stringify(payload, null, 2),
       "utf8"
     );
+    console.log(JSON.stringify(payload));
   } catch {
-    // ignore
+    console.error(JSON.stringify(payload));
   }
-  console.error(JSON.stringify(payload));
   process.exit(1);
 });

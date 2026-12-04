@@ -12,7 +12,10 @@ import {
 } from "../../../proxy";
 import { assertInternalMetricsSyncAuth } from "./sync/internalAuth";
 
-function req(path: string, init?: RequestInit): NextRequest {
+function req(
+  path: string,
+  init?: ConstructorParameters<typeof NextRequest>[1]
+): NextRequest {
   return new NextRequest(`http://127.0.0.1:3000${path}`, init);
 }
 

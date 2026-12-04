@@ -1,7 +1,18 @@
 import { spawn } from "node:child_process";
-import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildGoogleScholarProfileUrl } from "@/lib/research/externalProfileMetrics";
+import {
+  classifyHttpStatus,
+  classifyPipelineFailure,
+  createIsolatedRunDir,
+  createRunId,
+  isRetryableCaptureFailure,
+  logCaptureEvent,
+  removeRunDir,
+  shouldUseHeadlessBrowser,
+  type CaptureFailure,
+} from "./captureRuntime";
 import type {
   GoogleScholarPayload,
   GoogleScholarPublication,
@@ -22,6 +33,15 @@ export type GoogleScholarDomMetrics = {
   publications?: GoogleScholarPublication[];
   publicationsTruncated?: boolean;
 };
+
+export type GoogleScholarCaptureAttempt =
+  | {
+      ok: true;
+      metrics: GoogleScholarDomMetrics;
+      via: "text_first" | "pipeline";
+      runId: string;
+    }
+  | { ok: false; failure: CaptureFailure; runId: string };
 
 function asMetric(
   value: number | null | undefined,
@@ -130,7 +150,10 @@ function parseScholarBodyText(text: string): GoogleScholarDomMetrics | null {
   };
 }
 
-async function tryGoogleScholarTextFirst(userId: string): Promise<GoogleScholarDomMetrics | null> {
+async function tryGoogleScholarTextFirst(
+  userId: string,
+  runId: string
+): Promise<GoogleScholarCaptureAttempt | null> {
   const url = buildGoogleScholarProfileUrl(userId);
   try {
     const controller = new AbortController();
@@ -145,11 +168,30 @@ async function tryGoogleScholarTextFirst(userId: string): Promise<GoogleScholarD
       },
     });
     clearTimeout(timer);
+    const denied = classifyHttpStatus(res.status);
+    if (denied) {
+      logCaptureEvent("gs_capture", "text_first_denied", {
+        runId,
+        user: userId,
+        httpStatus: res.status,
+        kind: denied.kind,
+      });
+      return { ok: false, failure: denied, runId };
+    }
     if (!res.ok) return null;
     const html = await res.text();
     const text = stripHtmlToText(html);
-    return parseScholarBodyText(text);
-  } catch {
+    const metrics = parseScholarBodyText(text);
+    if (!metrics) return null;
+    logCaptureEvent("gs_capture", "text_first_ok", { runId, user: userId });
+    return { ok: true, via: "text_first", runId, metrics };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    logCaptureEvent("gs_capture", "text_first_error", {
+      runId,
+      user: userId,
+      detail: msg.slice(0, 180),
+    });
     return null;
   }
 }
@@ -303,98 +345,224 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+export async function runGoogleScholarScreenshotDomAttempt(
+  scholarUserId: string
+): Promise<GoogleScholarCaptureAttempt> {
+  const id = scholarUserId.trim();
+  const runId = createRunId();
+  if (!id) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "extraction_failed",
+        stage: "args",
+        detail: "missing_user",
+        retryable: false,
+      },
+    };
+  }
+
+  logCaptureEvent("gs_capture", "start", {
+    runId,
+    user: id,
+    headless: shouldUseHeadlessBrowser(),
+  });
+
+  const fromText = await tryGoogleScholarTextFirst(id, runId);
+  if (fromText?.ok) return fromText;
+  if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
+    return fromText;
+  }
+
+  const locked = await withLock(async (): Promise<GoogleScholarCaptureAttempt> => {
+    try {
+      await access(path.join(pocRootDir(), "pipeline.mjs"));
+      await import("playwright");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "missing_deps",
+          stage: "deps",
+          detail: detail.slice(0, 180),
+          retryable: false,
+        },
+      };
+    }
+
+    const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
+    const headless = shouldUseHeadlessBrowser();
+    try {
+      const result = await new Promise<{
+        code: number | null;
+        stdout: string;
+        stderr: string;
+        timedOut: boolean;
+      }>((resolve) => {
+        const child = spawn(
+          process.execPath,
+          [
+            "pipeline.mjs",
+            "--user",
+            id,
+            "--cleanup",
+            "--no-wait-human",
+            ...(headless ? ["--headless"] : ["--headed"]),
+          ],
+          {
+            cwd: pocRootDir(),
+            env: {
+              ...process.env,
+              GS_POC_ALLOW_AUTOMATED: "1",
+              GS_OCR_CLEANUP: "1",
+              GS_WAIT_HUMAN: "0",
+              GS_POC_OUT_DIR: runDir,
+              GS_POC_RUN_ID: runId,
+              GS_POC_HEADLESS: headless ? "1" : "0",
+            },
+            windowsHide: true,
+            stdio: ["ignore", "pipe", "pipe"],
+          }
+        );
+        let stdout = "";
+        let stderr = "";
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          child.kill();
+        }, 180_000);
+        child.stdout.on("data", (c: Buffer) => {
+          stdout += c.toString("utf8");
+        });
+        child.stderr.on("data", (c: Buffer) => {
+          stderr += c.toString("utf8");
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          resolve({ code, stdout, stderr, timedOut });
+        });
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          resolve({
+            code: 1,
+            stdout,
+            stderr: `${stderr}\n${err instanceof Error ? err.message : String(err)}`,
+            timedOut,
+          });
+        });
+      });
+
+      if (result.timedOut) {
+        return {
+          ok: false,
+          runId,
+          failure: {
+            kind: "timeout",
+            stage: "pipeline_timeout",
+            detail: "capture exceeded 180s",
+            retryable: true,
+          },
+        };
+      }
+
+      let parsed: unknown = null;
+      const jsonLine = result.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .reverse()
+        .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+      if (jsonLine) {
+        try {
+          parsed = JSON.parse(jsonLine);
+        } catch {
+          parsed = null;
+        }
+      }
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof (parsed as { user?: unknown }).user === "string" &&
+        String((parsed as { user?: string }).user).trim() !== id
+      ) {
+        parsed = null;
+      }
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof (parsed as { runId?: unknown }).runId === "string" &&
+        String((parsed as { runId?: string }).runId).trim() !== runId
+      ) {
+        parsed = null;
+      }
+      if (!parsed) {
+        try {
+          const fileParsed = JSON.parse(
+            await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
+          );
+          if (
+            fileParsed &&
+            typeof fileParsed === "object" &&
+            typeof (fileParsed as { user?: unknown }).user === "string" &&
+            String((fileParsed as { user?: string }).user).trim() === id &&
+            (typeof (fileParsed as { runId?: unknown }).runId !== "string" ||
+              String((fileParsed as { runId?: string }).runId).trim() === runId)
+          ) {
+            parsed = fileParsed;
+          }
+        } catch {
+          parsed = null;
+        }
+      }
+
+      await sweepPngs(runDir);
+      const metrics = parseMetricsPayload(parsed);
+      if (metrics) {
+        logCaptureEvent("gs_capture", "pipeline_ok", { runId, user: id });
+        return { ok: true, via: "pipeline", runId, metrics };
+      }
+
+      const failure = classifyPipelineFailure(
+        parsed || {
+          stage: "fatal",
+          error: result.stderr.slice(-200) || `exit_${result.code ?? "null"}`,
+        }
+      );
+      logCaptureEvent("gs_capture", "pipeline_failed", {
+        runId,
+        user: id,
+        kind: failure.kind,
+        stage: failure.stage,
+        httpStatus: failure.httpStatus ?? null,
+        detail: failure.detail,
+      });
+      return { ok: false, runId, failure };
+    } finally {
+      await removeRunDir(runDir);
+    }
+  });
+
+  if (!locked) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "busy",
+        stage: "lock",
+        detail: "another capture is running",
+        retryable: true,
+      },
+    };
+  }
+  return locked;
+}
+
 export async function runGoogleScholarScreenshotDom(
   scholarUserId: string
 ): Promise<GoogleScholarDomMetrics | null> {
-  const id = scholarUserId.trim();
-  if (!id) return null;
-
-  // Preferred path: parse from HTML body text first (viewport-independent).
-  const fromText = await tryGoogleScholarTextFirst(id);
-  if (fromText) return fromText;
-
-  return withLock(async () => {
-    const cwd = pocRootDir();
-    const result = await new Promise<{
-      code: number | null;
-      stdout: string;
-    }>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        ["pipeline.mjs", "--user", id, "--cleanup", "--no-wait-human"],
-        {
-          cwd,
-          env: {
-            ...process.env,
-            GS_POC_ALLOW_AUTOMATED: "1",
-            GS_OCR_CLEANUP: "1",
-            GS_WAIT_HUMAN: "0",
-          },
-          windowsHide: false,
-          stdio: ["ignore", "pipe", "pipe"],
-        }
-      );
-      let stdout = "";
-      const timer = setTimeout(() => child.kill(), 180_000);
-      child.stdout.on("data", (c: Buffer) => {
-        stdout += c.toString("utf8");
-      });
-      child.stderr.on("data", (c: Buffer) => {
-        process.stderr.write(c);
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        resolve({ code, stdout });
-      });
-      child.on("error", () => {
-        clearTimeout(timer);
-        resolve({ code: 1, stdout });
-      });
-    });
-
-    let parsed: unknown = null;
-    const jsonLine = result.stdout
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .reverse()
-      .find((l) => l.startsWith("{") && l.includes('"metrics"'));
-    if (jsonLine) {
-      try {
-        parsed = JSON.parse(jsonLine);
-      } catch {
-        parsed = null;
-      }
-    }
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as { user?: unknown }).user === "string" &&
-      String((parsed as { user?: string }).user).trim() !== id
-    ) {
-      parsed = null;
-    }
-    if (!parsed) {
-      try {
-        const fileParsed = JSON.parse(
-          await readFile(path.join(pocOutputDir(), "pipeline-result.json"), "utf8")
-        );
-        if (
-          fileParsed &&
-          typeof fileParsed === "object" &&
-          typeof (fileParsed as { user?: unknown }).user === "string" &&
-          String((fileParsed as { user?: string }).user).trim() === id
-        ) {
-          parsed = fileParsed;
-        } else {
-          parsed = null;
-        }
-      } catch {
-        parsed = null;
-      }
-    }
-
-    await sweepPngs(pocOutputDir());
-    return parseMetricsPayload(parsed);
-  });
+  const attempt = await runGoogleScholarScreenshotDomAttempt(scholarUserId);
+  return attempt.ok ? attempt.metrics : null;
 }
