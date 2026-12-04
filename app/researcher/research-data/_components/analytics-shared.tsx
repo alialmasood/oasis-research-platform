@@ -166,7 +166,6 @@ export const SOURCE_LABELS: Record<string, string> = {
   WEB_OF_SCIENCE: "Web of Science",
   RESEARCHGATE: "ResearchGate",
   GOOGLE_SCHOLAR: "Google Scholar",
-  GOOGLE_SCHOLAR: "Google Scholar",
 };
 
 export const sourceLabel = (s: string) => SOURCE_LABELS[s] ?? s;
