@@ -8,6 +8,7 @@
  *   node scripts/diagnose-source-capture-env.mjs --skip-browser
  */
 import { access, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -124,7 +125,16 @@ async function probeFetch(url) {
   }
 }
 
-async function probeBrowserText(url, headless) {
+function hasXvfbRun() {
+  try {
+    execFileSync("xvfb-run", ["--help"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function probeBrowserText(url, headless, label = "browser") {
   const started = Date.now();
   let chromium;
   try {
@@ -133,6 +143,7 @@ async function probeBrowserText(url, headless) {
     return {
       ok: false,
       stage: "missing_playwright",
+      label,
       error: err instanceof Error ? err.message.slice(0, 180) : String(err).slice(0, 180),
     };
   }
@@ -165,6 +176,7 @@ async function probeBrowserText(url, headless) {
     return {
       ok: status > 0 && status < 400 && hasCitations && hasDocuments && hasH && !blocked,
       stage: blocked ? "access_denied" : "browser_text",
+      label,
       httpStatus: status,
       headless,
       elapsedMs: Date.now() - started,
@@ -176,12 +188,94 @@ async function probeBrowserText(url, headless) {
     return {
       ok: false,
       stage: "browser_launch_or_nav",
+      label,
       headless,
       elapsedMs: Date.now() - started,
       error: err instanceof Error ? err.message.slice(0, 220) : String(err).slice(0, 220),
     };
   } finally {
     if (browser) await browser.close().catch(() => undefined);
+  }
+}
+
+async function probeBrowserViaXvfb(url) {
+  if (process.platform !== "linux" || !hasXvfbRun()) {
+    return { skipped: true, reason: "xvfb-run_unavailable" };
+  }
+  const started = Date.now();
+  const script = `
+    const { chromium } = require('playwright');
+    (async () => {
+      const browser = await chromium.launch({ headless: false });
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+        const response = await page.goto(${JSON.stringify(url)}, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await page.waitForTimeout(3500);
+        const status = response ? response.status() : 0;
+        const title = await page.title().catch(() => '');
+        const bodyText = await page.locator('body').innerText().catch(() => '');
+        const hasCitations = /\\bCitations\\b/i.test(bodyText);
+        const hasDocuments = /\\bDocuments\\b/i.test(bodyText);
+        const hasH = /\\bh-?index\\b/i.test(bodyText);
+        const blocked = status === 401 || status === 403 || status === 429 || /captcha|cloudflare|attention required|unusual traffic/i.test(title + '\\n' + bodyText);
+        process.stdout.write(JSON.stringify({
+          ok: status > 0 && status < 400 && hasCitations && hasDocuments && hasH && !blocked,
+          stage: blocked ? 'access_denied' : 'browser_text',
+          label: 'xvfb_headed',
+          httpStatus: status,
+          headless: false,
+          viaXvfb: true,
+          title: String(title).slice(0, 80),
+          signals: { hasCitations, hasDocuments, hasH, blocked },
+          bodyTextLen: bodyText.length
+        }));
+      } finally {
+        await browser.close().catch(() => undefined);
+      }
+    })().catch((err) => {
+      process.stdout.write(JSON.stringify({
+        ok: false,
+        stage: 'browser_launch_or_nav',
+        label: 'xvfb_headed',
+        viaXvfb: true,
+        error: String(err && err.message ? err.message : err).slice(0, 220)
+      }));
+      process.exitCode = 1;
+    });
+  `;
+  try {
+    const out = execFileSync(
+      "xvfb-run",
+      ["-a", "-s", "-screen 0 1920x1080x24", process.execPath, "-e", script],
+      {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 90_000,
+        maxBuffer: 2 * 1024 * 1024,
+      }
+    );
+    const parsed = JSON.parse(String(out).trim().split(/\r?\n/).filter(Boolean).pop());
+    return { ...parsed, elapsedMs: Date.now() - started };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    let parsed = null;
+    if (err && typeof err === "object" && "stdout" in err && err.stdout) {
+      try {
+        parsed = JSON.parse(String(err.stdout).trim().split(/\r?\n/).filter(Boolean).pop());
+      } catch {
+        parsed = null;
+      }
+    }
+    return (
+      parsed || {
+        ok: false,
+        stage: "xvfb_probe_failed",
+        label: "xvfb_headed",
+        viaXvfb: true,
+        elapsedMs: Date.now() - started,
+        error: msg.slice(0, 220),
+      }
+    );
   }
 }
 
@@ -233,8 +327,10 @@ async function main() {
       ),
       // values intentionally omitted
     },
+    xvfbRunAvailable: hasXvfbRun(),
     fetchProbe: null,
     browserProbe: null,
+    browserProbeXvfb: null,
     verdict: [],
   };
 
@@ -251,9 +347,15 @@ async function main() {
 
   report.fetchProbe = await probeFetch(url);
   if (!args.skipBrowser) {
-    report.browserProbe = await probeBrowserText(url, headlessPreferred);
+    report.browserProbe = await probeBrowserText(
+      url,
+      true,
+      "headless_direct"
+    );
+    report.browserProbeXvfb = await probeBrowserViaXvfb(url);
   } else {
     report.browserProbe = { skipped: true };
+    report.browserProbeXvfb = { skipped: true };
   }
 
   const profilesOn = report.flags.find(
@@ -306,7 +408,24 @@ async function main() {
       "Linux headless without DISPLAY often differs from Windows headed — ensure xvfb-run is installed and app uses headed+Xvfb"
     );
   }
-  if (report.fetchProbe?.ok || report.browserProbe?.ok) {
+  if (report.browserProbeXvfb?.ok) {
+    report.verdict.push(
+      "Xvfb headed browser text path works — app should use this path on Linux"
+    );
+  } else if (
+    report.browserProbeXvfb &&
+    report.browserProbeXvfb.skipped !== true &&
+    report.browserProbeXvfb.signals?.blocked
+  ) {
+    report.verdict.push(
+      "Even Xvfb headed is Cloudflare-blocked from this server IP — network differs from your PC"
+    );
+  }
+  if (
+    report.fetchProbe?.ok ||
+    report.browserProbe?.ok ||
+    report.browserProbeXvfb?.ok
+  ) {
     report.verdict.push("At least one text extraction path works on this host");
   }
 
@@ -329,7 +448,9 @@ async function main() {
   report.ok = Boolean(
     profilesOn &&
       scopusCaptureOn &&
-      (report.fetchProbe?.ok || report.browserProbe?.ok)
+      (report.fetchProbe?.ok ||
+        report.browserProbe?.ok ||
+        report.browserProbeXvfb?.ok)
   );
 
   console.log(JSON.stringify(report, null, 2));
