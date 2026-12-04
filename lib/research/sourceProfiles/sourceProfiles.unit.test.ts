@@ -10,6 +10,7 @@ import { toSourceView } from "./cache";
 import {
   mergeScreenshotOcrMetrics,
   parseScopusOcrMetrics,
+  parseScopusPreviewBodyText,
 } from "./scopusScreenshotOcr";
 import type { OrcidPayload, ScopusPayload } from "./types";
 
@@ -109,16 +110,77 @@ describe("identity isolation in cache views", () => {
 });
 
 describe("source independence contract", () => {
-  it("defines three independent source keys only", () => {
+  it("defines four independent source keys only", () => {
     const sources = [
       "ORCID",
       "SCOPUS",
       "RESEARCHGATE",
       "GOOGLE_SCHOLAR",
     ] as const;
-    assert.equal(sources.length, 3);
+    assert.equal(sources.length, 4);
     assert.ok(!sources.includes("OPENALEX" as never));
     assert.ok(!sources.includes("SEMANTIC_SCHOLAR" as never));
+  });
+});
+
+describe("scopus preview body text parse", () => {
+  it("extracts citations, documents, h-index from Preview TXT layout", () => {
+    const sample = `
+  Alabdulhady, Meyyada Y.
+  *
+    307
+
+    Citations by *263* documents
+
+  *
+    13
+
+    Documents
+
+  *
+    8
+    /h/-indexView h-index button is disabled in preview mode
+
+Documents (13)ImpactCited by (263)Preprints (0)Co-authors (22)
+`;
+    const parsed = parseScopusPreviewBodyText(sample);
+    assert.equal(parsed.citations, 307);
+    assert.equal(parsed.citingDocuments, 263);
+    assert.equal(parsed.documents, 13);
+    assert.equal(parsed.hIndex, 8);
+
+    const base: ScopusPayload = {
+      source: "SCOPUS",
+      externalId: "57193274560",
+      profileUrl:
+        "https://www.scopus.com/authid/detail.uri?authorId=57193274560",
+      displayName: null,
+      citationsCount: { value: null, available: false, reason: "unauthorized" },
+      citingDocumentsCount: {
+        value: null,
+        available: false,
+        reason: "unauthorized",
+      },
+      documentsCount: { value: null, available: false, reason: "unauthorized" },
+      hIndex: { value: null, available: false, reason: "unauthorized" },
+      metricsSource: "unavailable",
+      documents: [],
+      documentsTotalReported: null,
+      documentsRetrieved: 0,
+      documentsTruncated: false,
+      documentsError: null,
+      notes: [],
+    };
+    const merged = mergeScreenshotOcrMetrics(base, {
+      citations: parsed.citations!,
+      documents: parsed.documents!,
+      hIndex: parsed.hIndex!,
+      citingDocuments: parsed.citingDocuments,
+      extraction: "body_text",
+    });
+    assert.equal(merged.metricsSource, "screenshot_dom");
+    assert.equal(merged.citationsCount.value, 307);
+    assert.equal(merged.hIndex.value, 8);
   });
 });
 
@@ -160,6 +222,7 @@ describe("scopus screenshot OCR merge", () => {
       citingDocuments: 6,
       screenshotPath: null,
       elapsedMs: null,
+      extraction: null,
     });
 
     const base: ScopusPayload = {

@@ -11,7 +11,71 @@ export type ScopusOcrMetrics = {
   citingDocuments?: number | null;
   screenshotPath?: string | null;
   elapsedMs?: number | null;
+  /** How the capture pipeline obtained the digits. */
+  extraction?: "body_text" | "dom" | "ocr" | "mixed" | null;
 };
+
+/**
+ * Parse Scopus Preview author page text (as in browser "Save as TXT").
+ * Layout-independent — works for desktop and mobile page renderings.
+ */
+export function parseScopusPreviewBodyText(bodyText: string): {
+  citations: number | null;
+  documents: number | null;
+  hIndex: number | null;
+  citingDocuments: number | null;
+} {
+  const text = String(bodyText || "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\r\n/g, "\n");
+
+  let citations: number | null = null;
+  let documents: number | null = null;
+  let hIndex: number | null = null;
+  let citingDocuments: number | null = null;
+
+  // 307\nCitations by *263* documents
+  const citBy = text.match(
+    /(\d{1,7})\s*\n+\s*Citations\s+by\s+\*?(\d{1,7})\*?\s+documents/i
+  );
+  if (citBy) {
+    citations = Number(citBy[1]);
+    citingDocuments = Number(citBy[2]);
+  }
+  if (citations == null) {
+    const cit = text.match(/(\d{1,7})\s*\n+\s*Citations\b(?!\s+by)/i);
+    if (cit) citations = Number(cit[1]);
+  }
+
+  // 13\nDocuments  (avoid matching "Documents (13)" tab alone as the leading digit)
+  const docsBlock = text.match(/(\d{1,7})\s*\n+\s*Documents\b/i);
+  if (docsBlock) documents = Number(docsBlock[1]);
+  if (documents == null) {
+    const tab = text.match(/\bDocuments\s*\((\d{1,7})\)/i);
+    if (tab) documents = Number(tab[1]);
+  }
+
+  // 8\nh-index  or  8\n/h/-indexView… (Preview often glues "indexView")
+  const h = text.match(
+    /(\d{1,7})\s*\n+\s*\/?\s*h\s*\/?\s*-?\s*index/i
+  );
+  if (h) hIndex = Number(h[1]);
+
+  if (citingDocuments == null) {
+    const cb = text.match(/\bCited\s+by\s*\((\d{1,7})\)/i);
+    if (cb) citingDocuments = Number(cb[1]);
+  }
+
+  const clean = (n: number | null) =>
+    n != null && Number.isFinite(n) && n >= 0 && Number.isInteger(n) ? n : null;
+
+  return {
+    citations: clean(citations),
+    documents: clean(documents),
+    hIndex: clean(hIndex),
+    citingDocuments: clean(citingDocuments),
+  };
+}
 
 function asFiniteInt(value: unknown): number | null {
   const n = typeof value === "number" ? value : Number(value);
@@ -137,6 +201,20 @@ export function parseScopusOcrMetrics(raw: unknown): ScopusOcrMetrics | null {
     obj.screenshot && typeof obj.screenshot === "object"
       ? ((obj.screenshot as { path?: unknown }).path as string | undefined)
       : undefined;
+  const extractionRaw =
+    typeof metrics.extraction === "string"
+      ? metrics.extraction
+      : typeof obj.extraction === "string"
+        ? obj.extraction
+        : null;
+  const extraction =
+    extractionRaw === "body_text" ||
+    extractionRaw === "dom" ||
+    extractionRaw === "ocr" ||
+    extractionRaw === "mixed"
+      ? extractionRaw
+      : null;
+
   return {
     citations,
     documents,
@@ -144,6 +222,7 @@ export function parseScopusOcrMetrics(raw: unknown): ScopusOcrMetrics | null {
     citingDocuments,
     screenshotPath: screenshot ?? null,
     elapsedMs: asFiniteInt(obj.elapsedMs),
+    extraction,
   };
 }
 
@@ -151,8 +230,11 @@ export function mergeScreenshotOcrMetrics(
   payload: ScopusPayload,
   metrics: ScopusOcrMetrics
 ): ScopusPayload {
-  const note =
-    "مؤشرات Citations / Documents / h-index من لقطة صفحة Scopus Preview + OCR (مسار احتياطي عند تعذّر Author Retrieval).";
+  const extraction = metrics.extraction ?? "ocr";
+  const fromTextOrDom = extraction === "body_text" || extraction === "dom";
+  const note = fromTextOrDom
+    ? "مؤشرات Citations / Documents / h-index من نص صفحة Scopus Preview (DOM/نص الصفحة)."
+    : "مؤشرات Citations / Documents / h-index من لقطة صفحة Scopus Preview + OCR (احتياطي عند تعذّر النص).";
   const notes = payload.notes.includes(note)
     ? payload.notes
     : [...payload.notes, note];
@@ -169,7 +251,7 @@ export function mergeScreenshotOcrMetrics(
         : {
             value: null,
             available: false as const,
-            reason: "not_in_ocr",
+            reason: "not_in_capture",
           };
 
   return {
@@ -190,7 +272,7 @@ export function mergeScreenshotOcrMetrics(
       available: true,
       reason: null,
     },
-    metricsSource: "screenshot_ocr",
+    metricsSource: fromTextOrDom ? "screenshot_dom" : "screenshot_ocr",
     notes,
   };
 }
@@ -199,6 +281,20 @@ function metricsFromParsed(parsed: Record<string, unknown>): ScopusOcrMetrics | 
   if (parsed.ok !== true) return null;
   const metrics = parseScopusOcrMetrics(parsed);
   if (!metrics) return null;
+  const extractionRaw =
+    typeof parsed.extraction === "string"
+      ? parsed.extraction
+      : typeof (parsed.metrics as { extraction?: unknown } | undefined)
+            ?.extraction === "string"
+        ? (parsed.metrics as { extraction: string }).extraction
+        : null;
+  const extraction =
+    extractionRaw === "body_text" ||
+    extractionRaw === "dom" ||
+    extractionRaw === "ocr" ||
+    extractionRaw === "mixed"
+      ? extractionRaw
+      : null;
   return {
     citations: metrics.citations,
     documents: metrics.documents,
@@ -206,6 +302,7 @@ function metricsFromParsed(parsed: Record<string, unknown>): ScopusOcrMetrics | 
     citingDocuments: metrics.citingDocuments ?? null,
     screenshotPath: null,
     elapsedMs: metrics.elapsedMs,
+    extraction,
   };
 }
 

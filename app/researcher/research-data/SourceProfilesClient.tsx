@@ -1468,7 +1468,7 @@ export function SourceProfilesClient() {
           <StatCard
             label="h-index Scopus"
             value={overviewSummary.hScopus ?? "—"}
-            hint="Author Retrieval / OCR"
+            hint="Author Retrieval / Preview text"
             icon={Award}
             tone="orange"
           />

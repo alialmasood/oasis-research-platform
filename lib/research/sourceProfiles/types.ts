@@ -71,10 +71,15 @@ export type ScopusPayload = {
   hIndex: NullableMetric;
   /**
    * author_retrieval = Elsevier Author Retrieval METRICS.
-   * screenshot_ocr = digits read from Scopus Preview page screenshot (fallback).
+   * screenshot_dom = Preview page body/DOM text (preferred capture fallback).
+   * screenshot_ocr = digit ROI OCR when text/DOM incomplete.
    * unavailable = no metrics obtained.
    */
-  metricsSource: "author_retrieval" | "screenshot_ocr" | "unavailable";
+  metricsSource:
+    | "author_retrieval"
+    | "screenshot_dom"
+    | "screenshot_ocr"
+    | "unavailable";
   documents: ScopusDocumentRecord[];
   documentsTotalReported: number | null;
   documentsRetrieved: number;

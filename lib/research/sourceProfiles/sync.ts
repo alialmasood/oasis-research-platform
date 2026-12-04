@@ -306,7 +306,8 @@ export async function syncIndependentSource(args: {
             ? (existing.payload as import("./types").ScopusPayload)
             : null;
         if (
-          prev?.metricsSource === "screenshot_ocr" &&
+          (prev?.metricsSource === "screenshot_ocr" ||
+            prev?.metricsSource === "screenshot_dom") &&
           prev.citationsCount.available &&
           prev.citationsCount.value != null &&
           prev.documentsCount.available &&
@@ -366,8 +367,10 @@ export async function syncIndependentSource(args: {
           existing.payload &&
           typeof existing.payload === "object" &&
           (existing.payload as { source?: string }).source === "SCOPUS" &&
-          (existing.payload as import("./types").ScopusPayload).metricsSource ===
-            "screenshot_ocr"
+          ((existing.payload as import("./types").ScopusPayload).metricsSource ===
+            "screenshot_ocr" ||
+            (existing.payload as import("./types").ScopusPayload)
+              .metricsSource === "screenshot_dom")
         ) {
           await releaseSourceLock({
             userId: args.userId,
@@ -701,9 +704,10 @@ export async function syncIndependentSource(args: {
     }
 
     const now = new Date();
-    const usedScreenshotOcr =
+    const usedScopusPreviewCapture =
       outcome.payload?.source === "SCOPUS" &&
-      outcome.payload.metricsSource === "screenshot_ocr";
+      (outcome.payload.metricsSource === "screenshot_ocr" ||
+        outcome.payload.metricsSource === "screenshot_dom");
     const usedRgDom =
       outcome.payload?.source === "RESEARCHGATE" &&
       outcome.payload.metricsSource === "screenshot_dom";
@@ -713,7 +717,7 @@ export async function syncIndependentSource(args: {
     const usedWosDom =
       outcome.payload?.source === "WEB_OF_SCIENCE" &&
       outcome.payload.metricsSource === "screenshot_dom";
-    const ttl = usedScreenshotOcr
+    const ttl = usedScopusPreviewCapture
       ? getScopusScreenshotOcrTtlMs()
       : usedRgDom
         ? getResearchGateScreenshotTtlMs()
@@ -863,10 +867,12 @@ export async function maybeRefreshExpiredScopusScreenshotOcr(args: {
   if (scopus.syncing) return false;
 
   const payload = scopus.payload;
-  const wasOcr =
-    payload?.source === "SCOPUS" && payload.metricsSource === "screenshot_ocr";
+  const wasPreviewCapture =
+    payload?.source === "SCOPUS" &&
+    (payload.metricsSource === "screenshot_ocr" ||
+      payload.metricsSource === "screenshot_dom");
   const emptyStale = scopus.status === "STALE" && !payload;
-  const expiredOcr = scopus.status === "STALE" && wasOcr;
+  const expiredOcr = scopus.status === "STALE" && wasPreviewCapture;
   const metricsMissing =
     payload?.source === "SCOPUS" &&
     payload.metricsSource === "unavailable" &&
