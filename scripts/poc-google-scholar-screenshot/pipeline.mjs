@@ -1,0 +1,538 @@
+/**
+ * Google Scholar citations profile capture (DOM-first).
+ *
+ * Metrics: Citations / h-index / i10-index (All + Since …)
+ * Chart: citations by year
+ * Table: TITLE / CITED BY / YEAR (+ authors, venue)
+ *
+ * Usage:
+ *   $env:GS_POC_ALLOW_AUTOMATED='1'; node pipeline.mjs --user NpZtww0AAAAJ
+ *   node pipeline.mjs --url "https://scholar.google.com/citations?user=NpZtww0AAAAJ&hl=en" --wait-human
+ *
+ * No CAPTCHA bypass — headed --wait-human for manual unlock; session in .browser-profile.
+ */
+import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = path.join(__dirname, "output");
+
+function parseArgs(argv) {
+  const out = {
+    url: null,
+    user: null,
+    headed: true,
+    headless: false,
+    cleanup: true,
+    waitHuman: null,
+    waitHumanMs: 5 * 60_000,
+  };
+  for (let i = 2; i < argv.length; i += 1) {
+    if (argv[i] === "--url") out.url = argv[++i];
+    if (argv[i] === "--user") out.user = argv[++i];
+    if (argv[i] === "--headed") out.headed = true;
+    if (argv[i] === "--headless") {
+      out.headless = true;
+      out.headed = false;
+    }
+    if (argv[i] === "--cleanup") out.cleanup = true;
+    if (argv[i] === "--keep-images") out.cleanup = false;
+    if (argv[i] === "--wait-human") out.waitHuman = true;
+    if (argv[i] === "--no-wait-human") out.waitHuman = false;
+    if (argv[i] === "--wait-human-ms") {
+      const n = Number(argv[++i]);
+      if (Number.isFinite(n) && n >= 30_000) out.waitHumanMs = Math.floor(n);
+    }
+  }
+  if (process.env.GS_OCR_CLEANUP === "0" || process.env.GS_OCR_CLEANUP === "false") {
+    out.cleanup = false;
+  }
+  const envWait = (process.env.GS_WAIT_HUMAN || "").trim().toLowerCase();
+  if (out.waitHuman == null) {
+    if (envWait === "0" || envWait === "false" || envWait === "no") out.waitHuman = false;
+    else if (envWait === "1" || envWait === "true" || envWait === "yes") out.waitHuman = true;
+    else out.waitHuman = !out.headless;
+  }
+  return out;
+}
+
+function buildUrl(userId) {
+  const id = String(userId || "").trim();
+  return `https://scholar.google.com/citations?user=${encodeURIComponent(id)}&hl=en`;
+}
+
+function extractUser(url) {
+  try {
+    const u = new URL(url);
+    return u.searchParams.get("user");
+  } catch {
+    return null;
+  }
+}
+
+async function deleteIfExists(filePath) {
+  if (!filePath) return;
+  try {
+    await unlink(filePath);
+  } catch {
+    // ignore
+  }
+}
+
+async function sweepPngDir(dir) {
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    await Promise.all(
+      entries.map(async (ent) => {
+        const full = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          await sweepPngDir(full);
+          return;
+        }
+        if (/\.(png|jpg|jpeg|webp)$/i.test(ent.name)) await deleteIfExists(full);
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+async function pageBodyText(page) {
+  return page.locator("body").innerText().catch(() => "");
+}
+
+async function hasScholarContent(page) {
+  const text = await pageBodyText(page);
+  return (
+    (/Cited by/i.test(text) && /h-index/i.test(text)) ||
+    /gsc_a_tr|TITLE/i.test(await page.content().catch(() => ""))
+  );
+}
+
+async function detectGate(page, httpStatus = 0) {
+  const url = page.url();
+  const title = await page.title().catch(() => "");
+  const text = await pageBodyText(page);
+  const blob = `${url}\n${title}\n${text}`.toLowerCase();
+  if (httpStatus === 403 || httpStatus === 401) {
+    return { kind: "http_auth", detail: `HTTP ${httpStatus}` };
+  }
+  if (
+    /captcha|unusual traffic|not a robot|sorry|enable cookies|please show you/i.test(
+      blob
+    )
+  ) {
+    return { kind: "bot_challenge", detail: "CAPTCHA / unusual traffic" };
+  }
+  if (/sign in|log in/.test(blob) && !/cited by|h-index/i.test(text)) {
+    return { kind: "sign_in", detail: "Login wall" };
+  }
+  return null;
+}
+
+async function waitForHuman(page, opts) {
+  const { timeoutMs, httpStatus } = opts;
+  const deadline = Date.now() + timeoutMs;
+  let announced = false;
+  while (Date.now() < deadline) {
+    if (await hasScholarContent(page)) {
+      if (announced) console.error("[gs-pipeline] content visible — continuing.");
+      return true;
+    }
+    const gate = await detectGate(page, httpStatus);
+    if (gate && !announced) {
+      announced = true;
+      console.error("");
+      console.error("══════════════════════════════════════════════════");
+      console.error("[gs-pipeline] بوابة حماية — لا نتجاوزها آلياً");
+      console.error(`[gs-pipeline] ${gate.kind}: ${gate.detail}`);
+      console.error(
+        `[gs-pipeline] أكمل التحقق في المتصفح (حد أقصى ${Math.round(timeoutMs / 1000)} ث)…`
+      );
+      console.error("══════════════════════════════════════════════════");
+      console.error("");
+    }
+    await page.waitForTimeout(2000);
+  }
+  return hasScholarContent(page);
+}
+
+async function clickShowMore(page, maxClicks = 25) {
+  for (let i = 0; i < maxClicks; i += 1) {
+    const btn = page.locator("#gsc_bpf_more, button#gsc_bpf_more").first();
+    const visible = await btn.isVisible().catch(() => false);
+    if (!visible) break;
+    const disabled = await btn.isDisabled().catch(() => true);
+    if (disabled) break;
+    await btn.click({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(900);
+  }
+}
+
+async function extractAll(page) {
+  return page.evaluate(() => {
+    const parseIntSafe = (raw) => {
+      const cleaned = String(raw ?? "")
+        .replace(/,/g, "")
+        .replace(/[^\d-]/g, "")
+        .trim();
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+    const absUrl = (href) => {
+      if (!href) return null;
+      try {
+        return new URL(href, location.origin).toString();
+      } catch {
+        return href;
+      }
+    };
+
+    const displayName =
+      document.querySelector("#gsc_prf_in")?.textContent?.trim() ||
+      document.querySelector("#gsc_prf_in a")?.textContent?.trim() ||
+      null;
+
+    const affiliation =
+      document.querySelector(".gsc_prf_il")?.textContent?.trim() || null;
+
+    const interests = Array.from(document.querySelectorAll("#gsc_prf_int a"))
+      .map((a) => (a.textContent || "").trim())
+      .filter(Boolean);
+
+    // Cited by table: rows Citations / h-index / i10-index × All / Recent
+    let citationsAll = null;
+    let citationsRecent = null;
+    let hIndexAll = null;
+    let hIndexRecent = null;
+    let i10IndexAll = null;
+    let i10IndexRecent = null;
+
+    const rows = document.querySelectorAll("#gsc_rsb_st tbody tr");
+    rows.forEach((tr) => {
+      const label = (
+        tr.querySelector(".gsc_rsb_st_lbl, td")?.textContent || ""
+      )
+        .trim()
+        .toLowerCase();
+      const cells = Array.from(tr.querySelectorAll(".gsc_rsb_std, td")).map(
+        (td) => parseIntSafe(td.textContent)
+      );
+      // Typical: [labelCell?, all, recent] — prefer .gsc_rsb_std only
+      const nums = Array.from(tr.querySelectorAll(".gsc_rsb_std")).map((td) =>
+        parseIntSafe(td.textContent)
+      );
+      const all = nums[0] ?? cells.find((n) => n != null) ?? null;
+      const recent = nums[1] ?? null;
+      if (/citation/.test(label)) {
+        citationsAll = all;
+        citationsRecent = recent;
+      } else if (/h-index|h index/.test(label)) {
+        hIndexAll = all;
+        hIndexRecent = recent;
+      } else if (/i10/.test(label)) {
+        i10IndexAll = all;
+        i10IndexRecent = recent;
+      }
+    });
+
+    // Fallback: parse metrics from body text (layout-independent)
+    // This is important on mobile where DOM selectors can break.
+    const bodyText = (document.body?.innerText || "").replace(/\u00a0/g, " ");
+    if (citationsAll == null) {
+      const m = bodyText.match(/Cited by\s*([0-9][0-9,]*)/i);
+      if (m) citationsAll = parseIntSafe(m[1]);
+    }
+    if (hIndexAll == null) {
+      const m = bodyText.match(/h[-\s]?index\s*([0-9][0-9,]*)/i);
+      if (m) hIndexAll = parseIntSafe(m[1]);
+    }
+    if (i10IndexAll == null) {
+      const m = bodyText.match(/i10[-\s]?index\s*([0-9][0-9,]*)/i);
+      if (m) i10IndexAll = parseIntSafe(m[1]);
+    }
+
+    // Citations by year from graph bars / tooltips
+    const citationsByYear = {};
+    document.querySelectorAll("#gsc_rsb_cit .gsc_g_t, #gsc_rsb_cit a.gsc_g_a").forEach(
+      (el) => {
+        // Year labels
+      }
+    );
+    // Scholar graph: spans with style height + year text nearby
+    const yearLabels = Array.from(
+      document.querySelectorAll("#gsc_rsb_cit .gsc_g_t")
+    ).map((el) => (el.textContent || "").trim());
+    const bars = Array.from(
+      document.querySelectorAll("#gsc_rsb_cit a.gsc_g_a, #gsc_rsb_cit span.gsc_g_al")
+    );
+    // Prefer tooltip titles on bars: "28" with year from paired labels
+    const barValues = Array.from(
+      document.querySelectorAll("#gsc_rsb_cit a.gsc_g_a")
+    ).map((a) => {
+      const title = a.getAttribute("title") || a.textContent || "";
+      return parseIntSafe(title);
+    });
+    if (yearLabels.length && barValues.length) {
+      const n = Math.min(yearLabels.length, barValues.length);
+      for (let i = 0; i < n; i += 1) {
+        const y = yearLabels[i];
+        if (/^(19|20)\d{2}$/.test(y) && barValues[i] != null) {
+          citationsByYear[y] = barValues[i];
+        }
+      }
+    }
+    // Fallback: parse "#gsc_rsb_cit" text pairs
+    if (!Object.keys(citationsByYear).length) {
+      const graphText = document.querySelector("#gsc_rsb_cit")?.innerText || "";
+      const years = [...graphText.matchAll(/\b(20\d{2})\b/g)].map((m) => m[1]);
+      // Sometimes values appear as separate numbers above years — skip fragile fallback
+      void years;
+    }
+
+    const publications = [];
+    document.querySelectorAll("#gsc_a_b .gsc_a_tr").forEach((tr) => {
+      const titleA = tr.querySelector(".gsc_a_at");
+      const title = (titleA?.textContent || "").replace(/\s+/g, " ").trim();
+      if (!title) return;
+      const url = absUrl(titleA?.getAttribute("href"));
+      const gray = tr.querySelectorAll(".gs_gray");
+      const authors = gray[0]?.textContent?.trim() || null;
+      const venue = gray[1]?.textContent?.trim() || null;
+      const citedText =
+        tr.querySelector(".gsc_a_c a, .gsc_a_ac")?.textContent ||
+        tr.querySelector(".gsc_a_c")?.textContent ||
+        "";
+      const citedBy = parseIntSafe(citedText);
+      const yearText = tr.querySelector(".gsc_a_y span, .gsc_a_y")?.textContent;
+      const year = parseIntSafe(yearText);
+      publications.push({
+        title,
+        authors,
+        venue,
+        year,
+        citedBy,
+        url,
+      });
+    });
+
+    return {
+      displayName,
+      affiliation,
+      interests,
+      citationsAll,
+      citationsRecent,
+      hIndexAll,
+      hIndexRecent,
+      i10IndexAll,
+      i10IndexRecent,
+      citationsByYear,
+      publications,
+      publicationsTruncated: false,
+    };
+  });
+}
+
+function countFound(metrics) {
+  let n = 0;
+  for (const k of [
+    "citationsAll",
+    "hIndexAll",
+    "i10IndexAll",
+  ]) {
+    if (metrics[k] != null) n += 1;
+  }
+  if (Array.isArray(metrics.publications) && metrics.publications.length) n += 1;
+  return n;
+}
+
+async function main() {
+  const started = Date.now();
+  const args = parseArgs(process.argv);
+  await mkdir(OUT_DIR, { recursive: true });
+
+  let user = args.user || null;
+  let url = args.url || null;
+  if (url) user = user || extractUser(url);
+  if (!url && user) url = buildUrl(user);
+  if (!url) {
+    console.log(
+      JSON.stringify({ ok: false, stage: "args", error: "missing --url or --user" })
+    );
+    process.exit(1);
+  }
+
+  const allow =
+    process.env.GS_POC_ALLOW_AUTOMATED === "1" ||
+    process.env.GS_POC_ALLOW_AUTOMATED === "true" ||
+    process.env.SCOPUS_POC_ALLOW_AUTOMATED === "1";
+  if (!allow) {
+    console.log(
+      JSON.stringify({
+        ok: false,
+        stage: "policy_gate",
+        reason: "Set GS_POC_ALLOW_AUTOMATED=1",
+        url,
+        user,
+      })
+    );
+    process.exit(2);
+  }
+
+  const { chromium } = await import("playwright");
+  const userDataDir = path.join(__dirname, ".browser-profile");
+  const preferredChannel =
+    process.env.GS_BROWSER_CHANNEL?.trim() ||
+    (process.platform === "win32" ? "chrome" : undefined);
+  const launchOpts = {
+    headless: args.headless,
+    viewport: { width: 1440, height: 900 },
+    locale: "en-US",
+  };
+  let channel = preferredChannel;
+  let context;
+  try {
+    context = await chromium.launchPersistentContext(userDataDir, {
+      ...launchOpts,
+      ...(channel ? { channel } : {}),
+    });
+  } catch (err) {
+    console.error(
+      `[gs-pipeline] channel=${channel} unavailable; Chromium fallback (${err instanceof Error ? err.message : err})`
+    );
+    channel = undefined;
+    context = await chromium.launchPersistentContext(userDataDir, launchOpts);
+  }
+  const page = context.pages()[0] || (await context.newPage());
+
+  let screenshotPath = null;
+  try {
+    console.error(
+      `[gs-pipeline] opening ${url} (headed=${!args.headless}, waitHuman=${args.waitHuman}, channel=${channel || "chromium"})`
+    );
+    const response = await page.goto(url, {
+      waitUntil: "domcontentloaded",
+      timeout: 90_000,
+    });
+    const status = response?.status() ?? 0;
+    await page.waitForTimeout(3500);
+
+    let ready = await hasScholarContent(page);
+    if (!ready) {
+      if (args.waitHuman && !args.headless) {
+        ready = await waitForHuman(page, {
+          timeoutMs: args.waitHumanMs,
+          httpStatus: status,
+        });
+      } else {
+        const gate = await detectGate(page, status);
+        screenshotPath = path.join(
+          OUT_DIR,
+          `gs-${user || "unknown"}-${Date.now()}.png`
+        );
+        await page.screenshot({ path: screenshotPath, fullPage: false });
+        const result = {
+          ok: false,
+          stage: "navigation_blocked",
+          url,
+          user,
+          httpStatus: status,
+          finalUrl: page.url(),
+          gate: gate || { kind: "metrics_missing", detail: "scholar content not found" },
+          screenshot: screenshotPath,
+          reason:
+            "Stopped on auth/CAPTCHA/empty — no bypass. Re-run headed with --wait-human once.",
+          elapsedMs: Date.now() - started,
+        };
+        await writeFile(
+          path.join(OUT_DIR, "pipeline-result.json"),
+          JSON.stringify(result, null, 2),
+          "utf8"
+        );
+        console.log(JSON.stringify(result, null, 2));
+        if (args.cleanup) await sweepPngDir(OUT_DIR);
+        process.exit(3);
+      }
+    }
+
+    await page
+      .locator("#gsc_rsb_st, #gsc_a_t, #gsc_prf_in")
+      .first()
+      .waitFor({ timeout: args.waitHuman ? 60_000 : 25_000 })
+      .catch(() => undefined);
+
+    // Expand publication list (SHOW MORE)
+    await clickShowMore(page, 30);
+
+    const metrics = await extractAll(page);
+    // Soft cap
+    const MAX = 200;
+    if (Array.isArray(metrics.publications) && metrics.publications.length > MAX) {
+      metrics.publications = metrics.publications.slice(0, MAX);
+      metrics.publicationsTruncated = true;
+    }
+    const found = countFound(metrics);
+    ready = found >= 2;
+
+    screenshotPath = path.join(
+      OUT_DIR,
+      `gs-${user || "unknown"}-${Date.now()}.png`
+    );
+    await page.screenshot({ path: screenshotPath, fullPage: false });
+
+    const result = {
+      ok: ready,
+      stage: ready ? "complete" : "partial",
+      url,
+      user,
+      finalUrl: page.url(),
+      screenshot: { path: screenshotPath },
+      metrics,
+      foundFields: found,
+      elapsedMs: Date.now() - started,
+    };
+
+    await writeFile(
+      path.join(OUT_DIR, "pipeline-result.json"),
+      JSON.stringify(
+        {
+          ...result,
+          screenshot: { path: args.cleanup ? null : screenshotPath },
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+    console.log(JSON.stringify(result, null, 2));
+    if (args.cleanup) {
+      await deleteIfExists(screenshotPath);
+      await sweepPngDir(OUT_DIR);
+    }
+    process.exit(ready ? 0 : 4);
+  } finally {
+    await context.close();
+  }
+}
+
+main().catch(async (err) => {
+  const payload = {
+    ok: false,
+    stage: "fatal",
+    error: err instanceof Error ? err.message : String(err),
+  };
+  try {
+    await mkdir(OUT_DIR, { recursive: true });
+    await writeFile(
+      path.join(OUT_DIR, "pipeline-result.json"),
+      JSON.stringify(payload, null, 2),
+      "utf8"
+    );
+  } catch {
+    // ignore
+  }
+  console.error(JSON.stringify(payload));
+  process.exit(1);
+});
