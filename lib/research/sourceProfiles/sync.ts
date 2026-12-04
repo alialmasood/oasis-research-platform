@@ -91,6 +91,13 @@ async function stageIdentityChange(args: {
     // Same id, raw URL may have changed — expire so UI shows STALE and sync refreshes.
     const existing = await readSourceCache(args.userId, args.source);
     if (existing?.externalId === args.nextId) {
+      const stagedPayload: SourcePayload | Record<string, never> =
+        existing.payload != null &&
+        typeof existing.payload === "object" &&
+        !Array.isArray(existing.payload) &&
+        "source" in existing.payload
+          ? (existing.payload as SourcePayload)
+          : {};
       await writeSourceCache({
         userId: args.userId,
         source: args.source,
@@ -100,9 +107,7 @@ async function stageIdentityChange(args: {
           | "STALE"
           | "UNAVAILABLE"
           | "MISSING_LINK",
-        payload:
-          (existing.payload as SourcePayload | Record<string, never> | null) ??
-          {},
+        payload: stagedPayload,
         errorCode: existing.errorCode,
         errorMessage: existing.errorMessage,
         fetchedAt: existing.fetchedAt,
