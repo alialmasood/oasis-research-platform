@@ -72,6 +72,82 @@ function normalizeItems(raw: unknown): ResearchGateItem[] {
   return out;
 }
 
+function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseResearchGateBodyText(text: string): ResearchGateDomMetrics | null {
+  const body = String(text || "");
+  const num = (raw: string | undefined | null): number | null => {
+    if (!raw) return null;
+    const n = Number(String(raw).replace(/,/g, "").trim());
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  const dec = (raw: string | undefined | null): number | null => {
+    if (!raw) return null;
+    const n = Number(String(raw).replace(/,/g, "").trim());
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  const researchInterestScore = dec(
+    body.match(/Research\s*Interest(?:\s*Score)?\s*([0-9]+(?:\.[0-9]+)?)/i)?.[1]
+  );
+  const citations = num(body.match(/\bCitations?\s*([0-9][0-9,]*)\b/i)?.[1]);
+  const hIndex = num(body.match(/\bh-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
+  const researchItemsCount = num(
+    body.match(/\bResearch\s*\(\s*([0-9][0-9,]*)\s*\)/i)?.[1]
+  );
+
+  if (
+    researchInterestScore == null &&
+    citations == null &&
+    hIndex == null &&
+    researchItemsCount == null
+  ) {
+    return null;
+  }
+
+  return {
+    researchInterestScore,
+    citations,
+    hIndex,
+    researchItemsCount,
+    items: [],
+    itemsTruncated: false,
+  };
+}
+
+async function tryResearchGateTextFirst(profileSlug: string): Promise<ResearchGateDomMetrics | null> {
+  const profileUrl = buildResearchGateProfileUrl(profileSlug);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    const res = await fetch(profileUrl, {
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const text = stripHtmlToText(html);
+    return parseResearchGateBodyText(text);
+  } catch {
+    return null;
+  }
+}
+
 function pocRootDir(): string {
   return path.join(process.cwd(), "scripts", "poc-researchgate-screenshot");
 }
@@ -226,6 +302,10 @@ export async function runResearchGateScreenshotDom(
 ): Promise<ResearchGateDomMetrics | null> {
   const id = profileSlug.trim();
   if (!id) return null;
+
+  // Preferred path: parse metrics from page text (works regardless of viewport/layout).
+  const fromText = await tryResearchGateTextFirst(id);
+  if (fromText) return fromText;
 
   return withLock(async () => {
     const cwd = pocRootDir();

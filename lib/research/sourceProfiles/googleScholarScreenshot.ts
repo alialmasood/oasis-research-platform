@@ -78,6 +78,82 @@ function normalizeYearMap(raw: unknown): Record<string, number> {
   return out;
 }
 
+function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseScholarBodyText(text: string): GoogleScholarDomMetrics | null {
+  const body = String(text || "");
+  const num = (raw: string | undefined | null): number | null => {
+    if (!raw) return null;
+    const n = Number(String(raw).replace(/,/g, "").trim());
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  const citationsAll = num(body.match(/\bCited\s*by\s*([0-9][0-9,]*)\b/i)?.[1]);
+  const hIndexAll = num(body.match(/\bh-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
+  const i10IndexAll = num(body.match(/\bi10-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
+
+  // Optional "since YYYY" values (if present in text)
+  const citationsRecent = num(
+    body.match(/\bCited\s*by\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
+  );
+  const hIndexRecent = num(
+    body.match(/\bh-?\s*index\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
+  );
+  const i10IndexRecent = num(
+    body.match(/\bi10-?\s*index\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
+  );
+
+  if (citationsAll == null && hIndexAll == null && i10IndexAll == null) {
+    return null;
+  }
+
+  return {
+    citationsAll,
+    citationsRecent,
+    hIndexAll,
+    hIndexRecent,
+    i10IndexAll,
+    i10IndexRecent,
+    publications: [],
+    publicationsTruncated: false,
+    citationsByYear: {},
+    interests: [],
+  };
+}
+
+async function tryGoogleScholarTextFirst(userId: string): Promise<GoogleScholarDomMetrics | null> {
+  const url = buildGoogleScholarProfileUrl(userId);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    const res = await fetch(url, {
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const text = stripHtmlToText(html);
+    return parseScholarBodyText(text);
+  } catch {
+    return null;
+  }
+}
+
 function pocRootDir(): string {
   return path.join(process.cwd(), "scripts", "poc-google-scholar-screenshot");
 }
@@ -232,6 +308,10 @@ export async function runGoogleScholarScreenshotDom(
 ): Promise<GoogleScholarDomMetrics | null> {
   const id = scholarUserId.trim();
   if (!id) return null;
+
+  // Preferred path: parse from HTML body text first (viewport-independent).
+  const fromText = await tryGoogleScholarTextFirst(id);
+  if (fromText) return fromText;
 
   return withLock(async () => {
     const cwd = pocRootDir();
