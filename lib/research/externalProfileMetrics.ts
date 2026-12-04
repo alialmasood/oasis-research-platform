@@ -163,13 +163,105 @@ export function extractScopusAuthorId(raw?: string | null): string | null {
   return match?.[1] ?? null;
 }
 
-/** استخراج ResearcherID من رابط Web of Science إن وُجد */
+/**
+ * استخراج معرّف Web of Science من الرابط إن وُجد.
+ * يدعم:
+ * - ResearcherID الكلاسيكي: A-1234-5678 أو /rid/A-1234-5678
+ * - Author Record الحديث: /wos/author/record/MIT-7472-2025 أو المعرّف وحده
+ */
 export function extractWebOfScienceResearcherId(raw?: string | null): string | null {
   if (!raw?.trim()) return null;
-  const match =
-    raw.trim().match(/\b([A-Z]-\d{4}-\d{4})\b/i) ||
-    raw.trim().match(/\/rid\/([A-Z]-\d{4}-\d{4})/i);
-  return match?.[1]?.toUpperCase() ?? null;
+  const value = raw.trim();
+
+  const classic =
+    value.match(/\b([A-Z]-\d{4}-\d{4})\b/i) ||
+    value.match(/\/rid\/([A-Z]-\d{4}-\d{4})/i);
+  if (classic?.[1]) return classic[1].toUpperCase();
+
+  const recordPath = value.match(
+    /\/author\/record\/([A-Za-z0-9][A-Za-z0-9._-]{2,80})\/?/i
+  );
+  if (recordPath?.[1]) return recordPath[1].toUpperCase();
+
+  // Bare modern record id, e.g. MIT-7472-2025
+  if (/^[A-Za-z][A-Za-z0-9]*-\d{3,}-\d{3,}$/.test(value)) {
+    return value.toUpperCase();
+  }
+
+  // Bare numeric author/record id, e.g. 3597319
+  if (/^\d{5,12}$/.test(value)) {
+    return value;
+  }
+
+  return null;
+}
+
+/** رابط الملف العام من معرّف WoS (كلاسيكي أو author/record). */
+export function buildWebOfScienceProfileUrl(id: string): string {
+  const rid = id.trim();
+  if (/^[A-Z]-\d{4}-\d{4}$/i.test(rid)) {
+    return `https://www.webofscience.com/wos/author/rid/${encodeURIComponent(rid.toUpperCase())}`;
+  }
+  return `https://www.webofscience.com/wos/author/record/${encodeURIComponent(rid)}`;
+}
+
+/**
+ * Extract ResearchGate profile slug from a URL or bare slug.
+ * e.g. https://www.researchgate.net/profile/Ali-Almasood-2 → Ali-Almasood-2
+ */
+export function extractResearchGateProfileSlug(
+  raw?: string | null
+): string | null {
+  if (!raw?.trim()) return null;
+  const value = raw.trim();
+  const pathMatch = value.match(/researchgate\.net\/profile\/([^/?#]+)/i);
+  if (pathMatch?.[1]) return decodeURIComponent(pathMatch[1]);
+  try {
+    const u = new URL(value.startsWith("http") ? value : `https://${value}`);
+    const m = u.pathname.match(/\/profile\/([^/?#]+)/i);
+    if (m?.[1] && /researchgate\.net$/i.test(u.hostname)) {
+      return decodeURIComponent(m[1]);
+    }
+  } catch {
+    // fall through
+  }
+  if (
+    /^[A-Za-z0-9][A-Za-z0-9._-]{1,120}$/.test(value) &&
+    !value.includes("/")
+  ) {
+    return value;
+  }
+  return null;
+}
+
+export function buildResearchGateProfileUrl(slug: string): string {
+  const s = slug.trim().replace(/^\/+|\/+$/g, "");
+  return `https://www.researchgate.net/profile/${encodeURIComponent(s)}`;
+}
+
+/**
+ * Extract Google Scholar user id from a citations URL or bare id.
+ * e.g. https://scholar.google.com/citations?user=NpZtww0AAAAJ&hl=ar → NpZtww0AAAAJ
+ */
+export function extractGoogleScholarUserId(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const value = raw.trim();
+  try {
+    const u = new URL(value.startsWith("http") ? value : `https://${value}`);
+    const user = u.searchParams.get("user");
+    if (user && /^[\w-]{5,64}$/.test(user)) return user;
+  } catch {
+    // fall through
+  }
+  const m = value.match(/[?&]user=([\w-]{5,64})/i);
+  if (m?.[1]) return m[1];
+  if (/^[\w-]{5,64}$/.test(value) && /AAAAJ$/i.test(value)) return value;
+  return null;
+}
+
+export function buildGoogleScholarProfileUrl(userId: string): string {
+  const id = userId.trim();
+  return `https://scholar.google.com/citations?user=${encodeURIComponent(id)}&hl=en`;
 }
 
 function normalizeName(value: string): string {

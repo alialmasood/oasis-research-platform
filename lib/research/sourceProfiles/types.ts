@@ -1,4 +1,10 @@
-export type IndependentSource = "ORCID" | "SCOPUS" | "WEB_OF_SCIENCE";
+export type IndependentSource =
+  | "ORCID"
+  | "SCOPUS"
+  | "RESEARCHGATE"
+  | "GOOGLE_SCHOLAR"
+  /** @deprecated kept for leftover cache rows; UI uses RESEARCHGATE */
+  | "WEB_OF_SCIENCE";
 
 export type SourceFetchStatus =
   | "READY"
@@ -37,15 +43,44 @@ export type OrcidPayload = {
   works: OrcidWorkRecord[];
 };
 
+export type ScopusDocumentRecord = {
+  title: string;
+  year: number | null;
+  coverDate: string | null;
+  doi: string | null;
+  eid: string | null;
+  /** Per-document cited-by from Scopus Search (not author-level metric). */
+  citedByCount: number | null;
+  publicationName: string | null;
+  aggregationType: string | null;
+  url: string | null;
+};
+
 export type ScopusPayload = {
   source: "SCOPUS";
   externalId: string;
   profileUrl: string;
   displayName: string | null;
+  /** Official author-level Citations Count from Author Retrieval. */
   citationsCount: NullableMetric;
+  /** Official Citing Documents Count from Author Retrieval. */
   citingDocumentsCount: NullableMetric;
+  /** Official Documents Count from Author Retrieval. */
   documentsCount: NullableMetric;
+  /** Official H-Index from Author Retrieval — never locally calculated. */
   hIndex: NullableMetric;
+  /**
+   * author_retrieval = Elsevier Author Retrieval METRICS.
+   * screenshot_ocr = digits read from Scopus Preview page screenshot (fallback).
+   * unavailable = no metrics obtained.
+   */
+  metricsSource: "author_retrieval" | "screenshot_ocr" | "unavailable";
+  documents: ScopusDocumentRecord[];
+  documentsTotalReported: number | null;
+  documentsRetrieved: number;
+  documentsTruncated: boolean;
+  documentsError: string | null;
+  notes: string[];
 };
 
 export type ClarivateCoreMetrics = {
@@ -80,10 +115,85 @@ export type ClarivatePayload = {
   displayName: string | null;
   core: ClarivateCoreMetrics;
   profileSummary: ClarivateProfileSummary;
+  /**
+   * researcher_api = Clarivate Researcher API.
+   * screenshot_dom = Metrics section from author page (DOM/screenshot fallback).
+   * unavailable = no metrics obtained.
+   */
+  metricsSource: "researcher_api" | "screenshot_dom" | "unavailable";
   apiNotes: string[];
 };
 
-export type SourcePayload = OrcidPayload | ScopusPayload | ClarivatePayload;
+/** One publication row from a Google Scholar citations profile. */
+export type GoogleScholarPublication = {
+  title: string;
+  authors: string | null;
+  venue: string | null;
+  year: number | null;
+  citedBy: number | null;
+  url: string | null;
+};
+
+export type GoogleScholarPayload = {
+  source: "GOOGLE_SCHOLAR";
+  externalId: string;
+  profileUrl: string;
+  displayName: string | null;
+  affiliation: string | null;
+  interests: string[];
+  citationsAll: NullableMetric;
+  citationsRecent: NullableMetric;
+  hIndexAll: NullableMetric;
+  hIndexRecent: NullableMetric;
+  i10IndexAll: NullableMetric;
+  i10IndexRecent: NullableMetric;
+  /** e.g. { "2019": 4, "2020": 7, ... } from the citations bar chart */
+  citationsByYear: Record<string, number>;
+  publications: GoogleScholarPublication[];
+  publicationsRetrieved: number;
+  publicationsTruncated: boolean;
+  metricsSource: "screenshot_dom" | "unavailable";
+  notes: string[];
+};
+
+/** One research item from ResearchGate profile / Research tab. */
+export type ResearchGateItem = {
+  title: string;
+  publicationDate: string | null;
+  year: number | null;
+  reads: number | null;
+  citations: number | null;
+  url: string | null;
+  type: string | null;
+  authors: string[];
+  description: string | null;
+};
+
+/** Profile header metrics + research list from ResearchGate (DOM / screenshot). */
+export type ResearchGatePayload = {
+  source: "RESEARCHGATE";
+  externalId: string;
+  profileUrl: string;
+  displayName: string | null;
+  /** e.g. 3.0 — may be fractional */
+  researchInterestScore: NullableMetric;
+  citations: NullableMetric;
+  hIndex: NullableMetric;
+  /** Count from Research (N) tab */
+  researchItemsCount: NullableMetric;
+  items: ResearchGateItem[];
+  itemsRetrieved: number;
+  itemsTruncated: boolean;
+  metricsSource: "screenshot_dom" | "unavailable";
+  notes: string[];
+};
+
+export type SourcePayload =
+  | OrcidPayload
+  | ScopusPayload
+  | ResearchGatePayload
+  | GoogleScholarPayload
+  | ClarivatePayload;
 
 export type SourceProfileView = {
   source: IndependentSource;

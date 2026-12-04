@@ -82,6 +82,8 @@ const DEPARTMENT_EN: Record<string, string> = {
   "الانتاج الحيواني": "Animal Production",
   "المكائن والآلات الزراعية": "Agricultural Machinery",
   "المحاصيل الحقلية": "Field Crops",
+  "وحدة الاستزراع المائي": "Aquaculture Unit",
+  "وحدة النباتات الطبية والعطرية": "Medicinal and Aromatic Plants Unit",
   "فرع الصيدلانيات": "Pharmaceutics Branch",
   "فرع الكيمياء الصيدلانية": "Pharmaceutical Chemistry Branch",
   "فرع العلوم المختبرية السريرية": "Clinical Laboratory Sciences Branch",

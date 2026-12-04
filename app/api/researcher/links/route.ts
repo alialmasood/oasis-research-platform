@@ -106,7 +106,13 @@ export async function PUT(request: Request) {
 
   const previous = await prisma.researcherLinks.findUnique({
     where: { userId: user.id },
-    select: { orcid: true, scopus: true, webOfScience: true },
+    select: {
+      orcid: true,
+      scopus: true,
+      webOfScience: true,
+      researchGate: true,
+      googleScholar: true,
+    },
   });
 
   const updated = await prisma.researcherLinks.upsert({
@@ -128,6 +134,8 @@ export async function PUT(request: Request) {
         orcid: updated.orcid,
         scopus: updated.scopus,
         webOfScience: updated.webOfScience,
+        researchGate: updated.researchGate,
+        googleScholar: updated.googleScholar,
       },
     });
   }

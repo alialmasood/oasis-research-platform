@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import {
+  applySessionCookie,
+  SESSION_COOKIE_MAX_AGE_SECONDS,
+} from "@/lib/sessionCookie";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -131,6 +135,11 @@ export function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next();
+  // تمديد عمر كوكي الجلسة عند كل زيارة محمية (منزلق) —
+  // يمنع حذف الكوكي على الموبايل/Safari بعد أيام دون «تسجيل خروج».
+  if (session?.value) {
+    applySessionCookie(response, session.value, SESSION_COOKIE_MAX_AGE_SECONDS);
+  }
   addSecurityHeaders(response);
   return response;
 }

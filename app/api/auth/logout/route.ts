@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { clearSessionCookie } from "@/lib/sessionCookie";
 
 export async function POST() {
-  const cookieStore = await cookies();
-  cookieStore.set("session", "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-    path: "/",
-  });
-
-  return NextResponse.json({ success: true });
+  const response = NextResponse.json({ success: true });
+  clearSessionCookie(response);
+  return response;
 }

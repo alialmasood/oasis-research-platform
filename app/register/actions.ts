@@ -14,11 +14,26 @@ const registerSchema = z.object({
     }),
   password: z.string().min(8, "كلمة المرور يجب أن تكون 8 أحرف على الأقل"),
   confirmPassword: z.string(),
-  fullNameAr: z.string().min(1, "الاسم بالعربية مطلوب"),
-  fullNameEn: z.string().min(1, "الاسم بالإنجليزية مطلوب"),
+  fullNameAr: z
+    .string()
+    .min(1, "الاسم بالعربية مطلوب")
+    .regex(
+      /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*$/,
+      "الاسم بالعربية يجب أن يحتوي أحرفاً عربية فقط"
+    ),
+  fullNameEn: z
+    .string()
+    .min(1, "الاسم بالإنجليزية مطلوب")
+    .regex(
+      /^[A-Za-z]+(?:\s+[A-Za-z]+)*$/,
+      "الاسم بالإنجليزية يجب أن يحتوي أحرفاً إنجليزية فقط"
+    ),
   phone: z
     .string()
-    .regex(/^\+964[0-9]{9,10}$/, "يجب أن يبدأ الرقم بـ +964 ويتبعه 9-10 أرقام"),
+    .regex(
+      /^\+9647\d{9}$/,
+      "رقم الهاتف غير صالح — استخدم رقماً عراقياً من 11 رقماً يبدأ بـ 07"
+    ),
   academicTitle: z.string().min(1, "اللقب العلمي مطلوب"),
   entity: z.string().min(1, "الكلية/التشكيل مطلوب"),
   department: z.string().optional(),
@@ -38,13 +53,27 @@ export async function register(formData: FormData) {
         ? departmentRaw.trim()
         : undefined;
 
+    const phoneRaw = String(formData.get("phone") ?? "").trim();
+    const phoneDigits = phoneRaw.replace(/\D/g, "");
+    // يقبل فقط 07XXXXXXXXX (11) أو الصيغة المخزّنة +9647XXXXXXXXX
+    let phoneNormalized = phoneRaw;
+    if (/^07\d{9}$/.test(phoneDigits)) {
+      phoneNormalized = `+964${phoneDigits.slice(1)}`;
+    } else if (/^9647\d{9}$/.test(phoneDigits)) {
+      phoneNormalized = `+${phoneDigits}`;
+    } else if (/^\+9647\d{9}$/.test(phoneRaw)) {
+      phoneNormalized = phoneRaw;
+    } else {
+      phoneNormalized = phoneRaw; // سيُرفض لاحقاً عبر zod إن لم يطابق +9647…
+    }
+
     const rawData = {
       email: formData.get("email") as string,
       password: formData.get("password") as string,
       confirmPassword: formData.get("confirmPassword") as string,
-      fullNameAr: formData.get("fullNameAr") as string,
-      fullNameEn: formData.get("fullNameEn") as string,
-      phone: formData.get("phone") as string,
+      fullNameAr: String(formData.get("fullNameAr") ?? "").trim(),
+      fullNameEn: String(formData.get("fullNameEn") ?? "").trim(),
+      phone: phoneNormalized,
       academicTitle: formData.get("academicTitle") as string,
       entity: formData.get("entity") as string,
       department: departmentValue,

@@ -1,13 +1,14 @@
 import { prisma } from "./db";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
+import { SESSION_COOKIE_MAX_AGE_SECONDS } from "@/lib/sessionCookie";
 
 const secret = new TextEncoder().encode(
   process.env.NEXTAUTH_SECRET || "default-secret-key-change-in-production"
 );
 
 /** مدة جلسة «تذكرني» — تبقى حتى تسجيل الخروج أو انتهاء المدة */
-export const SESSION_REMEMBER_MAX_AGE_SECONDS = 60 * 60 * 24 * 90; // 90 يوماً
+export const SESSION_REMEMBER_MAX_AGE_SECONDS = SESSION_COOKIE_MAX_AGE_SECONDS;
 export const SESSION_REMEMBER_JWT_EXP = "90d";
 /** بدون تذكرني: جلسة متصفح قصيرة */
 export const SESSION_TEMP_JWT_EXP = "12h";
@@ -318,6 +319,30 @@ export async function loginUser(
     return { user: sessionUser, token, rememberMe };
   } catch (error) {
     console.error("Error in loginUser:", error);
+    return null;
+  }
+}
+
+/**
+ * تجديد JWT للجلسة الحالية مع نفس sessionVersion — يطيل عمر الكوكي والرمز
+ * دون إجبار المستخدم على تسجيل الدخول مجدداً.
+ */
+export async function refreshSessionToken(
+  currentToken: string
+): Promise<string | null> {
+  const user = await resolveAuthenticatedSession(currentToken);
+  if (!user) return null;
+
+  try {
+    const row = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { sessionVersion: true, isActive: true },
+    });
+    if (!row || !row.isActive) return null;
+
+    return createSession(user, row.sessionVersion, SESSION_REMEMBER_JWT_EXP);
+  } catch (error) {
+    console.error("Error in refreshSessionToken:", error);
     return null;
   }
 }

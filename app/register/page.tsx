@@ -32,6 +32,33 @@ import { cn } from "@/lib/utils";
 
 const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "مدرس مساعد"];
 
+/** أحرف عربية + مسافات فقط */
+const ARABIC_NAME_RE =
+  /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*$/;
+/** أحرف إنجليزية + مسافات فقط */
+const ENGLISH_NAME_RE = /^[A-Za-z]+(?:\s+[A-Za-z]+)*$/;
+/** هاتف عراقي: 11 رقماً يبدأ بـ 07 */
+const IRAQI_PHONE_RE = /^07\d{9}$/;
+
+function filterArabicName(value: string): string {
+  return value.replace(/[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s]/g, "");
+}
+
+function filterEnglishName(value: string): string {
+  return value.replace(/[^A-Za-z\s]/g, "");
+}
+
+function filterIraqiPhone(value: string): string {
+  return value.replace(/\D/g, "").slice(0, 11);
+}
+
+/** تطبيع للتخزين: +964 ثم الرقم الوطني بدون صفر البداية */
+function normalizeIraqiPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const national = digits.startsWith("0") ? digits.slice(1) : digits;
+  return `+964${national}`;
+}
+
 function entityDepartments(entity: string): string[] {
   return DEPARTMENTS_BY_ENTITY[entity] ?? [];
 }
@@ -86,21 +113,22 @@ export default function RegisterPage() {
       newErrors.confirmPassword = "كلمات المرور غير متطابقة";
     }
 
-    if (!formData.fullNameAr) {
+    if (!formData.fullNameAr.trim()) {
       newErrors.fullNameAr = "الاسم بالعربية مطلوب";
+    } else if (!ARABIC_NAME_RE.test(formData.fullNameAr.trim())) {
+      newErrors.fullNameAr = "الاسم بالعربية يجب أن يحتوي أحرفاً عربية فقط";
     }
 
-    if (!formData.fullNameEn) {
+    if (!formData.fullNameEn.trim()) {
       newErrors.fullNameEn = "الاسم بالإنجليزية مطلوب";
+    } else if (!ENGLISH_NAME_RE.test(formData.fullNameEn.trim())) {
+      newErrors.fullNameEn = "الاسم بالإنجليزية يجب أن يحتوي أحرفاً إنجليزية فقط";
     }
 
     if (!formData.phone) {
       newErrors.phone = "رقم الهاتف مطلوب";
-    } else {
-      const phoneRegex = /^\+964[0-9]{9,10}$/;
-      if (!phoneRegex.test(formData.phone)) {
-        newErrors.phone = "يجب أن يبدأ الرقم بـ +964 ويتبعه 9-10 أرقام";
-      }
+    } else if (!IRAQI_PHONE_RE.test(formData.phone)) {
+      newErrors.phone = "أدخل رقم هاتف عراقي من 11 رقماً يبدأ بـ 07 (مثل 07XXXXXXXXX)";
     }
 
     setErrors(newErrors);
@@ -142,14 +170,7 @@ export default function RegisterPage() {
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "");
-    if (value.startsWith("964")) {
-      setFormData({ ...formData, phone: `+${value}` });
-    } else if (value.length > 0) {
-      setFormData({ ...formData, phone: `+964${value}` });
-    } else {
-      setFormData({ ...formData, phone: "+964" });
-    }
+    setFormData({ ...formData, phone: filterIraqiPhone(e.target.value) });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -165,9 +186,9 @@ export default function RegisterPage() {
       formDataToSubmit.append("email", formData.email);
       formDataToSubmit.append("password", formData.password);
       formDataToSubmit.append("confirmPassword", formData.confirmPassword);
-      formDataToSubmit.append("fullNameAr", formData.fullNameAr);
-      formDataToSubmit.append("fullNameEn", formData.fullNameEn);
-      formDataToSubmit.append("phone", formData.phone);
+      formDataToSubmit.append("fullNameAr", formData.fullNameAr.trim());
+      formDataToSubmit.append("fullNameEn", formData.fullNameEn.trim());
+      formDataToSubmit.append("phone", normalizeIraqiPhone(formData.phone));
       formDataToSubmit.append("academicTitle", formData.academicTitle);
       formDataToSubmit.append("entity", formData.entity);
       if (showDepartmentField && formData.department.trim()) {
@@ -403,9 +424,17 @@ export default function RegisterPage() {
                       type="text"
                       placeholder="أدخل الاسم الكامل بالعربية"
                       value={formData.fullNameAr}
-                      onChange={(e) => setFormData({ ...formData, fullNameAr: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          fullNameAr: filterArabicName(e.target.value),
+                        })
+                      }
                       className={cn(inputClass(!!errors.fullNameAr), "text-right")}
                       dir="rtl"
+                      lang="ar"
+                      inputMode="text"
+                      autoComplete="name"
                       required
                       disabled={loading}
                     />
@@ -423,9 +452,17 @@ export default function RegisterPage() {
                       type="text"
                       placeholder="Enter full name in English"
                       value={formData.fullNameEn}
-                      onChange={(e) => setFormData({ ...formData, fullNameEn: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          fullNameEn: filterEnglishName(e.target.value),
+                        })
+                      }
                       className={cn(inputClass(!!errors.fullNameEn), "text-left")}
                       dir="ltr"
+                      lang="en"
+                      inputMode="text"
+                      autoComplete="name"
                       required
                       disabled={loading}
                     />
@@ -441,21 +478,25 @@ export default function RegisterPage() {
                   </Label>
                   <div className="relative">
                     <Phone className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm pointer-events-none">
-                      +964
-                    </div>
                     <Input
                       id="phone"
-                      type="text"
-                      placeholder="7501234567"
-                      value={formData.phone.replace("+964", "")}
+                      type="tel"
+                      placeholder="07XXXXXXXXX"
+                      value={formData.phone}
                       onChange={handlePhoneChange}
-                      className={cn(inputClass(!!errors.phone), "pr-10 pl-16")}
+                      className={cn(inputClass(!!errors.phone), "pr-10")}
                       dir="ltr"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      maxLength={11}
+                      minLength={11}
                       required
                       disabled={loading}
                     />
                   </div>
+                  <p className="text-[11px] text-slate-500">
+                    رقم عراقي من 11 رقماً يبدأ بـ 07
+                  </p>
                   {errors.phone && <p className="text-xs text-red-600">{errors.phone}</p>}
                 </div>
 

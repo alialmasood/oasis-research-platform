@@ -1,0 +1,302 @@
+import { spawn } from "node:child_process";
+import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { buildGoogleScholarProfileUrl } from "@/lib/research/externalProfileMetrics";
+import type {
+  GoogleScholarPayload,
+  GoogleScholarPublication,
+  NullableMetric,
+} from "./types";
+
+export type GoogleScholarDomMetrics = {
+  displayName?: string | null;
+  affiliation?: string | null;
+  interests?: string[];
+  citationsAll: number | null;
+  citationsRecent: number | null;
+  hIndexAll: number | null;
+  hIndexRecent: number | null;
+  i10IndexAll: number | null;
+  i10IndexRecent: number | null;
+  citationsByYear?: Record<string, number>;
+  publications?: GoogleScholarPublication[];
+  publicationsTruncated?: boolean;
+};
+
+function asMetric(
+  value: number | null | undefined,
+  reason = "not_on_page"
+): NullableMetric {
+  if (value == null || !Number.isFinite(value)) {
+    return { value: null, available: false, reason };
+  }
+  return { value, available: true, reason: null };
+}
+
+function normalizePubs(raw: unknown): GoogleScholarPublication[] {
+  if (!Array.isArray(raw)) return [];
+  const out: GoogleScholarPublication[] = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") continue;
+    const r = row as Record<string, unknown>;
+    const title = typeof r.title === "string" ? r.title.trim() : "";
+    if (!title) continue;
+    const yearRaw = r.year;
+    const year =
+      typeof yearRaw === "number" && Number.isFinite(yearRaw)
+        ? Math.floor(yearRaw)
+        : null;
+    const citedRaw = r.citedBy;
+    let citedBy: number | null = null;
+    if (typeof citedRaw === "number" && Number.isFinite(citedRaw)) {
+      citedBy = citedRaw;
+    } else if (typeof citedRaw === "string" && citedRaw.trim()) {
+      const n = Number(String(citedRaw).replace(/,/g, ""));
+      citedBy = Number.isFinite(n) ? n : null;
+    }
+    out.push({
+      title,
+      authors: typeof r.authors === "string" ? r.authors.trim() : null,
+      venue: typeof r.venue === "string" ? r.venue.trim() : null,
+      year,
+      citedBy,
+      url: typeof r.url === "string" ? r.url.trim() : null,
+    });
+  }
+  return out;
+}
+
+function normalizeYearMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const year = String(k).trim();
+    if (!/^(19|20)\d{2}$/.test(year)) continue;
+    const n = typeof v === "number" ? v : Number(v);
+    if (Number.isFinite(n) && n >= 0) out[year] = Math.floor(n);
+  }
+  return out;
+}
+
+function pocRootDir(): string {
+  return path.join(process.cwd(), "scripts", "poc-google-scholar-screenshot");
+}
+
+function pocOutputDir(): string {
+  return path.join(pocRootDir(), "output");
+}
+
+async function sweepPngs(dir: string): Promise<void> {
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    await Promise.all(
+      entries.map(async (ent) => {
+        const full = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          await sweepPngs(full);
+          return;
+        }
+        if (!/\.(png|jpg|jpeg|webp)$/i.test(ent.name)) return;
+        try {
+          await unlink(full);
+        } catch {
+          // ignore
+        }
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function parseMetricsPayload(raw: unknown): GoogleScholarDomMetrics | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as { ok?: boolean; metrics?: GoogleScholarDomMetrics };
+  if (obj.ok !== true || !obj.metrics) return null;
+  const m = obj.metrics;
+  const publications = normalizePubs(m.publications);
+  if (
+    m.citationsAll == null &&
+    m.hIndexAll == null &&
+    m.i10IndexAll == null &&
+    publications.length === 0
+  ) {
+    return null;
+  }
+  return {
+    ...m,
+    interests: Array.isArray(m.interests)
+      ? m.interests.filter((x): x is string => typeof x === "string")
+      : [],
+    citationsByYear: normalizeYearMap(m.citationsByYear),
+    publications,
+    publicationsTruncated: Boolean(m.publicationsTruncated),
+  };
+}
+
+export function mergeGoogleScholarDomMetrics(
+  base: GoogleScholarPayload,
+  metrics: GoogleScholarDomMetrics
+): GoogleScholarPayload {
+  const note =
+    "مؤشرات ومنشورات Google Scholar من صفحة Citations (التقاط صفحة).";
+  const notes = base.notes.includes(note) ? base.notes : [...base.notes, note];
+  const publications = normalizePubs(metrics.publications);
+  return {
+    ...base,
+    displayName: metrics.displayName?.trim() || base.displayName,
+    affiliation: metrics.affiliation?.trim() || base.affiliation,
+    interests:
+      Array.isArray(metrics.interests) && metrics.interests.length
+        ? metrics.interests
+        : base.interests,
+    citationsAll: asMetric(metrics.citationsAll ?? null),
+    citationsRecent: asMetric(metrics.citationsRecent ?? null),
+    hIndexAll: asMetric(metrics.hIndexAll ?? null),
+    hIndexRecent: asMetric(metrics.hIndexRecent ?? null),
+    i10IndexAll: asMetric(metrics.i10IndexAll ?? null),
+    i10IndexRecent: asMetric(metrics.i10IndexRecent ?? null),
+    citationsByYear: normalizeYearMap(metrics.citationsByYear),
+    publications,
+    publicationsRetrieved: publications.length,
+    publicationsTruncated: Boolean(metrics.publicationsTruncated),
+    metricsSource: "screenshot_dom",
+    notes,
+  };
+}
+
+export function emptyGoogleScholarPayload(
+  externalId: string,
+  reason: string
+): GoogleScholarPayload {
+  const m = (r: string): NullableMetric => ({
+    value: null,
+    available: false,
+    reason: r,
+  });
+  return {
+    source: "GOOGLE_SCHOLAR",
+    externalId,
+    profileUrl: buildGoogleScholarProfileUrl(externalId),
+    displayName: null,
+    affiliation: null,
+    interests: [],
+    citationsAll: m(reason),
+    citationsRecent: m(reason),
+    hIndexAll: m(reason),
+    hIndexRecent: m(reason),
+    i10IndexAll: m(reason),
+    i10IndexRecent: m(reason),
+    citationsByYear: {},
+    publications: [],
+    publicationsRetrieved: 0,
+    publicationsTruncated: false,
+    metricsSource: "unavailable",
+    notes: [],
+  };
+}
+
+async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
+  await mkdir(pocOutputDir(), { recursive: true });
+  const lockPath = path.join(pocOutputDir(), ".ocr.lock");
+  const token = `${process.pid}-${Date.now()}`;
+  try {
+    await writeFile(lockPath, token, { flag: "wx" });
+  } catch {
+    try {
+      const existing = await readFile(lockPath, "utf8");
+      const ts = Number(String(existing).split("-").pop());
+      if (Number.isFinite(ts) && Date.now() - ts > 180_000) {
+        await writeFile(lockPath, token, "utf8");
+      } else {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    try {
+      const cur = await readFile(lockPath, "utf8");
+      if (cur === token) await unlink(lockPath);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export async function runGoogleScholarScreenshotDom(
+  scholarUserId: string
+): Promise<GoogleScholarDomMetrics | null> {
+  const id = scholarUserId.trim();
+  if (!id) return null;
+
+  return withLock(async () => {
+    const cwd = pocRootDir();
+    const result = await new Promise<{
+      code: number | null;
+      stdout: string;
+    }>((resolve) => {
+      const child = spawn(
+        process.execPath,
+        ["pipeline.mjs", "--user", id, "--cleanup", "--no-wait-human"],
+        {
+          cwd,
+          env: {
+            ...process.env,
+            GS_POC_ALLOW_AUTOMATED: "1",
+            GS_OCR_CLEANUP: "1",
+            GS_WAIT_HUMAN: "0",
+          },
+          windowsHide: false,
+          stdio: ["ignore", "pipe", "pipe"],
+        }
+      );
+      let stdout = "";
+      const timer = setTimeout(() => child.kill(), 180_000);
+      child.stdout.on("data", (c: Buffer) => {
+        stdout += c.toString("utf8");
+      });
+      child.stderr.on("data", (c: Buffer) => {
+        process.stderr.write(c);
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({ code, stdout });
+      });
+      child.on("error", () => {
+        clearTimeout(timer);
+        resolve({ code: 1, stdout });
+      });
+    });
+
+    let parsed: unknown = null;
+    const jsonLine = result.stdout
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .reverse()
+      .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+    if (jsonLine) {
+      try {
+        parsed = JSON.parse(jsonLine);
+      } catch {
+        parsed = null;
+      }
+    }
+    if (!parsed) {
+      try {
+        parsed = JSON.parse(
+          await readFile(path.join(pocOutputDir(), "pipeline-result.json"), "utf8")
+        );
+      } catch {
+        parsed = null;
+      }
+    }
+
+    await sweepPngs(pocOutputDir());
+    return parseMetricsPayload(parsed);
+  });
+}

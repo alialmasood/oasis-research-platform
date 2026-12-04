@@ -63,7 +63,8 @@ function LoginAuthFormInner() {
         body: JSON.stringify({
           email: formData.identifier,
           password: formData.password,
-          rememberMe,
+          // الإبقاء على الجلسة بعد إغلاق التطبيق/المتصفح
+          rememberMe: true,
         }),
         credentials: "include",
       });

@@ -9,6 +9,7 @@ import { Header } from "./Header";
 import type { ResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { onDashboardUpdate } from "@/lib/dashboardSync";
 import { ProfileCompletionReminder } from "@/components/researcher/ProfileCompletionReminder";
+import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 
 interface ResearcherLayoutClientProps {
   user: {
@@ -65,6 +66,7 @@ export function ResearcherLayoutClient({
 
   return (
     <div className="min-h-dvh min-h-screen bg-[#F5F7FB] w-full max-w-full overflow-x-hidden">
+      <SessionKeepAlive />
       {/* Subtle gradient overlay */}
       <div className="fixed inset-0 bg-gradient-to-br from-blue-50/30 via-transparent to-purple-50/20 pointer-events-none z-0" />
 

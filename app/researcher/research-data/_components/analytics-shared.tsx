@@ -164,6 +164,8 @@ export const SOURCE_LABELS: Record<string, string> = {
   SEMANTIC_SCHOLAR: "Semantic Scholar",
   OASIS_CALCULATED: "Oasis",
   WEB_OF_SCIENCE: "Web of Science",
+  RESEARCHGATE: "ResearchGate",
+  GOOGLE_SCHOLAR: "Google Scholar",
   GOOGLE_SCHOLAR: "Google Scholar",
 };
 

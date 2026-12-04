@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  loginUser,
-  SESSION_REMEMBER_MAX_AGE_SECONDS,
-} from "@/lib/auth";
+import { loginUser } from "@/lib/auth";
+import { applySessionCookie } from "@/lib/sessionCookie";
 import { loginSchema } from "@/lib/validations/auth";
 
 export async function POST(request: NextRequest) {
@@ -30,22 +28,11 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       user: result.user,
-      rememberMe,
+      rememberMe: true,
     });
 
-    // دائماً كوكي دائمة بـ maxAge — على أندرويد/PWA تُحذف كوكيز الجلسة
-    // بدون Max-Age عند إغلاق التطبيق فيُطلب تسجيل الدخول مجدداً.
-    void rememberMe;
-    response.cookies.set("session", result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: SESSION_REMEMBER_MAX_AGE_SECONDS,
-      expires: new Date(
-        Date.now() + SESSION_REMEMBER_MAX_AGE_SECONDS * 1000
-      ),
-    });
+    // دائماً كوكي دائمة — إغلاق التطبيق/المتصفح لا يسجّل خروجاً
+    applySessionCookie(response, result.token);
 
     return response;
   } catch (error: any) {
@@ -58,7 +45,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // عدم إرجاع تفاصيل الخطأ الداخلية للعميل (منع تسريب معلومات)
     return NextResponse.json(
       { error: "حدث خطأ أثناء تسجيل الدخول" },
       { status: 500 }

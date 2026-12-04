@@ -29,6 +29,91 @@ import { EmptyChartState } from "./EmptyChartState";
 import { getAcademicYearLabel } from "@/lib/academicYear";
 import type { IntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
 import { ResearchIntelligenceSummaryCard } from "./ResearchIntelligenceSummaryCard";
+import {
+  EMPTY_SOURCE_METRICS,
+  SourceMetricsStrip,
+  type DashboardSourceMetrics,
+  type SourceMetricTriplet,
+} from "./SourceMetricsStrip";
+
+type NullableMetricLike = {
+  available?: boolean;
+  value?: number | null;
+} | null;
+
+function metricNum(m: NullableMetricLike | undefined): number | null {
+  if (!m || !m.available || m.value == null || !Number.isFinite(m.value)) {
+    return null;
+  }
+  return m.value;
+}
+
+function asMetric(value: unknown): NullableMetricLike {
+  if (!value || typeof value !== "object") return null;
+  return value as NullableMetricLike;
+}
+
+function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
+  const next: DashboardSourceMetrics = {
+    scopus: { ...EMPTY_SOURCE_METRICS.scopus },
+    researchGate: { ...EMPTY_SOURCE_METRICS.researchGate },
+    googleScholar: { ...EMPTY_SOURCE_METRICS.googleScholar },
+  };
+
+  for (const raw of sources) {
+    if (!raw || typeof raw !== "object") continue;
+    const view = raw as {
+      source?: string;
+      payload?: Record<string, unknown> | null;
+    };
+    const payload = view.payload;
+    if (!payload || typeof payload !== "object") continue;
+
+    if (view.source === "SCOPUS" && payload.source === "SCOPUS") {
+      next.scopus = {
+        hIndex: metricNum(asMetric(payload.hIndex)),
+        citations: metricNum(asMetric(payload.citationsCount)),
+        publications: metricNum(asMetric(payload.documentsCount)),
+      };
+      if (next.scopus.publications == null) {
+        const retrieved = payload.documentsRetrieved;
+        next.scopus.publications =
+          typeof retrieved === "number" && Number.isFinite(retrieved)
+            ? retrieved
+            : null;
+      }
+    }
+
+    if (view.source === "RESEARCHGATE" && payload.source === "RESEARCHGATE") {
+      next.researchGate = {
+        hIndex: metricNum(asMetric(payload.hIndex)),
+        citations: metricNum(asMetric(payload.citations)),
+        publications: metricNum(asMetric(payload.researchItemsCount)),
+      };
+      if (next.researchGate.publications == null) {
+        const retrieved = payload.itemsRetrieved;
+        next.researchGate.publications =
+          typeof retrieved === "number" && Number.isFinite(retrieved)
+            ? retrieved
+            : null;
+      }
+    }
+
+    if (view.source === "GOOGLE_SCHOLAR" && payload.source === "GOOGLE_SCHOLAR") {
+      next.googleScholar = {
+        hIndex: metricNum(asMetric(payload.hIndexAll)),
+        citations: metricNum(asMetric(payload.citationsAll)),
+        publications:
+          typeof payload.publicationsRetrieved === "number" &&
+          Number.isFinite(payload.publicationsRetrieved)
+            ? payload.publicationsRetrieved
+            : null,
+      };
+    }
+  }
+
+  return next;
+}
 
 type DashboardClientProps = {
   welcomeName: string;
@@ -112,28 +197,75 @@ export function DashboardClient({
   const [ranks, setRanks] = useState(initialRanks);
   const [kpiData, setKpiData] = useState(initialKpiData);
   const [isMobile, setIsMobile] = useState(false);
-  const [externalMetrics, setExternalMetrics] = useState<{
-    hIndex: number | null;
-    citations: number | null;
-    publications: number | null;
-  }>({ hIndex: null, citations: null, publications: null });
+  const [sourceMetrics, setSourceMetrics] = useState<DashboardSourceMetrics>(
+    EMPTY_SOURCE_METRICS
+  );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      let fromProfiles: DashboardSourceMetrics | null = null;
       try {
-        const res = await fetch("/api/researcher/external-metrics", { credentials: "include" });
-        if (!res.ok) return;
-        const json = await res.json();
-        const metrics = json?.metrics;
-        if (cancelled || !metrics?.ok) return;
-        setExternalMetrics({
-          hIndex: typeof metrics.hIndex === "number" ? metrics.hIndex : null,
-          citations: typeof metrics.citedByCount === "number" ? metrics.citedByCount : null,
-          publications: typeof metrics.publications === "number" ? metrics.publications : null,
+        const res = await fetch("/api/researcher/source-profiles", {
+          credentials: "include",
         });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.sources)) {
+            fromProfiles = extractSourceMetrics(json.sources);
+          }
+        }
       } catch {
-        // تجاهل فشل الاستخراج في لوحة التحكم
+        // تجاهل — نجرّب المسار الاحتياطي
+      }
+
+      let fallbackScopus: SourceMetricTriplet | null = null;
+      const needFallback =
+        !fromProfiles ||
+        (fromProfiles.scopus.hIndex == null &&
+          fromProfiles.scopus.citations == null &&
+          fromProfiles.scopus.publications == null);
+
+      if (needFallback) {
+        try {
+          const res = await fetch("/api/researcher/external-metrics", {
+            credentials: "include",
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const metrics = json?.metrics;
+            if (metrics?.ok) {
+              fallbackScopus = {
+                hIndex:
+                  typeof metrics.hIndex === "number" ? metrics.hIndex : null,
+                citations:
+                  typeof metrics.citedByCount === "number"
+                    ? metrics.citedByCount
+                    : null,
+                publications:
+                  typeof metrics.publications === "number"
+                    ? metrics.publications
+                    : null,
+              };
+            }
+          }
+        } catch {
+          // تجاهل فشل الاستخراج في لوحة التحكم
+        }
+      }
+
+      if (cancelled) return;
+
+      if (fromProfiles) {
+        setSourceMetrics({
+          ...fromProfiles,
+          scopus: fallbackScopus ?? fromProfiles.scopus,
+        });
+      } else if (fallbackScopus) {
+        setSourceMetrics({
+          ...EMPTY_SOURCE_METRICS,
+          scopus: fallbackScopus,
+        });
       }
     })();
     return () => {
@@ -423,34 +555,11 @@ export function DashboardClient({
               {`العام الدراسي ${getAcademicYearLabel()}`}
             </p>
           </div>
-          <div className="rounded-xl border border-blue-100/80 bg-white/90 p-2 shadow-sm md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-            <div className="grid grid-cols-4 gap-1 md:flex md:items-center md:justify-end md:gap-3 flex-shrink-0">
-              <div className="flex flex-col items-center gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0">
-                <span className="text-[9px] md:text-sm text-slate-500 whitespace-nowrap leading-none">نقاطك هي</span>
-                <span className="text-base md:text-lg font-black tabular-nums text-[#2563EB] leading-none">{pointsScore}</span>
-              </div>
-              <span className="hidden md:block h-4 w-px bg-slate-200 shrink-0" aria-hidden />
-              <div className="flex flex-col items-center gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0 border-r border-slate-100 md:border-0">
-                <span className="text-[9px] md:text-sm text-slate-500 whitespace-nowrap leading-none">H-Index</span>
-                <span className="text-base md:text-lg font-black tabular-nums text-slate-900 leading-none">
-                  {externalMetrics.hIndex ?? "—"}
-                </span>
-              </div>
-              <span className="hidden md:block h-4 w-px bg-slate-200 shrink-0" aria-hidden />
-              <div className="flex flex-col items-center gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0 border-r border-slate-100 md:border-0">
-                <span className="text-[9px] md:text-sm text-slate-500 whitespace-nowrap leading-none">Citations</span>
-                <span className="text-base md:text-lg font-black tabular-nums text-emerald-700 leading-none">
-                  {externalMetrics.citations ?? "—"}
-                </span>
-              </div>
-              <span className="hidden md:block h-4 w-px bg-slate-200 shrink-0" aria-hidden />
-              <div className="flex flex-col items-center gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0 border-r border-slate-100 md:border-0">
-                <span className="text-[9px] md:text-sm text-slate-500 whitespace-nowrap leading-none">Publications</span>
-                <span className="text-base md:text-lg font-black tabular-nums text-violet-700 leading-none">
-                  {externalMetrics.publications ?? "—"}
-                </span>
-              </div>
-            </div>
+          <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
+            <SourceMetricsStrip
+              metrics={sourceMetrics}
+              pointsScore={pointsScore}
+            />
           </div>
         </div>
       </section>
@@ -498,13 +607,22 @@ export function DashboardClient({
                 </div>
               </div>
 
-              {/* حاسوب: العنوان والترتيب في صف واحد كما كان */}
+              {/* حاسوب: العنوان + النقاط + الترتيب في صف واحد */}
               <div className="hidden md:block">
                 <div className="flex flex-row items-center justify-between gap-2 mb-1">
                   <CardTitle className="text-xl font-semibold text-gray-900 min-w-0">
                     الإحصائيات العامة
                   </CardTitle>
                   <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-2.5 py-1">
+                      <span className="text-sm text-slate-500 whitespace-nowrap">
+                        نقاطك هي
+                      </span>
+                      <span className="text-lg font-black tabular-nums text-[#2563EB] leading-none">
+                        {pointsScore}
+                      </span>
+                    </div>
+                    <span className="h-4 w-px bg-slate-200 shrink-0" aria-hidden />
                     <RankStatInline
                       label="ترتيبك في الجامعة"
                       shortLabel="الجامعة"

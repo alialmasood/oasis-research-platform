@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import {
   isSourceProfilesEnabled,
+  maybeRefreshExpiredScopusScreenshotOcr,
   readIndependentSourceProfiles,
 } from "@/lib/research/sourceProfiles";
 
@@ -21,8 +22,15 @@ export async function GET() {
   }
 
   const data = await readIndependentSourceProfiles(user.id);
+  // Expired screenshot_ocr (10–15 days): refresh in background; keep serving last values.
+  const ocrRefreshStarted = await maybeRefreshExpiredScopusScreenshotOcr({
+    userId: user.id,
+    sources: data.sources,
+  });
+
   return NextResponse.json({
     researcherId: user.id,
     ...data,
+    scopusOcrRefreshStarted: ocrRefreshStarted || undefined,
   });
 }

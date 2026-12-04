@@ -1,3 +1,4 @@
+import { buildWebOfScienceProfileUrl } from "@/lib/research/externalProfileMetrics";
 import { fetchJson, metric, SourceHttpError, toFiniteNumber } from "../http";
 import type {
   ClarivateCoreMetrics,
@@ -66,7 +67,7 @@ export async function fetchClarivateSource(
     };
   }
 
-  const profileUrl = `https://www.webofscience.com/wos/author/rid/${encodeURIComponent(rid)}`;
+  const profileUrl = buildWebOfScienceProfileUrl(rid);
   const apiKey = clarivateApiKey();
   if (!apiKey) {
     return {
@@ -80,11 +81,35 @@ export async function fetchClarivateSource(
         externalId: rid,
         profileUrl,
         displayName: null,
+        metricsSource: "unavailable",
         core: emptyCore("missing_api_key"),
         profileSummary: emptySummary("missing_api_key"),
         apiNotes: [
           "واجهة Web of Science Researcher API مدفوعة وتتطلب ترخيصاً من Clarivate.",
-          "لا تُستخدم OpenAlex أو مصادر بديلة لتعويض بيانات Clarivate.",
+        ],
+      },
+    };
+  }
+
+  // Researcher API expects classic ResearcherID (A-####-####). Modern author/record IDs use page capture.
+  const isClassicRid = /^[A-Z]-\d{4}-\d{4}$/i.test(rid);
+  if (!isClassicRid) {
+    return {
+      status: "UNAVAILABLE",
+      externalId: rid,
+      errorCode: "UNSUPPORTED_WOS_ID_FORMAT",
+      errorMessage:
+        "رابط Web of Science بصيغة author/record — سيُستخدم مسار التقاط صفحة Metrics عند تفعيله.",
+      payload: {
+        source: "WEB_OF_SCIENCE",
+        externalId: rid,
+        profileUrl,
+        displayName: null,
+        metricsSource: "unavailable",
+        core: emptyCore("unsupported_id_format"),
+        profileSummary: emptySummary("unsupported_id_format"),
+        apiNotes: [
+          "المعرّف من نوع author/record (مثل MIT-7472-2025) لا يمر عبر Researcher API مباشرة.",
         ],
       },
     };
@@ -210,11 +235,11 @@ export async function fetchClarivateSource(
         externalId: rid,
         profileUrl,
         displayName,
+        metricsSource: "researcher_api",
         core,
         profileSummary,
         apiNotes: [
           "تُعرض فقط الحقول التي أعادتها Researcher API فعلياً.",
-          "مؤشرات براءات الاختراع والسياسات ومكوّنات Profile Summary الإضافية قد تتطلب اشتراكاً/حقولاً غير متاحة في الخطة الحالية.",
         ],
       },
     };
@@ -239,6 +264,7 @@ export async function fetchClarivateSource(
         externalId: rid,
         profileUrl,
         displayName: null,
+        metricsSource: "unavailable",
         core: emptyCore(e?.code ?? "fetch_failed"),
         profileSummary: emptySummary(e?.code ?? "fetch_failed"),
         apiNotes: [reason],

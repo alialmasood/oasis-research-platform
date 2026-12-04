@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db";
 import {
+  extractGoogleScholarUserId,
   extractOrcid,
+  extractResearchGateProfileSlug,
   extractScopusAuthorId,
-  extractWebOfScienceResearcherId,
 } from "@/lib/research/externalProfileMetrics";
 import { normalizeDoi } from "@/lib/research/intelligence/normalize";
 import {
@@ -15,52 +16,65 @@ import type {
   OrcidPayload,
   SourceProfileView,
 } from "./types";
+
 const ALL_SOURCES: IndependentSource[] = [
   "ORCID",
   "SCOPUS",
-  "WEB_OF_SCIENCE",
+  "RESEARCHGATE",
+  "GOOGLE_SCHOLAR",
 ];
+
+type ActiveSource = "ORCID" | "SCOPUS" | "RESEARCHGATE" | "GOOGLE_SCHOLAR";
 
 export async function readIndependentSourceProfiles(userId: string): Promise<{
   sources: SourceProfileView[];
   links: {
     orcid: string | null;
     scopus: string | null;
-    webOfScience: string | null;
+    researchGate: string | null;
+    googleScholar: string | null;
   };
 }> {
   const linksRow = await prisma.researcherLinks.findUnique({
     where: { userId },
-    select: { orcid: true, scopus: true, webOfScience: true },
+    select: {
+      orcid: true,
+      scopus: true,
+      researchGate: true,
+      googleScholar: true,
+    },
   });
   const links = {
     orcid: linksRow?.orcid ?? null,
     scopus: linksRow?.scopus ?? null,
-    webOfScience: linksRow?.webOfScience ?? null,
+    researchGate: linksRow?.researchGate ?? null,
+    googleScholar: linksRow?.googleScholar ?? null,
   };
-  const currentIds: Record<IndependentSource, string | null> = {
+  const currentIds: Record<ActiveSource, string | null> = {
     ORCID: extractOrcid(links.orcid),
     SCOPUS: extractScopusAuthorId(links.scopus),
-    WEB_OF_SCIENCE: extractWebOfScienceResearcherId(links.webOfScience),
+    RESEARCHGATE: extractResearchGateProfileSlug(links.researchGate),
+    GOOGLE_SCHOLAR: extractGoogleScholarUserId(links.googleScholar),
   };
 
   const rows = await readAllSourceCaches(userId);
   const freshMap = new Map(rows.map((r) => [r.source, r]));
 
   const sources: SourceProfileView[] = ALL_SOURCES.map((source) => {
+    const key = source as ActiveSource;
     const row = freshMap.get(source) ?? null;
-    const view = toSourceView(row, currentIds[source]);
+    const view = toSourceView(row, currentIds[key]);
     if (view) return { ...view, source };
     return {
       source,
-      externalId: currentIds[source],
+      externalId: currentIds[key],
       profileUrl: null,
-      status: currentIds[source] ? "STALE" : "MISSING_LINK",
+      status: currentIds[key] ? "STALE" : "MISSING_LINK",
       syncing: false,
       fetchedAt: null,
       expiresAt: null,
-      errorCode: currentIds[source] ? null : "MISSING_LINK",
-      errorMessage: currentIds[source]
+      errorCode: currentIds[key] ? null : "MISSING_LINK",
+      errorMessage: currentIds[key]
         ? "لا توجد بيانات مخزّنة — اضغط تحديث."
         : "لم تتم إضافة رابط هذا المصدر في الروابط البحثية.",
       payload: null,

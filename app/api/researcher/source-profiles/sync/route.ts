@@ -9,7 +9,8 @@ import {
 const SOURCES = new Set<IndependentSource>([
   "ORCID",
   "SCOPUS",
-  "WEB_OF_SCIENCE",
+  "RESEARCHGATE",
+  "GOOGLE_SCHOLAR",
 ]);
 
 export async function POST(request: Request) {
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   const source = (body.source || "").toUpperCase() as IndependentSource;
   if (!SOURCES.has(source)) {
     return NextResponse.json(
-      { error: "source must be ORCID | SCOPUS | WEB_OF_SCIENCE" },
+      { error: "source must be ORCID | SCOPUS | RESEARCHGATE | GOOGLE_SCHOLAR" },
       { status: 400 }
     );
   }

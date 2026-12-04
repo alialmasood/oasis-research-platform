@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminHeader } from "./AdminHeader";
 import { AdminFooter } from "./AdminFooter";
+import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 
 interface AdminLayoutClientProps {
   user: {
@@ -28,6 +29,7 @@ export function AdminLayoutClient({ user, children }: AdminLayoutClientProps) {
         isWidePage ? "overflow-x-auto" : "max-w-full overflow-x-hidden"
       )}
     >
+      <SessionKeepAlive />
       <div className="fixed inset-0 bg-gradient-to-br from-blue-50/30 via-transparent to-purple-50/20 pointer-events-none z-0" />
 
       <div className="hidden md:block print:hidden">

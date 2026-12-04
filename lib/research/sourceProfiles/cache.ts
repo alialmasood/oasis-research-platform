@@ -23,7 +23,13 @@ type CacheRow = {
 function asPayload(value: unknown): SourcePayload | null {
   if (!value || typeof value !== "object") return null;
   const src = (value as { source?: string }).source;
-  if (src === "ORCID" || src === "SCOPUS" || src === "WEB_OF_SCIENCE") {
+  if (
+    src === "ORCID" ||
+    src === "SCOPUS" ||
+    src === "RESEARCHGATE" ||
+    src === "GOOGLE_SCHOLAR" ||
+    src === "WEB_OF_SCIENCE"
+  ) {
     return value as SourcePayload;
   }
   return null;
@@ -64,6 +70,15 @@ export function toSourceView(
   if (syncing) status = "SYNCING";
   else if (expired && status === "READY") status = "STALE";
 
+  // Legacy Scopus cache (metrics-only / pre-documents) must be refreshed.
+  if (
+    source === "SCOPUS" &&
+    payload?.source === "SCOPUS" &&
+    !Array.isArray((payload as { documents?: unknown }).documents)
+  ) {
+    status = "STALE";
+  }
+
   return {
     source,
     externalId: row.externalId,
@@ -72,9 +87,24 @@ export function toSourceView(
     syncing,
     fetchedAt: row.fetchedAt?.toISOString() ?? null,
     expiresAt: row.expiresAt?.toISOString() ?? null,
-    errorCode: row.errorCode,
-    errorMessage: row.errorMessage,
-    payload: status === "STALE" && !payload ? null : payload,
+    errorCode:
+      status === "STALE" && source === "SCOPUS" && row.errorCode === "UNAUTHORIZED"
+        ? "CACHE_UPGRADE_REQUIRED"
+        : row.errorCode,
+    errorMessage:
+      status === "STALE" &&
+      source === "SCOPUS" &&
+      !Array.isArray((payload as { documents?: unknown } | null)?.documents)
+        ? "تتوفر نسخة محدّثة لجلب وثائق Scopus — اضغط تحديث."
+        : row.errorMessage,
+    payload:
+      status === "STALE" &&
+      source === "SCOPUS" &&
+      !Array.isArray((payload as { documents?: unknown } | null)?.documents)
+        ? null
+        : status === "STALE" && !payload
+          ? null
+          : payload,
   };
 }
 

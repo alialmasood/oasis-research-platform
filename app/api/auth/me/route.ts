@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { resolveAuthenticatedSession } from "@/lib/auth";
+import { refreshSessionToken, resolveAuthenticatedSession } from "@/lib/auth";
+import { applySessionCookie } from "@/lib/sessionCookie";
 
 export async function GET() {
   const cookieStore = await cookies();
@@ -15,5 +16,15 @@ export async function GET() {
     return NextResponse.json({ user: null }, { status: 401 });
   }
 
-  return NextResponse.json({ user });
+  const response = NextResponse.json({ user });
+
+  // تجديد منزلق: يطيل الكوكي وJWT عند كل زيارة/عودة للتطبيق
+  const refreshed = await refreshSessionToken(token);
+  if (refreshed) {
+    applySessionCookie(response, refreshed);
+  } else {
+    applySessionCookie(response, token);
+  }
+
+  return response;
 }

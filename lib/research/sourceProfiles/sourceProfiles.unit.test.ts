@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { metric } from "./http";
-import { isSourceProfilesEnabled } from "./flags";
+import {
+  getScopusScreenshotOcrTtlMs,
+  isScopusScreenshotOcrEnabled,
+  isSourceProfilesEnabled,
+} from "./flags";
 import { toSourceView } from "./cache";
+import {
+  mergeScreenshotOcrMetrics,
+  parseScopusOcrMetrics,
+} from "./scopusScreenshotOcr";
 import type { OrcidPayload, ScopusPayload } from "./types";
 
 describe("source profiles feature flag", () => {
@@ -71,6 +79,13 @@ describe("identity isolation in cache views", () => {
       citingDocumentsCount: { value: 8, available: true, reason: null },
       documentsCount: { value: 4, available: true, reason: null },
       hIndex: { value: 2, available: true, reason: null },
+      metricsSource: "author_retrieval",
+      documents: [],
+      documentsTotalReported: 0,
+      documentsRetrieved: 0,
+      documentsTruncated: false,
+      documentsError: null,
+      notes: [],
     };
     const view = toSourceView(
       {
@@ -95,9 +110,86 @@ describe("identity isolation in cache views", () => {
 
 describe("source independence contract", () => {
   it("defines three independent source keys only", () => {
-    const sources = ["ORCID", "SCOPUS", "WEB_OF_SCIENCE"] as const;
+    const sources = [
+      "ORCID",
+      "SCOPUS",
+      "RESEARCHGATE",
+      "GOOGLE_SCHOLAR",
+    ] as const;
     assert.equal(sources.length, 3);
     assert.ok(!sources.includes("OPENALEX" as never));
     assert.ok(!sources.includes("SEMANTIC_SCHOLAR" as never));
+  });
+});
+
+describe("scopus screenshot OCR merge", () => {
+  it("parses pipeline metrics and marks screenshot_ocr source", () => {
+    assert.equal(isScopusScreenshotOcrEnabled({}), false);
+    assert.equal(
+      isScopusScreenshotOcrEnabled({ SCOPUS_SCREENSHOT_OCR_ENABLED: "true" }),
+      true
+    );
+    const dayMs = 24 * 60 * 60 * 1000;
+    assert.equal(getScopusScreenshotOcrTtlMs({}), 10 * dayMs);
+    assert.equal(
+      getScopusScreenshotOcrTtlMs({ SCOPUS_SCREENSHOT_OCR_TTL_DAYS: "10" }),
+      10 * dayMs
+    );
+    assert.equal(
+      getScopusScreenshotOcrTtlMs({ SCOPUS_SCREENSHOT_OCR_TTL_DAYS: "15" }),
+      15 * dayMs
+    );
+    // Outside 10–15 is clamped.
+    assert.equal(
+      getScopusScreenshotOcrTtlMs({ SCOPUS_SCREENSHOT_OCR_TTL_DAYS: "3" }),
+      10 * dayMs
+    );
+    assert.equal(
+      getScopusScreenshotOcrTtlMs({ SCOPUS_SCREENSHOT_OCR_TTL_DAYS: "40" }),
+      15 * dayMs
+    );
+
+    const parsed = parseScopusOcrMetrics({
+      ok: true,
+      metrics: { citations: 6, documents: 2, hIndex: 1, citingDocuments: 6 },
+    });
+    assert.deepEqual(parsed, {
+      citations: 6,
+      documents: 2,
+      hIndex: 1,
+      citingDocuments: 6,
+      screenshotPath: null,
+      elapsedMs: null,
+    });
+
+    const base: ScopusPayload = {
+      source: "SCOPUS",
+      externalId: "59389323400",
+      profileUrl: "https://www.scopus.com/authid/detail.uri?authorId=59389323400",
+      displayName: null,
+      citationsCount: { value: null, available: false, reason: "unauthorized" },
+      citingDocumentsCount: {
+        value: null,
+        available: false,
+        reason: "unauthorized",
+      },
+      documentsCount: { value: null, available: false, reason: "unauthorized" },
+      hIndex: { value: null, available: false, reason: "unauthorized" },
+      metricsSource: "unavailable",
+      documents: [],
+      documentsTotalReported: 2,
+      documentsRetrieved: 2,
+      documentsTruncated: false,
+      documentsError: null,
+      notes: ["docs ok"],
+    };
+    const merged = mergeScreenshotOcrMetrics(base, parsed!);
+    assert.equal(merged.metricsSource, "screenshot_ocr");
+    assert.equal(merged.citationsCount.value, 6);
+    assert.equal(merged.documentsCount.value, 2);
+    assert.equal(merged.hIndex.value, 1);
+    assert.equal(merged.citationsCount.available, true);
+    assert.equal(merged.citingDocumentsCount.available, true);
+    assert.equal(merged.citingDocumentsCount.value, 6);
   });
 });

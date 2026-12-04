@@ -7,7 +7,11 @@ import { planIdentityEpochTransition } from "./identity";
 import { calculateLocalSourceMetrics, calculateOasisMetrics } from "./metrics";
 import { resolveOasisDatasetAvailability } from "./sync/datasetAvailability";
 import { canEnqueueIntelligenceSync, canUseIntelligenceDashboard } from "./flags";
-import { extractScopusAuthorId, extractOrcid } from "../externalProfileMetrics";
+import {
+  extractScopusAuthorId,
+  extractOrcid,
+  extractWebOfScienceResearcherId,
+} from "../externalProfileMetrics";
 import { getSyncRuntimeConfig } from "./sync/config";
 
 describe("identity change detection", () => {
@@ -60,6 +64,58 @@ describe("link parsing", () => {
       "57123456789"
     );
     assert.equal(extractOrcid("https://orcid.org/0000-0002-1825-0097"), "0000-0002-1825-0097");
+  });
+
+  it("accepts classic and modern Web of Science author identifiers", () => {
+    assert.equal(extractWebOfScienceResearcherId("A-1009-2008"), "A-1009-2008");
+    assert.equal(
+      extractWebOfScienceResearcherId(
+        "https://www.webofscience.com/wos/author/rid/A-1009-2008"
+      ),
+      "A-1009-2008"
+    );
+    assert.equal(
+      extractWebOfScienceResearcherId(
+        "https://www.webofscience.com/wos/author/record/MIT-7472-2025"
+      ),
+      "MIT-7472-2025"
+    );
+    assert.equal(
+      extractWebOfScienceResearcherId(
+        "https://www.webofscience.com/wos/author/record/3597319"
+      ),
+      "3597319"
+    );
+    assert.equal(extractWebOfScienceResearcherId("3597319"), "3597319");
+  });
+
+  it("extracts ResearchGate profile slug from URL or bare slug", async () => {
+    const { extractResearchGateProfileSlug } = await import(
+      "@/lib/research/externalProfileMetrics"
+    );
+    assert.equal(
+      extractResearchGateProfileSlug(
+        "https://www.researchgate.net/profile/Ali-Almasood-2"
+      ),
+      "Ali-Almasood-2"
+    );
+    assert.equal(
+      extractResearchGateProfileSlug("Ali-Almasood-2"),
+      "Ali-Almasood-2"
+    );
+  });
+
+  it("extracts Google Scholar user id from citations URL", async () => {
+    const { extractGoogleScholarUserId } = await import(
+      "@/lib/research/externalProfileMetrics"
+    );
+    assert.equal(
+      extractGoogleScholarUserId(
+        "https://scholar.google.com/citations?user=NpZtww0AAAAJ&hl=ar&oi=ao"
+      ),
+      "NpZtww0AAAAJ"
+    );
+    assert.equal(extractGoogleScholarUserId("NpZtww0AAAAJ"), "NpZtww0AAAAJ");
   });
 });
 
