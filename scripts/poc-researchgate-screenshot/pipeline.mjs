@@ -699,6 +699,11 @@ async function main() {
         const gate = await detectGate(page, status);
         // Keep body text even on soft failures — wrapper may still parse pubs.
         const blockedBody = await pageBodyText(page);
+        await writeFile(
+          path.join(OUT_DIR, "profile.txt"),
+          String(blockedBody || "").slice(0, 200_000),
+          "utf8"
+        ).catch(() => undefined);
         if (!textOnly) {
           screenshotPath = path.join(
             OUT_DIR,
@@ -706,9 +711,13 @@ async function main() {
           );
           await page.screenshot({ path: screenshotPath, fullPage: false });
         }
+        // If TXT still has profile markers, mark ok so the wrapper can parse it.
+        const softOk =
+          /citations?/i.test(blockedBody) &&
+          (/publications?/i.test(blockedBody) || /reads?/i.test(blockedBody));
         const result = {
-          ok: false,
-          stage: "navigation_blocked",
+          ok: softOk,
+          stage: softOk ? "txt_partial" : "navigation_blocked",
           runId: RUN_ID,
           mode: textOnly ? "text_only" : "screenshot",
           url,
@@ -717,9 +726,23 @@ async function main() {
           finalUrl: page.url(),
           gate: gate || { kind: "metrics_missing", detail: "header metrics not found" },
           screenshot: screenshotPath,
+          metrics: softOk
+            ? {
+                displayName: null,
+                researchInterestScore: null,
+                citations: null,
+                hIndex: null,
+                reads: null,
+                researchItemsCount: null,
+                items: [],
+                itemsTruncated: false,
+              }
+            : undefined,
           bodyText: String(blockedBody || "").slice(0, 120_000),
-          reason:
-            "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once.",
+          profileTxt: "profile.txt",
+          reason: softOk
+            ? "DOM metrics missing but page TXT available for parsing."
+            : "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once.",
           elapsedMs: Date.now() - started,
         };
         await writeFile(
@@ -729,7 +752,7 @@ async function main() {
         );
         console.log(JSON.stringify(result, null, 2));
         if (args.cleanup) await sweepPngDir(OUT_DIR);
-        process.exit(3);
+        process.exit(softOk ? 0 : 3);
       }
     }
 
@@ -743,8 +766,46 @@ async function main() {
     const found = countFound(metrics);
     ready = found >= 2 || (Array.isArray(metrics.items) && metrics.items.length > 0);
 
-    // Keep page text for TXT-style enrichment in the Node wrapper.
+    // Primary artifact: page as TXT (innerText). Wrapper parses this — no OCR.
     const bodyText = await pageBodyText(page);
+    // Also dump HTML→link-preserving text for publication URLs when possible.
+    const html = await page.content().catch(() => "");
+    let richText = String(bodyText || "");
+    try {
+      // Lightweight inline conversion: keep publication anchors as text <url>
+      const OPEN = "\u0002RGURL:";
+      const CLOSE = "\u0003";
+      const withLinks = String(html || "")
+        .replace(/<script[\s\S]*?<\/script>/gi, "\n")
+        .replace(/<style[\s\S]*?<\/style>/gi, "\n")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(p|div|tr|li|h\d|section|article)>/gi, "\n")
+        .replace(
+          /<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+          (_m, href, inner) => {
+            const t = String(inner || "")
+              .replace(/<[^>]+>/g, " ")
+              .replace(/\s+/g, " ")
+              .trim();
+            let u = String(href || "").trim();
+            if (u.startsWith("/")) u = `https://www.researchgate.net${u}`;
+            const token = `${OPEN}${u}${CLOSE}`;
+            return t ? `${t} ${token}` : token;
+          }
+        )
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(new RegExp(`${OPEN}([^${CLOSE}]+)${CLOSE}`, "g"), "<$1>")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      if (withLinks.length > richText.length) richText = withLinks;
+    } catch {
+      // keep bodyText
+    }
+
+    const txtPath = path.join(OUT_DIR, "profile.txt");
+    await writeFile(txtPath, richText.slice(0, 200_000), "utf8");
 
     if (!textOnly) {
       screenshotPath = path.join(
@@ -764,7 +825,8 @@ async function main() {
       finalUrl: page.url(),
       screenshot: { path: screenshotPath },
       metrics,
-      bodyText: String(bodyText || "").slice(0, 120_000),
+      bodyText: richText.slice(0, 120_000),
+      profileTxt: "profile.txt",
       foundFields: found,
       elapsedMs: Date.now() - started,
     };

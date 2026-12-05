@@ -3,7 +3,6 @@ import { access, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/pro
 import path from "node:path";
 import { buildResearchGateProfileUrl } from "@/lib/research/externalProfileMetrics";
 import {
-  classifyHttpStatus,
   classifyPipelineFailure,
   createIsolatedRunDir,
   createRunId,
@@ -18,6 +17,10 @@ import {
   parseResearchGateProfileText,
   parseResearchGatePublicationsFromHtml,
 } from "./researchGateTextParse";
+import {
+  fetchResearchGateProfileTxt,
+  htmlToResearchGateTxt,
+} from "./researchGateTxtFetch";
 import type {
   NullableMetric,
   ResearchGateItem,
@@ -101,45 +104,6 @@ function normalizeItems(raw: unknown): ResearchGateItem[] {
   return out;
 }
 
-function absRgUrl(href: string): string {
-  const h = String(href || "").trim();
-  if (!h) return "";
-  if (/^https?:\/\//i.test(h)) return h;
-  if (h.startsWith("/")) return `https://www.researchgate.net${h}`;
-  return `https://www.researchgate.net/${h}`;
-}
-
-/** Preserve anchors as `text <url>` so TXT publication parsing still works. */
-function stripHtmlToText(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|tr|li|h\d|section)>/gi, "\n")
-    .replace(
-      /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-      (_m, href: string, inner: string) => {
-        const text = String(inner || "")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-        const url = absRgUrl(href);
-        if (!url) return text;
-        return text ? `${text} <${url}>` : `<${url}>`;
-      }
-    )
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-}
-
 function metricsFromParsedText(
   parsed: NonNullable<ReturnType<typeof parseResearchGateProfileText>>
 ): ResearchGateDomMetrics {
@@ -189,35 +153,23 @@ async function tryResearchGateTextFirst(
   profileSlug: string,
   runId: string
 ): Promise<ResearchGateCaptureAttempt | null> {
-  const profileUrl = buildResearchGateProfileUrl(profileSlug);
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25_000);
-    const res = await fetch(profileUrl, {
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        "user-agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-        accept: "text/html,application/xhtml+xml",
-      },
+  // Preferred path: URL → HTML → TXT → parse (no browser, no screenshot).
+  const fetched = await fetchResearchGateProfileTxt(profileSlug);
+  if (!fetched.ok) {
+    logCaptureEvent("rg_capture", "txt_http_denied", {
+      runId,
+      profile: profileSlug,
+      httpStatus: fetched.failure.httpStatus ?? null,
+      kind: fetched.failure.kind,
+      detail: fetched.failure.detail ?? null,
     });
-    clearTimeout(timer);
-    const denied = classifyHttpStatus(res.status);
-    if (denied) {
-      logCaptureEvent("rg_capture", "text_first_denied", {
-        runId,
-        profile: profileSlug,
-        httpStatus: res.status,
-        kind: denied.kind,
-      });
-      return { ok: false, failure: denied, runId };
-    }
-    if (!res.ok) return null;
-    const html = await res.text();
-    const text = stripHtmlToText(html);
+    return { ok: false, failure: fetched.failure, runId };
+  }
+
+  try {
+    const text = fetched.text || htmlToResearchGateTxt(fetched.html);
     const parsed = parseResearchGateProfileText(text);
-    const htmlPubs = parseResearchGatePublicationsFromHtml(html);
+    const htmlPubs = parseResearchGatePublicationsFromHtml(fetched.html);
     if (!parsed && htmlPubs.length === 0) return null;
     const metrics = parsed
       ? metricsFromParsedText(parsed)
@@ -251,16 +203,17 @@ async function tryResearchGateTextFirst(
     ) {
       return null;
     }
-    logCaptureEvent("rg_capture", "text_first_ok", {
+    logCaptureEvent("rg_capture", "txt_http_ok", {
       runId,
       profile: profileSlug,
       items: metrics.items?.length ?? 0,
       citations: metrics.citations,
+      url: fetched.url,
     });
     return { ok: true, via: "text_first", runId, metrics };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    logCaptureEvent("rg_capture", "text_first_error", {
+    logCaptureEvent("rg_capture", "txt_http_error", {
       runId,
       profile: profileSlug,
       detail: msg.slice(0, 180),
@@ -307,33 +260,37 @@ function parseMetricsPayload(raw: unknown): ResearchGateDomMetrics | null {
     metrics?: ResearchGateDomMetrics;
     bodyText?: unknown;
   };
-  if (obj.ok !== true || !obj.metrics) return null;
-  const m = obj.metrics;
-  const items = normalizeItems(m.items);
-  let fromDom: ResearchGateDomMetrics | null = {
-    ...m,
-    reads: m.reads ?? null,
-    affiliation: typeof m.affiliation === "string" ? m.affiliation : null,
-    position: typeof m.position === "string" ? m.position : null,
-    verified: Boolean(m.verified),
-    items,
-    itemsTruncated: Boolean(m.itemsTruncated),
-  };
-  if (
-    fromDom.researchInterestScore == null &&
-    fromDom.citations == null &&
-    fromDom.hIndex == null &&
-    fromDom.reads == null &&
-    fromDom.researchItemsCount == null &&
-    items.length === 0
-  ) {
-    fromDom = null;
-  }
 
+  // TXT-first: parse page text even when pipeline marks ok=false (blocked/partial).
   let fromText: ResearchGateDomMetrics | null = null;
   if (typeof obj.bodyText === "string" && obj.bodyText.trim()) {
     const parsed = parseResearchGateProfileText(obj.bodyText);
     if (parsed) fromText = metricsFromParsedText(parsed);
+  }
+
+  let fromDom: ResearchGateDomMetrics | null = null;
+  if (obj.metrics && typeof obj.metrics === "object") {
+    const m = obj.metrics;
+    const items = normalizeItems(m.items);
+    fromDom = {
+      ...m,
+      reads: m.reads ?? null,
+      affiliation: typeof m.affiliation === "string" ? m.affiliation : null,
+      position: typeof m.position === "string" ? m.position : null,
+      verified: Boolean(m.verified),
+      items,
+      itemsTruncated: Boolean(m.itemsTruncated),
+    };
+    if (
+      fromDom.researchInterestScore == null &&
+      fromDom.citations == null &&
+      fromDom.hIndex == null &&
+      fromDom.reads == null &&
+      fromDom.researchItemsCount == null &&
+      items.length === 0
+    ) {
+      fromDom = null;
+    }
   }
 
   return mergeDomAndText(fromDom, fromText);
@@ -344,7 +301,7 @@ export function mergeResearchGateDomMetrics(
   metrics: ResearchGateDomMetrics
 ): ResearchGatePayload {
   const note =
-    "مؤشرات وبحوث ResearchGate من نص/DOM الملف الشخصي (مسار TXT — بدون اعتماد على الصورة).";
+    "مؤشرات وبحوث ResearchGate من تحويل الصفحة إلى TXT (رابط→نص→تحليل — بدون اعتماد على الصورة).";
   const notes = base.notes.includes(note) ? base.notes : [...base.notes, note];
   const items = normalizeItems(metrics.items);
   const countFromItems = items.length;
@@ -457,35 +414,41 @@ export async function runResearchGateScreenshotDomAttempt(
     };
   }
 
+  const launchProbe = resolveCaptureProcess({ scriptArgs: ["pipeline.mjs"] });
   logCaptureEvent("rg_capture", "start", {
     runId,
     profile: id,
     headless: shouldUseHeadlessBrowser(),
+    viaXvfb: launchProbe.viaXvfb,
+    mode: "txt_first",
   });
 
   const fromText = await tryResearchGateTextFirst(id, runId);
-  // Metrics-only text_first must NOT skip Playwright — HTML often lacks full items.
+  // Full TXT success (metrics + items) — done without browser.
   if (fromText?.ok && (fromText.metrics.items?.length || 0) > 0) {
     return fromText;
   }
-  // fetch()-level 403/429 must NOT abort Playwright: a headed persistent
-  // browser profile may still open the page after a prior human unlock.
+  // Non-access failures that aren't worth a browser attempt.
   if (
     fromText &&
     !fromText.ok &&
     fromText.failure.kind !== "access_denied" &&
+    fromText.failure.kind !== "network" &&
+    fromText.failure.kind !== "timeout" &&
     !isRetryableCaptureFailure(fromText.failure)
   ) {
     return fromText;
   }
   const textFallback = fromText?.ok ? fromText : null;
 
+  // Fallback: headed/xvfb browser dumps page as TXT only (no screenshot OCR).
   const locked = await withLock(async (): Promise<ResearchGateCaptureAttempt> => {
     try {
       await access(path.join(pocRootDir(), "pipeline.mjs"));
       await import("playwright");
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
+      if (textFallback?.ok) return textFallback;
       return {
         ok: false,
         runId,
@@ -507,6 +470,12 @@ export async function runResearchGateScreenshotDomAttempt(
         "--cleanup",
         "--no-wait-human",
       ],
+    });
+    logCaptureEvent("rg_capture", "browser_txt_begin", {
+      runId,
+      profile: id,
+      headless: launch.headless,
+      viaXvfb: launch.viaXvfb,
     });
     try {
       const result = await new Promise<{
@@ -613,6 +582,35 @@ export async function runResearchGateScreenshotDomAttempt(
             parsed = null;
           }
         }
+      }
+
+      // Prefer dedicated profile.txt dump when present (browser Save-as-TXT path).
+      try {
+        const profileTxt = await readFile(
+          path.join(runDir, "profile.txt"),
+          "utf8"
+        );
+        if (profileTxt.trim()) {
+          if (parsed && typeof parsed === "object") {
+            const cur = parsed as { bodyText?: string };
+            if (
+              !cur.bodyText ||
+              profileTxt.length > String(cur.bodyText).length
+            ) {
+              cur.bodyText = profileTxt;
+            }
+          } else {
+            parsed = {
+              ok: true,
+              profile: id,
+              runId,
+              metrics: {},
+              bodyText: profileTxt,
+            };
+          }
+        }
+      } catch {
+        // optional
       }
 
       await sweepPngs(runDir);
