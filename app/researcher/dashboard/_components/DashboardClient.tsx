@@ -535,15 +535,22 @@ export function DashboardClient({
             <h1 className="mt-0.5 text-base md:text-2xl font-bold text-slate-900 leading-snug break-words">
               {welcomeName}
             </h1>
-            <p className="text-[11px] md:text-base text-muted-foreground mt-0.5 leading-snug">
-              {`العام الدراسي ${getAcademicYearLabel()}`}
-            </p>
+            <div className="mt-0.5 flex items-center justify-between gap-2 md:block">
+              <p className="text-[11px] md:text-base text-muted-foreground leading-snug min-w-0">
+                {`العام الدراسي ${getAcademicYearLabel()}`}
+              </p>
+              <div className="md:hidden inline-flex items-center gap-1.5 shrink-0 rounded-full border border-blue-200/80 bg-blue-50/80 px-2.5 py-1">
+                <span className="text-[10px] text-blue-800/80 whitespace-nowrap leading-none">
+                  نقاطك هي
+                </span>
+                <span className="text-sm font-black tabular-nums text-[#2563EB] leading-none">
+                  {pointsScore}
+                </span>
+              </div>
+            </div>
           </div>
           <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
-            <SourceMetricsStrip
-              metrics={sourceMetrics}
-              pointsScore={pointsScore}
-            />
+            <SourceMetricsStrip metrics={sourceMetrics} />
           </div>
         </div>
       </section>

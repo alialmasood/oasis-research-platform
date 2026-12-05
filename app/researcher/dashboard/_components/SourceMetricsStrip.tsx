@@ -147,27 +147,14 @@ function SourceCard({
 
 export function SourceMetricsStrip({
   metrics,
-  pointsScore,
   className,
 }: {
   metrics: DashboardSourceMetrics;
-  pointsScore: number;
   className?: string;
 }) {
   return (
     <div className={cn("w-full min-w-0", className)}>
       <div className="grid grid-cols-2 gap-2 md:hidden">
-        <article className="rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-2 shadow-sm min-w-0 h-full flex flex-col justify-between">
-          <span className="inline-flex self-start items-center rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-semibold text-white tracking-wide">
-            نقاطك
-          </span>
-          <div className="mt-2 text-center">
-            <p className="text-[9px] leading-none text-blue-800/70">نقاطك هي</p>
-            <p className="mt-1 text-xl font-black tabular-nums text-[#2563EB] leading-none">
-              {pointsScore}
-            </p>
-          </div>
-        </article>
         {SOURCES.map((src) => (
           <SourceCard
             key={src.key}
