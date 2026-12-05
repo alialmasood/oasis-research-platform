@@ -585,9 +585,42 @@ export function DashboardClient({
       {/* Welcome + metrics — شريط ترحيب بعرض كامل */}
       <section className="w-full py-4 md:py-0 border-b border-slate-200/70 md:border-0 bg-gradient-to-l from-blue-50 via-white to-slate-50 md:bg-none">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2">
-          {/* الهاتف: حشو للنص فقط؛ الشريط بعرض الشاشة من الطرفين */}
-          <div className="min-w-0 px-3 md:px-0">
-            <p className="text-sm md:text-lg font-semibold text-gray-900 leading-snug break-words">
+          {/* الهاتف: ترحيب + نقاط بنفس السطر؛ الاسم + العام الدراسي بسطر واحد بلا كبسولة */}
+          <div className="min-w-0 px-3 md:hidden space-y-1">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-gray-900 leading-snug break-words min-w-0">
+                مرحبًا بك
+                {welcomeHonorific ? (
+                  <>
+                    {" "}
+                    <span className="font-bold text-[#1e3a5f]">
+                      {welcomeHonorific}
+                    </span>
+                  </>
+                ) : null}
+              </p>
+              <p className="shrink-0 inline-flex items-baseline gap-1.5 leading-none">
+                <span className="text-[11px] font-medium text-slate-500">
+                  نقاطك
+                </span>
+                <span className="text-base font-black tabular-nums text-[#1e3a5f]">
+                  {pointsScore}
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+              <h1 className="text-base font-bold text-slate-900 leading-snug break-words">
+                {welcomeName}
+              </h1>
+              <span className="text-[11px] text-slate-500 leading-snug whitespace-nowrap">
+                {`العام الدراسي ${getAcademicYearLabel()}`}
+              </span>
+            </div>
+          </div>
+
+          {/* حاسوب: كما كان */}
+          <div className="hidden md:block min-w-0">
+            <p className="text-lg font-semibold text-gray-900 leading-snug break-words">
               مرحبًا بك
               {welcomeHonorific ? (
                 <>
@@ -596,22 +629,12 @@ export function DashboardClient({
                 </>
               ) : null}
             </p>
-            <h1 className="mt-0.5 text-base md:text-2xl font-bold text-slate-900 leading-snug break-words">
+            <h1 className="mt-0.5 text-2xl font-bold text-slate-900 leading-snug break-words">
               {welcomeName}
             </h1>
-            <div className="mt-0.5 flex items-center justify-between gap-2 md:block">
-              <p className="text-[11px] md:text-base text-muted-foreground leading-snug min-w-0">
-                {`العام الدراسي ${getAcademicYearLabel()}`}
-              </p>
-              <div className="md:hidden inline-flex items-center gap-1.5 shrink-0 rounded-full border border-blue-200/80 bg-blue-50/80 px-2.5 py-1">
-                <span className="text-[10px] text-blue-800/80 whitespace-nowrap leading-none">
-                  نقاطك هي
-                </span>
-                <span className="text-sm font-black tabular-nums text-[#2563EB] leading-none">
-                  {pointsScore}
-                </span>
-              </div>
-            </div>
+            <p className="text-base text-muted-foreground mt-0.5 leading-snug">
+              {`العام الدراسي ${getAcademicYearLabel()}`}
+            </p>
           </div>
           <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
