@@ -99,8 +99,6 @@ export function ResearcherLayoutClient({
     setIsSubSidebarOpen((prev) => !prev);
   };
 
-  const showDashboardNews = pathname === "/researcher/dashboard";
-
   return (
     <div className="min-h-dvh min-h-screen bg-[#F5F7FB] w-full max-w-full overflow-x-hidden">
       <SessionKeepAlive />
@@ -131,7 +129,7 @@ export function ResearcherLayoutClient({
 
       {/* Main Content Area - عرض ثابت؛ بالموبايل بدون إزاحة (السايدبار في Drawer) */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
-        {/* هاتف: هيدر ثابت أثناء التمرير | حاسوب: sticky كما كان */}
+        {/* هاتف: هيدر + شريط إخباري ثابتان | حاسوب: sticky */}
         <div className="fixed inset-x-0 top-0 z-40 w-full flex-shrink-0 print:hidden dashboard-print-hide md:sticky md:z-30">
           <Header
             userName={user.fullName}
@@ -143,17 +141,13 @@ export function ResearcherLayoutClient({
               extractedResearch: counts.extractedResearch,
             }}
           />
-          {showDashboardNews ? <NewsTicker /> : null}
+          <NewsTicker />
         </div>
 
         {/* Page Content - Container with max-width */}
         {/* لوحة التحكم على الموبايل فقط: بدون حشو أفقي لضمان امتداد الأقسام من الجهتين */}
-        <main
-          className={cn(
-            "flex-1 overflow-y-auto md:pt-0",
-            showDashboardNews ? "pt-[5.75rem]" : "pt-14"
-          )}
-        >
+        {/* pt للهيدر (3.5rem) + الشريط الإخباري (2.25rem) على الهاتف */}
+        <main className="flex-1 overflow-y-auto pt-[5.75rem] md:pt-0">
           <div
             className={cn(
               "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] mx-auto py-4 lg:py-5",
