@@ -608,12 +608,12 @@ export function DashboardClient({
                 </span>
               </p>
             </div>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
-              <h1 className="text-base font-bold text-slate-900 leading-snug break-words">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+              <h1 className="text-base font-bold text-slate-900 leading-snug break-words min-w-0">
                 {welcomeName}
               </h1>
-              <span className="text-[11px] text-slate-500 leading-snug whitespace-nowrap">
-                {`العام الدراسي ${getAcademicYearLabel()}`}
+              <span className="text-[10px] text-slate-400 leading-snug whitespace-nowrap ms-auto">
+                {getAcademicYearLabel()}
               </span>
             </div>
           </div>
