@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
 import { SubSidebar } from "./SubSidebar";
 import { Header } from "./Header";
+import { NewsTicker } from "./NewsTicker";
 import type { ResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { onDashboardUpdate } from "@/lib/dashboardSync";
 import { ProfileCompletionReminder } from "@/components/researcher/ProfileCompletionReminder";
@@ -98,6 +99,8 @@ export function ResearcherLayoutClient({
     setIsSubSidebarOpen((prev) => !prev);
   };
 
+  const showDashboardNews = pathname === "/researcher/dashboard";
+
   return (
     <div className="min-h-dvh min-h-screen bg-[#F5F7FB] w-full max-w-full overflow-x-hidden">
       <SessionKeepAlive />
@@ -140,11 +143,17 @@ export function ResearcherLayoutClient({
               extractedResearch: counts.extractedResearch,
             }}
           />
+          {showDashboardNews ? <NewsTicker /> : null}
         </div>
 
         {/* Page Content - Container with max-width */}
         {/* لوحة التحكم على الموبايل فقط: بدون حشو أفقي لضمان امتداد الأقسام من الجهتين */}
-        <main className="flex-1 overflow-y-auto pt-14 md:pt-0">
+        <main
+          className={cn(
+            "flex-1 overflow-y-auto md:pt-0",
+            showDashboardNews ? "pt-[5.75rem]" : "pt-14"
+          )}
+        >
           <div
             className={cn(
               "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] mx-auto py-4 lg:py-5",

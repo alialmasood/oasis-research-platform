@@ -598,6 +598,22 @@
   }
 }
 
+/* شريط أخبار لوحة التحكم — حركة سلسة مناسبة للنص العربي */
+@keyframes news-ticker-rtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+.animate-news-ticker-rtl {
+  animation-name: news-ticker-rtl;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 /* Brand stage — optical center slightly above geometric mid */
 .oasis-brand-stage {
   display: flex;
