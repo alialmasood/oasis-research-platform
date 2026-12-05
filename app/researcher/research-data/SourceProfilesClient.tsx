@@ -323,6 +323,7 @@ function GsPubMobileCard({
   pub: GoogleScholarPublication;
   index: number;
 }) {
+  const cites = pub.citedBy ?? 0;
   return (
     <article className="rounded-xl border border-sky-100 bg-gradient-to-l from-white to-sky-50/40 p-3.5 space-y-2.5 shadow-sm border-r-4 border-r-sky-500 min-w-0 overflow-hidden">
       <div className="flex items-start justify-between gap-2">
@@ -359,14 +360,17 @@ function GsPubMobileCard({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-1.5 text-[11px]">
-        {pub.citedBy != null ? (
-          <span
-            className="rounded-md border border-sky-200/70 bg-sky-50 px-1.5 py-0.5 text-sky-900"
-            dir="ltr"
-          >
-            Cited by: {pub.citedBy}
-          </span>
-        ) : null}
+        <span
+          className={cn(
+            "rounded-md border px-1.5 py-0.5",
+            cites > 0
+              ? "border-sky-200/70 bg-sky-50 text-sky-900"
+              : "border-slate-200 bg-slate-50 text-slate-500"
+          )}
+          dir="ltr"
+        >
+          الاستشهادات: {cites}
+        </span>
       </div>
     </article>
   );
@@ -608,6 +612,38 @@ export function SourceProfilesClient() {
     }
     return Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
   }, [gsPayload]);
+
+  const gsInsights = useMemo(() => {
+    const pubs = gsPayload?.publications ?? [];
+    const withCites = pubs.filter((p) => (p.citedBy ?? 0) > 0).length;
+    const withoutCites = pubs.length - withCites;
+    const citesSum = pubs.reduce((sum, p) => sum + (p.citedBy ?? 0), 0);
+    const years = pubs
+      .map((p) => p.year)
+      .filter((y): y is number => typeof y === "number");
+    const minYear = years.length ? Math.min(...years) : null;
+    const maxYear = years.length ? Math.max(...years) : null;
+    const withUrl = pubs.filter((p) => Boolean(p.url)).length;
+    const topCited = [...pubs]
+      .filter((p) => (p.citedBy ?? 0) > 0)
+      .sort((a, b) => (b.citedBy ?? 0) - (a.citedBy ?? 0))
+      .slice(0, 3);
+    const avgCites =
+      pubs.length > 0 ? Math.round((citesSum / pubs.length) * 10) / 10 : null;
+    return {
+      total: pubs.length,
+      withCites,
+      withoutCites,
+      citesSum,
+      withUrl,
+      yearCount: gsYearStats.length,
+      minYear,
+      maxYear,
+      topCited,
+      avgCites,
+      citedPct: pubs.length ? Math.round((withCites / pubs.length) * 100) : 0,
+    };
+  }, [gsPayload, gsYearStats]);
 
   const filteredGsPubs = useMemo(() => {
     let pubs = [...(gsPayload?.publications ?? [])];
@@ -2474,9 +2510,14 @@ export function SourceProfilesClient() {
                 <>
                   <section className="rounded-2xl border border-sky-200/60 bg-gradient-to-br from-[#f0f9ff] via-white to-[#eff6ff] p-4 sm:p-5 shadow-sm space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        مؤشرات الملف في Google Scholar
-                      </h2>
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">
+                          مؤشرات الملف في Google Scholar
+                        </h2>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          مؤشرات رسمية من صفحة Citations (الإجمالي والحديث)
+                        </p>
+                      </div>
                       <div className="min-w-0 text-left sm:text-right" dir="ltr">
                         {gsPayload.displayName ? (
                           <p className="text-sm font-medium text-slate-800 truncate">
@@ -2489,10 +2530,17 @@ export function SourceProfilesClient() {
                           </p>
                         ) : null}
                         {gsPayload.verifiedEmail ? (
-                          <p className="text-[11px] text-emerald-700 truncate" dir="ltr">
+                          <p
+                            className="text-[11px] text-emerald-700 truncate"
+                            dir="ltr"
+                          >
                             Verified email at {gsPayload.verifiedEmail}
                           </p>
-                        ) : null}
+                        ) : (
+                          <p className="text-[11px] text-amber-700">
+                            البريد غير موثّق على الملف
+                          </p>
+                        )}
                       </div>
                     </div>
                     {gsPayload.interests.length > 0 ? (
@@ -2507,60 +2555,179 @@ export function SourceProfilesClient() {
                         ))}
                       </div>
                     ) : null}
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                      <StatCard
-                        label="Citations (All)"
-                        value={
-                          gsPayload.citationsAll.available &&
-                          gsPayload.citationsAll.value != null
-                            ? gsPayload.citationsAll.value
-                            : "—"
-                        }
-                        hint={
-                          gsPayload.citationsRecent.available &&
-                          gsPayload.citationsRecent.value != null
-                            ? `منذ فترة حديثة: ${gsPayload.citationsRecent.value}`
-                            : "إجمالي الاستشهادات"
-                        }
-                        icon={Quote}
-                        tone="cyan"
-                      />
-                      <StatCard
-                        label="h-index (All)"
-                        value={
-                          gsPayload.hIndexAll.available &&
-                          gsPayload.hIndexAll.value != null
-                            ? gsPayload.hIndexAll.value
-                            : "—"
-                        }
-                        hint={
-                          gsPayload.hIndexRecent.available &&
-                          gsPayload.hIndexRecent.value != null
-                            ? `حديث: ${gsPayload.hIndexRecent.value}`
-                            : "مؤشر h"
-                        }
-                        icon={TrendingUp}
-                        tone="teal"
-                      />
-                      <StatCard
-                        label="i10-index (All)"
-                        value={
-                          gsPayload.i10IndexAll.available &&
-                          gsPayload.i10IndexAll.value != null
-                            ? gsPayload.i10IndexAll.value
-                            : "—"
-                        }
-                        hint={
-                          gsPayload.i10IndexRecent.available &&
-                          gsPayload.i10IndexRecent.value != null
-                            ? `حديث: ${gsPayload.i10IndexRecent.value}`
-                            : "مؤشر i10"
-                        }
-                        icon={GraduationCap}
-                        tone="emerald"
-                      />
+
+                    <div className="overflow-x-auto rounded-xl border border-sky-100 bg-white/80">
+                      <table className="w-full min-w-[420px] text-sm" dir="ltr">
+                        <thead>
+                          <tr className="border-b border-sky-100 bg-sky-50/60 text-slate-600">
+                            <th className="px-3 py-2.5 text-start font-medium">
+                              المؤشر
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                              All
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                              Since recent
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-slate-800">
+                          {(
+                            [
+                              {
+                                label: "Citations",
+                                all: gsPayload.citationsAll,
+                                recent: gsPayload.citationsRecent,
+                              },
+                              {
+                                label: "h-index",
+                                all: gsPayload.hIndexAll,
+                                recent: gsPayload.hIndexRecent,
+                              },
+                              {
+                                label: "i10-index",
+                                all: gsPayload.i10IndexAll,
+                                recent: gsPayload.i10IndexRecent,
+                              },
+                            ] as const
+                          ).map((row) => (
+                            <tr
+                              key={row.label}
+                              className="border-b border-slate-100 last:border-0"
+                            >
+                              <td className="px-3 py-2.5 font-medium text-slate-700">
+                                {row.label}
+                              </td>
+                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-sky-950">
+                                {metricValue(row.all) ?? "—"}
+                              </td>
+                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-slate-700">
+                                {metricValue(row.recent) ?? "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </section>
+
+                  <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+                    <StatCard
+                      label="المنشورات المسترجعة"
+                      value={gsInsights.total || "—"}
+                      hint={
+                        gsPayload.publicationsTruncated
+                          ? "عرض جزئي من الملف"
+                          : "من قائمة Citations"
+                      }
+                      icon={FileText}
+                      tone="cyan"
+                    />
+                    <StatCard
+                      label="منشورات مستشهد بها"
+                      value={gsInsights.withCites || "—"}
+                      hint={`${gsInsights.citedPct}% من القائمة · بدون استشهاد ${gsInsights.withoutCites}`}
+                      icon={Quote}
+                      tone="teal"
+                    />
+                    <StatCard
+                      label="متوسط الاستشهادات"
+                      value={gsInsights.avgCites ?? "—"}
+                      hint={
+                        gsInsights.citesSum > 0
+                          ? `مجموع من القائمة: ${gsInsights.citesSum}`
+                          : "حسب المنشورات المعروضة"
+                      }
+                      icon={TrendingUp}
+                      tone="emerald"
+                    />
+                    <StatCard
+                      label="مدى سنوات النشر"
+                      value={
+                        gsInsights.minYear != null && gsInsights.maxYear != null
+                          ? `${gsInsights.minYear}–${gsInsights.maxYear}`
+                          : "—"
+                      }
+                      hint={`${gsInsights.yearCount} سنة نشطة في القائمة`}
+                      icon={CalendarDays}
+                      tone="amber"
+                    />
+                    <StatCard
+                      label="أعلى استشهاد لمنشور"
+                      value={
+                        gsInsights.topCited[0]?.citedBy != null
+                          ? gsInsights.topCited[0].citedBy
+                          : "—"
+                      }
+                      hint={
+                        gsInsights.topCited[0]
+                          ? gsInsights.topCited[0].title.slice(0, 48) +
+                            (gsInsights.topCited[0].title.length > 48 ? "…" : "")
+                          : "لا يوجد منشور مستشهد به"
+                      }
+                      icon={Award}
+                      tone="orange"
+                    />
+                    <StatCard
+                      label="روابط متاحة"
+                      value={gsInsights.withUrl || "—"}
+                      hint={`من ${gsInsights.total || 0} منشور`}
+                      icon={ExternalLink}
+                      tone="slate"
+                    />
+                  </section>
+
+                  {gsInsights.topCited.length > 0 ? (
+                    <section className="rounded-2xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-lg bg-sky-100 p-1.5 text-sky-800">
+                          <Award className="h-3.5 w-3.5" />
+                        </span>
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">
+                            أعلى المنشورات استشهاداً
+                          </h2>
+                          <p className="text-[11px] text-slate-500">
+                            أبرز 3 أعمال حسب Cited by
+                          </p>
+                        </div>
+                      </div>
+                      <ol className="space-y-2.5" dir="ltr">
+                        {gsInsights.topCited.map((pub, i) => (
+                          <li
+                            key={`${pub.title}-${i}`}
+                            className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3 py-2.5"
+                          >
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-semibold text-sky-800">
+                              {i + 1}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-slate-900 leading-snug">
+                                {pub.url ? (
+                                  <a
+                                    href={pub.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hover:text-sky-800 hover:underline"
+                                  >
+                                    {pub.title}
+                                  </a>
+                                ) : (
+                                  pub.title
+                                )}
+                              </p>
+                              <p className="mt-1 text-[11px] text-slate-500">
+                                {[pub.year, pub.venue].filter(Boolean).join(" · ")}
+                              </p>
+                            </div>
+                            <span className="shrink-0 self-start rounded-md bg-sky-50 px-2 py-1 text-xs font-semibold tabular-nums text-sky-900 border border-sky-100">
+                              {pub.citedBy ?? 0}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                  ) : null}
 
                   {gsYearChart.entries.length > 0 ? (
                     <section className="rounded-2xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
@@ -2568,13 +2735,18 @@ export function SourceProfilesClient() {
                         <span className="rounded-lg bg-sky-100 p-1.5 text-sky-800">
                           <BarChart3 className="h-3.5 w-3.5" />
                         </span>
-                        <h2 className="text-sm font-semibold text-slate-900">
-                          الاستشهادات حسب السنة
-                        </h2>
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">
+                            الاستشهادات حسب السنة
+                          </h2>
+                          <p className="text-[11px] text-slate-500">
+                            منحنى Citations من ملف Google Scholar
+                          </p>
+                        </div>
                       </div>
                       <div className="overflow-x-auto -mx-1 px-1 [scrollbar-width:thin]">
                         <div
-                          className="flex items-end gap-1.5 sm:gap-2 h-36 pt-2 min-w-max"
+                          className="flex items-end gap-1.5 sm:gap-2 h-40 pt-2 min-w-max"
                           dir="ltr"
                         >
                           {gsYearChart.entries.map((e) => (
@@ -2605,17 +2777,84 @@ export function SourceProfilesClient() {
                     </section>
                   ) : null}
 
-                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        قائمة المنشورات
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {gsPayload.publicationsRetrieved} منشور
-                        {gsPayload.publicationsTruncated
-                          ? " · عرض جزئي"
-                          : ""}
+                  {gsYearStats.length > 0 ? (
+                    <section className="rounded-2xl border border-sky-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                      <p className="text-xs font-medium text-slate-600">
+                        توزيع المنشورات حسب السنة
                       </p>
+                      <div className={yearChipScrollClass}>
+                        <button
+                          type="button"
+                          onClick={() => setGsYearFilter("all")}
+                          className={cn(
+                            "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                            gsYearFilter === "all"
+                              ? "border-sky-600 bg-sky-600 text-white shadow-sm"
+                              : "border-slate-200 bg-slate-50/80 text-slate-800 hover:border-sky-300 hover:bg-sky-50"
+                          )}
+                        >
+                          الكل
+                          <span
+                            className={cn(
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              gsYearFilter === "all"
+                                ? "bg-white/20 text-white"
+                                : "bg-white text-slate-700 border border-slate-200"
+                            )}
+                          >
+                            {gsInsights.total}
+                          </span>
+                        </button>
+                        {gsYearStats.map(([year, count]) => {
+                          const active = gsYearFilter === String(year);
+                          return (
+                            <button
+                              key={year}
+                              type="button"
+                              onClick={() =>
+                                setGsYearFilter(active ? "all" : String(year))
+                              }
+                              className={cn(
+                                "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                                active
+                                  ? "border-sky-600 bg-sky-600 text-white shadow-sm"
+                                  : "border-slate-200 bg-slate-50/80 text-slate-800 hover:border-sky-300 hover:bg-sky-50"
+                              )}
+                            >
+                              <span className="font-semibold tabular-nums" dir="ltr">
+                                {year}
+                              </span>
+                              <span
+                                className={cn(
+                                  "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                                  active
+                                    ? "bg-white/20 text-white"
+                                    : "bg-white text-slate-700 border border-slate-200"
+                                )}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">
+                          قائمة المنشورات
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {gsPayload.publicationsRetrieved} منشور
+                          {gsPayload.publicationsTruncated ? " · عرض جزئي" : ""}
+                          {gsInsights.withCites > 0
+                            ? ` · ${gsInsights.withCites} مستشهد بها`
+                            : ""}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -2649,7 +2888,7 @@ export function SourceProfilesClient() {
                             setGsSortKey(e.target.value as "year" | "citedBy")
                           }
                         >
-                          <option value="citedBy">ترتيب: Cited by</option>
+                          <option value="citedBy">ترتيب: الاستشهادات</option>
                           <option value="year">ترتيب: السنة</option>
                         </select>
                         <Button
@@ -2657,9 +2896,7 @@ export function SourceProfilesClient() {
                           size="sm"
                           className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
                           onClick={() =>
-                            setGsYearSort((s) =>
-                              s === "desc" ? "asc" : "desc"
-                            )
+                            setGsYearSort((s) => (s === "desc" ? "asc" : "desc"))
                           }
                         >
                           <ArrowDownUp className="h-3.5 w-3.5" />
@@ -2690,7 +2927,7 @@ export function SourceProfilesClient() {
                     </p>
 
                     <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-                      <table className="w-full min-w-[920px] text-sm">
+                      <table className="w-full min-w-[960px] text-sm">
                         <thead className="bg-sky-50/70 text-slate-700">
                           <tr className="border-b border-slate-200">
                             <th className="px-3 py-2.5 text-right font-medium w-10">
@@ -2699,14 +2936,14 @@ export function SourceProfilesClient() {
                             <th className="px-3 py-2.5 text-right font-medium">
                               العنوان
                             </th>
-                            <th className="px-3 py-2.5 text-right font-medium min-w-[160px]">
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[150px]">
                               المؤلفون
                             </th>
-                            <th className="px-3 py-2.5 text-right font-medium min-w-[180px]">
-                              المصدر
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[170px]">
+                              المصدر / المجلة
                             </th>
                             <th className="px-3 py-2.5 text-right font-medium w-24">
-                              Cited by
+                              الاستشهادات
                             </th>
                             <th className="px-3 py-2.5 text-right font-medium w-20">
                               السنة
@@ -2717,60 +2954,80 @@ export function SourceProfilesClient() {
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredGsPubs.map((pub, idx) => (
-                            <tr
-                              key={`${pub.url || pub.title}-${idx}`}
-                              className="border-b border-slate-100 align-top hover:bg-sky-50/30"
-                            >
-                              <td className="px-3 py-3 tabular-nums text-slate-400">
-                                {idx + 1}
-                              </td>
-                              <td className="px-3 py-3">
-                                <p
-                                  className="font-medium text-slate-900 leading-snug"
-                                  dir="ltr"
-                                >
-                                  {pub.title}
-                                </p>
-                              </td>
-                              <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
-                                <span className="line-clamp-2" dir="ltr">
-                                  {cellText(pub.authors)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-xs text-slate-600 max-w-[220px]">
-                                <span className="line-clamp-2" dir="ltr">
-                                  {cellText(pub.venue)}
-                                </span>
-                              </td>
-                              <td
-                                className="px-3 py-3 tabular-nums text-slate-800"
-                                dir="ltr"
+                          {filteredGsPubs.map((pub, idx) => {
+                            const cites = pub.citedBy ?? 0;
+                            return (
+                              <tr
+                                key={`${pub.url || pub.title}-${idx}`}
+                                className="border-b border-slate-100 align-top hover:bg-sky-50/30"
                               >
-                                {pub.citedBy != null ? pub.citedBy : "—"}
-                              </td>
-                              <td className="px-3 py-3" dir="ltr">
-                                <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                                  {cellText(pub.year)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                {pub.url ? (
-                                  <a
-                                    href={pub.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sky-700 hover:bg-sky-100"
-                                    aria-label="فتح المنشور"
+                                <td className="px-3 py-3 tabular-nums text-slate-400">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-3 py-3">
+                                  <p
+                                    className="font-medium text-slate-900 leading-snug"
+                                    dir="ltr"
                                   >
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-300">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
+                                    {pub.url ? (
+                                      <a
+                                        href={pub.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="hover:text-sky-800 hover:underline"
+                                      >
+                                        {pub.title}
+                                      </a>
+                                    ) : (
+                                      pub.title
+                                    )}
+                                  </p>
+                                </td>
+                                <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
+                                  <span className="line-clamp-2" dir="ltr">
+                                    {cellText(pub.authors)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3 text-xs text-slate-600 max-w-[220px]">
+                                  <span className="line-clamp-2" dir="ltr">
+                                    {cellText(pub.venue)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3" dir="ltr">
+                                  <span
+                                    className={cn(
+                                      "inline-flex min-w-[2rem] justify-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums",
+                                      cites > 0
+                                        ? "bg-sky-50 text-sky-900 border border-sky-100"
+                                        : "bg-slate-50 text-slate-500 border border-slate-100"
+                                    )}
+                                  >
+                                    {cites}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3" dir="ltr">
+                                  <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
+                                    {cellText(pub.year)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3 text-center">
+                                  {pub.url ? (
+                                    <a
+                                      href={pub.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sky-700 hover:bg-sky-100"
+                                      aria-label="فتح المنشور"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-slate-300">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                       {!filteredGsPubs.length ? (
