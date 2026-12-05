@@ -583,9 +583,10 @@ export function DashboardClient({
   return (
     <div className="w-full max-w-full px-0 md:px-8 space-y-0 md:space-y-6 bg-slate-50/80 md:bg-transparent dashboard-print-container">
       {/* Welcome + metrics — شريط ترحيب بعرض كامل */}
-      <section className={`${flushBand} bg-gradient-to-l from-blue-50 via-white to-slate-50 md:bg-none`}>
+      <section className="w-full py-4 md:py-0 border-b border-slate-200/70 md:border-0 bg-gradient-to-l from-blue-50 via-white to-slate-50 md:bg-none">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2">
-          <div className="min-w-0">
+          {/* الهاتف: حشو للنص فقط؛ الشريط بعرض الشاشة من الطرفين */}
+          <div className="min-w-0 px-3 md:px-0">
             <p className="text-sm md:text-lg font-semibold text-gray-900 leading-snug break-words">
               مرحبًا بك
               {welcomeHonorific ? (
@@ -612,7 +613,7 @@ export function DashboardClient({
               </div>
             </div>
           </div>
-          <div className="w-full min-w-0 -mx-3 md:mx-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
+          <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
           </div>
         </div>
