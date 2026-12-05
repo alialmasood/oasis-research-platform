@@ -145,6 +145,8 @@ export type GoogleScholarPayload = {
   profileUrl: string;
   displayName: string | null;
   affiliation: string | null;
+  /** e.g. uobasrah.edu.iq from "Verified email at …" */
+  verifiedEmail: string | null;
   interests: string[];
   citationsAll: NullableMetric;
   citationsRecent: NullableMetric;

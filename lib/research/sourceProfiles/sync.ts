@@ -615,6 +615,7 @@ export async function syncIndependentSource(args: {
           domMetrics = {
             displayName: prev.displayName,
             affiliation: prev.affiliation,
+            verifiedEmail: prev.verifiedEmail,
             interests: prev.interests,
             citationsAll: prev.citationsAll.value,
             citationsRecent: prev.citationsRecent.value,

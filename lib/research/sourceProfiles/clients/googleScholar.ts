@@ -33,6 +33,7 @@ export async function fetchGoogleScholarSource(
     profileUrl: buildGoogleScholarProfileUrl(id),
     displayName: null,
     affiliation: null,
+    verifiedEmail: null,
     interests: [],
     citationsAll: m("pending_capture"),
     citationsRecent: m("pending_capture"),

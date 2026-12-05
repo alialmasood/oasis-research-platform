@@ -14,6 +14,7 @@ import {
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
+import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
 import type {
   GoogleScholarPayload,
   GoogleScholarPublication,
@@ -23,6 +24,7 @@ import type {
 export type GoogleScholarDomMetrics = {
   displayName?: string | null;
   affiliation?: string | null;
+  verifiedEmail?: string | null;
   interests?: string[];
   citationsAll: number | null;
   citationsRecent: number | null;
@@ -103,51 +105,72 @@ function stripHtmlToText(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|li|h\d)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
-    .replace(/\s+/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
     .trim();
 }
 
-function parseScholarBodyText(text: string): GoogleScholarDomMetrics | null {
-  const body = String(text || "");
-  const num = (raw: string | undefined | null): number | null => {
-    if (!raw) return null;
-    const n = Number(String(raw).replace(/,/g, "").trim());
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  };
-
-  const citationsAll = num(body.match(/\bCited\s*by\s*([0-9][0-9,]*)\b/i)?.[1]);
-  const hIndexAll = num(body.match(/\bh-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
-  const i10IndexAll = num(body.match(/\bi10-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
-
-  // Optional "since YYYY" values (if present in text)
-  const citationsRecent = num(
-    body.match(/\bCited\s*by\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
-  );
-  const hIndexRecent = num(
-    body.match(/\bh-?\s*index\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
-  );
-  const i10IndexRecent = num(
-    body.match(/\bi10-?\s*index\s*[0-9][0-9,]*\s+([0-9][0-9,]*)\b/i)?.[1]
-  );
-
-  if (citationsAll == null && hIndexAll == null && i10IndexAll == null) {
-    return null;
-  }
-
+function metricsFromParsedText(
+  parsed: NonNullable<ReturnType<typeof parseGoogleScholarProfileText>>
+): GoogleScholarDomMetrics {
   return {
-    citationsAll,
-    citationsRecent,
-    hIndexAll,
-    hIndexRecent,
-    i10IndexAll,
-    i10IndexRecent,
-    publications: [],
-    publicationsTruncated: false,
-    citationsByYear: {},
-    interests: [],
+    displayName: parsed.displayName,
+    affiliation: parsed.affiliation,
+    verifiedEmail: parsed.verifiedEmail,
+    interests: parsed.interests,
+    citationsAll: parsed.citationsAll,
+    citationsRecent: parsed.citationsRecent,
+    hIndexAll: parsed.hIndexAll,
+    hIndexRecent: parsed.hIndexRecent,
+    i10IndexAll: parsed.i10IndexAll,
+    i10IndexRecent: parsed.i10IndexRecent,
+    citationsByYear: parsed.citationsByYear,
+    publications: parsed.publications,
+    publicationsTruncated: parsed.publicationsTruncated,
+  };
+}
+
+function mergeDomAndText(
+  dom: GoogleScholarDomMetrics | null,
+  text: GoogleScholarDomMetrics | null
+): GoogleScholarDomMetrics | null {
+  if (!dom && !text) return null;
+  if (!dom) return text;
+  if (!text) return dom;
+  const pubs =
+    (dom.publications?.length || 0) >= (text.publications?.length || 0)
+      ? dom.publications
+      : text.publications;
+  const years =
+    Object.keys(dom.citationsByYear || {}).length >=
+    Object.keys(text.citationsByYear || {}).length
+      ? dom.citationsByYear
+      : text.citationsByYear;
+  return {
+    displayName: dom.displayName || text.displayName,
+    affiliation: dom.affiliation || text.affiliation,
+    verifiedEmail: dom.verifiedEmail || text.verifiedEmail,
+    interests:
+      Array.isArray(dom.interests) && dom.interests.length
+        ? dom.interests
+        : text.interests,
+    citationsAll: dom.citationsAll ?? text.citationsAll,
+    citationsRecent: dom.citationsRecent ?? text.citationsRecent,
+    hIndexAll: dom.hIndexAll ?? text.hIndexAll,
+    hIndexRecent: dom.hIndexRecent ?? text.hIndexRecent,
+    i10IndexAll: dom.i10IndexAll ?? text.i10IndexAll,
+    i10IndexRecent: dom.i10IndexRecent ?? text.i10IndexRecent,
+    citationsByYear: years || {},
+    publications: pubs || [],
+    publicationsTruncated: Boolean(
+      dom.publicationsTruncated || text.publicationsTruncated
+    ),
   };
 }
 
@@ -182,9 +205,15 @@ async function tryGoogleScholarTextFirst(
     if (!res.ok) return null;
     const html = await res.text();
     const text = stripHtmlToText(html);
-    const metrics = parseScholarBodyText(text);
-    if (!metrics) return null;
-    logCaptureEvent("gs_capture", "text_first_ok", { runId, user: userId });
+    const parsed = parseGoogleScholarProfileText(text);
+    if (!parsed) return null;
+    const metrics = metricsFromParsedText(parsed);
+    logCaptureEvent("gs_capture", "text_first_ok", {
+      runId,
+      user: userId,
+      pubs: metrics.publications?.length ?? 0,
+      citationsAll: metrics.citationsAll,
+    });
     return { ok: true, via: "text_first", runId, metrics };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -230,20 +259,18 @@ async function sweepPngs(dir: string): Promise<void> {
 
 function parseMetricsPayload(raw: unknown): GoogleScholarDomMetrics | null {
   if (!raw || typeof raw !== "object") return null;
-  const obj = raw as { ok?: boolean; metrics?: GoogleScholarDomMetrics };
+  const obj = raw as {
+    ok?: boolean;
+    metrics?: GoogleScholarDomMetrics;
+    bodyText?: unknown;
+  };
   if (obj.ok !== true || !obj.metrics) return null;
   const m = obj.metrics;
   const publications = normalizePubs(m.publications);
-  if (
-    m.citationsAll == null &&
-    m.hIndexAll == null &&
-    m.i10IndexAll == null &&
-    publications.length === 0
-  ) {
-    return null;
-  }
-  return {
+  let fromDom: GoogleScholarDomMetrics | null = {
     ...m,
+    verifiedEmail:
+      typeof m.verifiedEmail === "string" ? m.verifiedEmail : null,
     interests: Array.isArray(m.interests)
       ? m.interests.filter((x): x is string => typeof x === "string")
       : [],
@@ -251,6 +278,22 @@ function parseMetricsPayload(raw: unknown): GoogleScholarDomMetrics | null {
     publications,
     publicationsTruncated: Boolean(m.publicationsTruncated),
   };
+  if (
+    fromDom.citationsAll == null &&
+    fromDom.hIndexAll == null &&
+    fromDom.i10IndexAll == null &&
+    publications.length === 0
+  ) {
+    fromDom = null;
+  }
+
+  let fromText: GoogleScholarDomMetrics | null = null;
+  if (typeof obj.bodyText === "string" && obj.bodyText.trim()) {
+    const parsed = parseGoogleScholarProfileText(obj.bodyText);
+    if (parsed) fromText = metricsFromParsedText(parsed);
+  }
+
+  return mergeDomAndText(fromDom, fromText);
 }
 
 export function mergeGoogleScholarDomMetrics(
@@ -258,13 +301,15 @@ export function mergeGoogleScholarDomMetrics(
   metrics: GoogleScholarDomMetrics
 ): GoogleScholarPayload {
   const note =
-    "مؤشرات ومنشورات Google Scholar من صفحة Citations (التقاط صفحة).";
+    "مؤشرات ومنشورات Google Scholar من نص/DOM صفحة Citations (مسار TXT — بدون اعتماد على الصورة).";
   const notes = base.notes.includes(note) ? base.notes : [...base.notes, note];
   const publications = normalizePubs(metrics.publications);
   return {
     ...base,
     displayName: metrics.displayName?.trim() || base.displayName,
     affiliation: metrics.affiliation?.trim() || base.affiliation,
+    verifiedEmail:
+      metrics.verifiedEmail?.trim() || base.verifiedEmail || null,
     interests:
       Array.isArray(metrics.interests) && metrics.interests.length
         ? metrics.interests
@@ -299,6 +344,7 @@ export function emptyGoogleScholarPayload(
     profileUrl: buildGoogleScholarProfileUrl(externalId),
     displayName: null,
     affiliation: null,
+    verifiedEmail: null,
     interests: [],
     citationsAll: m(reason),
     citationsRecent: m(reason),

@@ -232,6 +232,12 @@ async function extractAll(page) {
     const affiliation =
       document.querySelector(".gsc_prf_il")?.textContent?.trim() || null;
 
+    let verifiedEmail = null;
+    const profileBlock = document.querySelector("#gsc_prf_i, #gsc_prf_w");
+    const profileText = profileBlock?.innerText || document.body?.innerText || "";
+    const vem = profileText.match(/Verified email at\s+([a-z0-9.-]+\.[a-z]{2,})/i);
+    if (vem) verifiedEmail = vem[1];
+
     const interests = Array.from(document.querySelectorAll("#gsc_prf_int a"))
       .map((a) => (a.textContent || "").trim())
       .filter(Boolean);
@@ -355,6 +361,7 @@ async function extractAll(page) {
     return {
       displayName,
       affiliation,
+      verifiedEmail,
       interests,
       citationsAll,
       citationsRecent,
@@ -522,6 +529,9 @@ async function main() {
     const found = countFound(metrics);
     ready = found >= 2;
 
+    // Keep page text for TXT-style enrichment in the Node wrapper (no screenshots).
+    const bodyText = await page.locator("body").innerText().catch(() => "");
+
     if (!textOnly) {
       screenshotPath = path.join(
         OUT_DIR,
@@ -540,6 +550,7 @@ async function main() {
       finalUrl: page.url(),
       screenshot: { path: screenshotPath },
       metrics,
+      bodyText: String(bodyText || "").slice(0, 120_000),
       foundFields: found,
       elapsedMs: Date.now() - started,
     };
@@ -556,7 +567,9 @@ async function main() {
       ),
       "utf8"
     );
-    console.log(JSON.stringify(result, null, 2));
+    // Keep stdout compact (bodyText stays on disk for TXT enrichment).
+    const { bodyText: _bodyText, ...stdoutResult } = result;
+    console.log(JSON.stringify(stdoutResult, null, 2));
     if (args.cleanup) {
       await deleteIfExists(screenshotPath);
       await sweepPngDir(OUT_DIR);

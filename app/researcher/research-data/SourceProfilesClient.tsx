@@ -3182,6 +3182,11 @@ export function SourceProfilesClient() {
                             {gsPayload.affiliation}
                           </p>
                         ) : null}
+                        {gsPayload.verifiedEmail ? (
+                          <p className="text-[11px] text-emerald-700 truncate" dir="ltr">
+                            Verified email at {gsPayload.verifiedEmail}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                     {gsPayload.interests.length > 0 ? (
