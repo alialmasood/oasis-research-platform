@@ -179,7 +179,7 @@ function SourceCard({
   );
 }
 
-function MobileMetric({
+function MobileMetricChip({
   label,
   value,
   valueClass,
@@ -189,73 +189,69 @@ function MobileMetric({
   valueClass: string;
 }) {
   return (
-    <div className="min-w-0 text-center">
-      <p className="text-[9px] leading-none text-slate-500">{label}</p>
-      <p
+    <div className="inline-flex items-baseline gap-1 min-w-0">
+      <span className="text-[10px] text-slate-500 whitespace-nowrap">
+        {label}
+      </span>
+      <span
         className={cn(
-          "mt-0.5 text-[13px] font-black tabular-nums leading-none",
+          "text-sm font-black tabular-nums leading-none",
           valueClass
         )}
       >
         {value}
-      </p>
+      </span>
     </div>
   );
 }
 
-function MobileSourceCard({
-  href,
-  brandBorder,
+function MobileSourceRow({
+  brandBar,
   brandBg,
   brandBadge,
   brandText,
   title,
   statusLabel,
   metrics,
-  footer,
 }: {
-  href: string;
-  brandBorder: string;
+  brandBar: string;
   brandBg: string;
   brandBadge: string;
   brandText: string;
   title: string;
   statusLabel: string | null;
   metrics: Array<{ label: string; value: string }>;
-  footer?: string;
 }) {
   return (
-    <Link
-      href={href}
+    <div
       className={cn(
-        "rounded-xl border px-2 py-2 shadow-sm min-w-0 h-full flex flex-col gap-1.5 transition-colors active:scale-[0.99]",
-        brandBorder,
+        "relative flex items-center gap-2.5 px-3 py-2.5",
         brandBg
       )}
     >
-      <div className="flex items-center justify-between gap-1">
+      <span
+        className={cn(
+          "absolute inset-y-1.5 start-0 w-1 rounded-e-full",
+          brandBar
+        )}
+        aria-hidden
+      />
+      <div className="shrink-0 flex flex-col items-start gap-0.5 min-w-[4.75rem] ps-1.5">
         <span
           className={cn(
-            "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white",
+            "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white",
             brandBadge
           )}
         >
           {title}
         </span>
         {statusLabel ? (
-          <span className="truncate text-[9px] text-slate-500 max-w-[42%]">
-            {statusLabel}
-          </span>
+          <span className="text-[9px] text-slate-500 px-0.5">{statusLabel}</span>
         ) : null}
       </div>
-      <div
-        className={cn(
-          "grid gap-1 flex-1 items-end",
-          metrics.length === 2 ? "grid-cols-2" : "grid-cols-3"
-        )}
-      >
+      <div className="min-w-0 flex-1 flex flex-wrap items-center justify-start gap-x-3.5 gap-y-1">
         {metrics.map((m) => (
-          <MobileMetric
+          <MobileMetricChip
             key={m.label}
             label={m.label}
             value={m.value}
@@ -263,12 +259,7 @@ function MobileSourceCard({
           />
         ))}
       </div>
-      {footer ? (
-        <p className="text-[9px] leading-tight text-slate-500 text-center truncate">
-          {footer}
-        </p>
-      ) : null}
-    </Link>
+    </div>
   );
 }
 
@@ -281,12 +272,14 @@ export function SourceMetricsStrip({
 }) {
   return (
     <div className={cn("w-full min-w-0", className)}>
-      {/* هاتف فقط: ثلاث بطاقات رسمية ORCID + Scopus + Scholar */}
-      <div className="grid grid-cols-3 gap-1.5 md:hidden">
-        <MobileSourceCard
-          href="/researcher/research-data"
-          brandBorder="border-[#A6CE39]/55"
-          brandBg="bg-gradient-to-b from-[#A6CE39]/18 via-white to-white"
+      {/* هاتف فقط: بطاقة واحدة بثلاثة أسطر بعرض الشاشة */}
+      <Link
+        href="/researcher/research-data"
+        className="md:hidden block w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm active:scale-[0.995] transition-transform"
+      >
+        <MobileSourceRow
+          brandBar="bg-[#A6CE39]"
+          brandBg="bg-[#A6CE39]/10"
           brandBadge="bg-[#A6CE39]"
           brandText="text-[#4d6414]"
           title="ORCID"
@@ -295,12 +288,11 @@ export function SourceMetricsStrip({
             { label: "الأعمال", value: fmt(metrics.orcid.works) },
             { label: "DOI", value: fmt(metrics.orcid.withDoi) },
           ]}
-          footer="هوية وأعمال"
         />
-        <MobileSourceCard
-          href="/researcher/research-data"
-          brandBorder="border-[#E9711C]/50"
-          brandBg="bg-gradient-to-b from-[#E9711C]/14 via-white to-white"
+        <div className="h-px bg-slate-100" aria-hidden />
+        <MobileSourceRow
+          brandBar="bg-[#E9711C]"
+          brandBg="bg-[#E9711C]/08"
           brandBadge="bg-[#E9711C]"
           brandText="text-[#9a4a10]"
           title="Scopus"
@@ -309,13 +301,13 @@ export function SourceMetricsStrip({
             { label: "h-index", value: fmt(metrics.scopus.hIndex) },
             { label: "Citations", value: fmt(metrics.scopus.citations) },
             { label: "Docs", value: fmt(metrics.scopus.publications) },
+            { label: "Citing", value: fmt(metrics.scopus.citingDocuments) },
           ]}
-          footer={`Citing ${fmt(metrics.scopus.citingDocuments)}`}
         />
-        <MobileSourceCard
-          href="/researcher/research-data"
-          brandBorder="border-[#4285F4]/50"
-          brandBg="bg-gradient-to-b from-[#4285F4]/14 via-white to-white"
+        <div className="h-px bg-slate-100" aria-hidden />
+        <MobileSourceRow
+          brandBar="bg-[#4285F4]"
+          brandBg="bg-[#4285F4]/08"
           brandBadge="bg-[#4285F4]"
           brandText="text-[#1f4fb8]"
           title="Scholar"
@@ -324,10 +316,10 @@ export function SourceMetricsStrip({
             { label: "h-index", value: fmt(metrics.googleScholar.hIndex) },
             { label: "Citations", value: fmt(metrics.googleScholar.citations) },
             { label: "Pubs", value: fmt(metrics.googleScholar.publications) },
+            { label: "i10", value: fmt(metrics.googleScholar.i10) },
           ]}
-          footer={`i10 ${fmt(metrics.googleScholar.i10)}`}
         />
-      </div>
+      </Link>
 
       {/* حاسوب: كما كان — Scopus + Scholar فقط */}
       <div className="hidden md:grid md:grid-cols-3 md:gap-2.5">
