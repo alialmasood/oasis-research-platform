@@ -3,8 +3,17 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** شرائح تجريبية — منطق الإدارة/الإضافة يُربط لاحقاً */
-export const DASHBOARD_AD_SLIDES = [
+export type DashboardAdSlide = {
+  id: string;
+  title: string;
+  subtitle: string;
+  linkUrl?: string | null;
+  imageUrl?: string | null;
+  tone?: string;
+};
+
+/** شرائح احتياطية عند عدم وجود إعلانات في قاعدة البيانات */
+export const DASHBOARD_AD_FALLBACK: DashboardAdSlide[] = [
   {
     id: "ad-1",
     title: "واحة الباحث",
@@ -23,20 +32,66 @@ export const DASHBOARD_AD_SLIDES = [
     subtitle: "سجّل المؤتمرات والدورات والنقاط في مكان واحد",
     tone: "from-[#9a3412] via-[#c2410c] to-[#ea580c]",
   },
-] as const;
+];
 
 const INTERVAL_MS = 4500;
 
 export function DashboardAdsCarousel({
-  slides = DASHBOARD_AD_SLIDES,
+  initialSlides,
   className,
 }: {
-  slides?: readonly (typeof DASHBOARD_AD_SLIDES)[number][];
+  initialSlides?: DashboardAdSlide[];
   className?: string;
 }) {
+  const [slides, setSlides] = useState<DashboardAdSlide[]>(
+    initialSlides?.length ? initialSlides : DASHBOARD_AD_FALLBACK
+  );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const total = slides.length;
+
+  useEffect(() => {
+    if (initialSlides?.length) setSlides(initialSlides);
+  }, [initialSlides]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/announcements/ads", {
+          credentials: "include",
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          items?: Array<{
+            id: string;
+            title: string;
+            summary: string;
+            linkUrl?: string | null;
+            imageUrl?: string;
+          }>;
+        };
+        if (cancelled) return;
+        if (Array.isArray(json.items) && json.items.length > 0) {
+          setSlides(
+            json.items.map((i) => ({
+              id: i.id,
+              title: i.title,
+              subtitle: i.summary,
+              linkUrl: i.linkUrl,
+              imageUrl: i.imageUrl,
+            }))
+          );
+          setIndex(0);
+        }
+      } catch {
+        // الإبقاء على الشرائح الأولية
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (total <= 1 || paused) return;
@@ -64,29 +119,65 @@ export function DashboardAdsCarousel({
           className="flex transition-transform duration-500 ease-out"
           style={{ transform: `translateX(-${index * 100}%)` }}
         >
-          {slides.map((slide, i) => (
-            <article
-              key={slide.id}
-              dir="rtl"
-              className={cn(
-                "w-full shrink-0 min-h-[7.5rem] px-4 py-4 flex flex-col justify-center",
-                "bg-gradient-to-l text-white",
-                slide.tone
-              )}
-              aria-hidden={i !== index}
-            >
-              <p className="text-[10px] font-medium tracking-wider text-white/70 mb-1">
-                إعلان
-              </p>
-              <h3 className="text-base font-bold leading-snug">{slide.title}</h3>
-              <p className="mt-1 text-xs text-white/85 leading-relaxed max-w-[34rem]">
-                {slide.subtitle}
-              </p>
-            </article>
-          ))}
+          {slides.map((slide, i) => {
+            const inner = (
+              <article
+                dir="rtl"
+                className={cn(
+                  "relative w-full shrink-0 min-h-[7.5rem] px-4 py-4 flex flex-col justify-center overflow-hidden",
+                  "text-white",
+                  !slide.imageUrl &&
+                    `bg-gradient-to-l ${
+                      slide.tone ??
+                      "from-[#0b3a6e] via-[#1556a0] to-[#1d6fd1]"
+                    }`
+                )}
+                aria-hidden={i !== index}
+              >
+                {slide.imageUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={slide.imageUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/45 to-black/20" />
+                  </>
+                ) : null}
+                <div className="relative z-10">
+                  <p className="text-[10px] font-medium tracking-wider text-white/70 mb-1">
+                    إعلان
+                  </p>
+                  <h3 className="text-base font-bold leading-snug">
+                    {slide.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-white/85 leading-relaxed max-w-[34rem]">
+                    {slide.subtitle}
+                  </p>
+                </div>
+              </article>
+            );
+
+            return slide.linkUrl ? (
+              <a
+                key={slide.id}
+                href={slide.linkUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full shrink-0"
+              >
+                {inner}
+              </a>
+            ) : (
+              <div key={slide.id} className="w-full shrink-0">
+                {inner}
+              </div>
+            );
+          })}
         </div>
 
-        <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-1.5">
+        <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-1.5 z-10">
           {slides.map((slide, i) => (
             <button
               key={slide.id}

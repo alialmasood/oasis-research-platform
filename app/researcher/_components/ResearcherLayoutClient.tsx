@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
 import { SubSidebar } from "./SubSidebar";
 import { Header } from "./Header";
-import { NewsTicker } from "./NewsTicker";
+import {
+  NewsTicker,
+  type NewsTickerItemView,
+} from "./NewsTicker";
 import type { ResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { onDashboardUpdate } from "@/lib/dashboardSync";
 import { ProfileCompletionReminder } from "@/components/researcher/ProfileCompletionReminder";
@@ -25,6 +28,7 @@ interface ResearcherLayoutClientProps {
   activityCounts: ResearcherActivityCounts;
   needsTripleNameCompletion?: boolean;
   needsAvatarUpload?: boolean;
+  initialNewsItems?: NewsTickerItemView[];
   children: React.ReactNode;
 }
 
@@ -33,6 +37,7 @@ export function ResearcherLayoutClient({
   activityCounts,
   needsTripleNameCompletion = false,
   needsAvatarUpload = false,
+  initialNewsItems,
   children,
 }: ResearcherLayoutClientProps) {
   const pathname = usePathname();
@@ -141,7 +146,7 @@ export function ResearcherLayoutClient({
               extractedResearch: counts.extractedResearch,
             }}
           />
-          <NewsTicker />
+          <NewsTicker initialItems={initialNewsItems} />
         </div>
 
         {/* Page Content - Container with max-width */}

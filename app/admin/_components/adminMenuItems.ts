@@ -5,6 +5,7 @@ import {
   BookOpen,
   Presentation,
   BarChart3,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -47,6 +48,7 @@ export const adminResearchSubMenuItems: AdminSubMenuItem[] = [
 
 export const adminMainMenuItems: AdminMenuItem[] = [
   { href: "/admin/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/admin/announcements", label: "إدارة الإعلانات", icon: Megaphone },
 ];
 
 export const adminDataMenuItems: AdminDataNavEntry[] = [
@@ -69,6 +71,7 @@ export const adminMobileMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
 
 export const adminPageTitles: Record<string, string> = {
   "/admin/dashboard": "لوحة التحكم",
+  "/admin/announcements": "إدارة الإعلانات",
   "/admin/entities": "التشكيلات",
   "/admin/faculty": "التدريسيون",
   "/admin/research": "البحوث — رؤية شاملة",

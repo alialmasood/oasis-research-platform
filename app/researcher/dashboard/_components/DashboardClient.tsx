@@ -35,7 +35,10 @@ import {
   type DashboardSourceMetrics,
   type SourceMetricTriplet,
 } from "./SourceMetricsStrip";
-import { DashboardAdsCarousel } from "./DashboardAdsCarousel";
+import {
+  DashboardAdsCarousel,
+  type DashboardAdSlide,
+} from "./DashboardAdsCarousel";
 
 type NullableMetricLike = {
   available?: boolean;
@@ -185,6 +188,7 @@ type DashboardClientProps = {
     topActivity: string;
     lastUpdate: string;
   };
+  initialAds?: DashboardAdSlide[];
 };
 
 export function DashboardClient({
@@ -207,6 +211,7 @@ export function DashboardClient({
   initialPointsScore,
   initialRanks,
   initialKpiData,
+  initialAds,
 }: DashboardClientProps) {
   const router = useRouter();
   const [selectedYear, setSelectedYear] = useState(initialYear);
@@ -664,7 +669,7 @@ export function DashboardClient({
           </div>
           <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
-            <DashboardAdsCarousel />
+            <DashboardAdsCarousel initialSlides={initialAds} />
           </div>
         </div>
       </section>

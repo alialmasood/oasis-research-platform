@@ -1712,3 +1712,40 @@ model ResearcherSourceProfileCache {
   @@index([userId, externalId])
   @@map("researcher_source_profile_cache")
 }
+
+// ============================================
+// Announcements (ticker + dashboard ads)
+// ============================================
+
+/** أخبار الشريط العلوي لدى الباحثين */
+model NewsTickerItem {
+  id        String   @id @default(cuid())
+  title     String   @db.Text
+  linkUrl   String?  @map("link_url") @db.Text
+  priority  Int      @default(0)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, priority])
+  @@map("news_ticker_items")
+}
+
+/** إعلانات بطاقة لوحة تحكم الباحث (مع صورة مضغوطة) */
+model DashboardAd {
+  id        String   @id @default(cuid())
+  title     String
+  summary   String   @db.Text
+  linkUrl   String?  @map("link_url") @db.Text
+  priority  Int      @default(0)
+  isActive  Boolean  @default(true) @map("is_active")
+  imageData Bytes    @map("image_data")
+  imageMime String   @default("image/webp") @map("image_mime")
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, priority])
+  @@map("dashboard_ads")
+}

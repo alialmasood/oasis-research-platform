@@ -9,6 +9,7 @@ import {
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
 import { isCompleteTripleArabicName } from "@/lib/fullNameAr";
+import { listNewsTickerItems } from "@/lib/announcements/repo";
 
 export default async function ResearcherLayout({
   children,
@@ -26,7 +27,7 @@ export default async function ResearcherLayout({
   }
 
   const activityCounts = await getResearcherActivityCounts(user.id);
-  const [profile, affiliation] = await Promise.all([
+  const [profile, affiliation, newsItems] = await Promise.all([
     prisma.researcherProfile.findUnique({
       where: { userId: user.id },
       select: { avatarUrl: true, avatarData: true },
@@ -41,6 +42,7 @@ export default async function ResearcherLayout({
         academicDegrees: { select: { degree: true } },
       },
     }),
+    listNewsTickerItems({ activeOnly: true }).catch(() => []),
   ]);
 
   const avatarUrl = profile?.avatarData
@@ -83,6 +85,11 @@ export default async function ResearcherLayout({
       activityCounts={activityCounts}
       needsTripleNameCompletion={needsTripleNameCompletion}
       needsAvatarUpload={needsAvatarUpload}
+      initialNewsItems={newsItems.map((n) => ({
+        id: n.id,
+        title: n.title,
+        linkUrl: n.linkUrl,
+      }))}
     >
       {children}
     </ResearcherLayoutClient>

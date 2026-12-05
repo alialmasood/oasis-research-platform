@@ -19,6 +19,7 @@ import {
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
 import { getIntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
+import { listDashboardAds } from "@/lib/announcements/repo";
 import { DashboardClient } from "./_components/DashboardClient";
 
 export default async function ResearcherDashboardPage() {
@@ -99,12 +100,20 @@ export default async function ResearcherDashboardPage() {
   const lastUpdateDate = await getLastActivityUpdate(user.id);
   const lastUpdateLabel = lastUpdateDate ? formatRelativeTime(lastUpdateDate) : "—";
   const intelligenceSummary = await getIntelligenceDashboardSummary(user.id);
+  const dashboardAds = await listDashboardAds({ activeOnly: true }).catch(() => []);
 
   return (
     <DashboardClient
       welcomeName={welcomeName}
       welcomeHonorific={welcomeHonorific}
       initialIntelligenceSummary={intelligenceSummary}
+      initialAds={dashboardAds.map((a) => ({
+        id: a.id,
+        title: a.title,
+        subtitle: a.summary,
+        linkUrl: a.linkUrl,
+        imageUrl: a.imageUrl,
+      }))}
       initialYear={initialYear}
       initialMonth={initialMonth}
       initialType={initialType}
