@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, X } from "lucide-react";
-import { addExperience } from "../_actions";
+import { addExperience, updateExperience } from "../_actions";
 import type { Experience } from "@prisma/client";
 
 interface ExperienceDialogProps {
@@ -20,6 +21,7 @@ interface ExperienceDialogProps {
   onCloseAction: () => void;
   editingExperience: Experience | null;
   isPending: boolean;
+  onSuccess?: (experience: Experience, mode: "create" | "update") => void;
 }
 
 export function ExperienceDialog({
@@ -27,7 +29,11 @@ export function ExperienceDialog({
   onCloseAction,
   editingExperience,
   isPending,
+  onSuccess,
 }: ExperienceDialogProps) {
+  const [saving, setSaving] = useState(false);
+  const isEditing = Boolean(editingExperience);
+
   const formatDateForInput = (date: Date | null | undefined): string => {
     if (!date) return "";
     const d = new Date(date);
@@ -37,15 +43,35 @@ export function ExperienceDialog({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    setSaving(true);
 
-    const result = await addExperience(formData);
-    if (result.success) {
-      onCloseAction();
-      window.location.reload();
-    } else {
-      alert(result.error || "حدث خطأ أثناء إضافة الخبرة");
+    try {
+      if (isEditing && editingExperience) {
+        formData.set("experienceId", editingExperience.id);
+        const result = await updateExperience(formData);
+        if (result.success && result.experience) {
+          onSuccess?.(result.experience, "update");
+          onCloseAction();
+          if (!onSuccess) window.location.reload();
+        } else {
+          alert(result.error || "حدث خطأ أثناء تحديث الخبرة");
+        }
+      } else {
+        const result = await addExperience(formData);
+        if (result.success && result.experience) {
+          onSuccess?.(result.experience, "create");
+          onCloseAction();
+          if (!onSuccess) window.location.reload();
+        } else {
+          alert(result.error || "حدث خطأ أثناء إضافة الخبرة");
+        }
+      }
+    } finally {
+      setSaving(false);
     }
   };
+
+  const busy = isPending || saving;
 
   return (
     <Dialog open={isOpen} onOpenChange={onCloseAction} modal={false}>
@@ -54,10 +80,10 @@ export function ExperienceDialog({
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-lg font-semibold text-gray-900">
-                إضافة خبرة
+                {isEditing ? "تعديل خبرة" : "إضافة خبرة"}
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 mt-1">
-                أدخل معلومات الخبرة الوظيفية
+                {isEditing ? "حدّث معلومات الخبرة الوظيفية" : "أدخل معلومات الخبرة الوظيفية"}
               </DialogDescription>
             </div>
             <button
@@ -150,23 +176,22 @@ export function ExperienceDialog({
             </div>
           </div>
 
-          {/* Sticky Footer */}
           <div className="sticky bottom-0 bg-white/90 backdrop-blur border-t border-slate-100 px-5 md:px-6 py-4 -mx-5 md:-mx-6 mt-4 flex justify-end gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={onCloseAction}
-              disabled={isPending}
+              disabled={busy}
               className="rounded-xl"
             >
               إلغاء
             </Button>
             <Button
               type="submit"
-              disabled={isPending}
+              disabled={busy}
               className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl"
             >
-              {isPending ? (
+              {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />
                   جاري الحفظ...

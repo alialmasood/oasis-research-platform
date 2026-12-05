@@ -311,6 +311,12 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
             <SkillsAndExperiencesDisplayCard
               skills={profileCv.skills}
               experiences={profileCv.experiences}
+              onSkillsChange={(skills) =>
+                setProfileCv((prev) => (prev ? { ...prev, skills } : prev))
+              }
+              onExperiencesChange={(experiences) =>
+                setProfileCv((prev) => (prev ? { ...prev, experiences } : prev))
+              }
             />
           </div>
         </div>

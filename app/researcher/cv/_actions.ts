@@ -186,7 +186,7 @@ export async function addSkill(formData: FormData) {
       });
     }
 
-    await prisma.skill.create({
+    const skill = await prisma.skill.create({
       data: {
         profileCvId: profileCv.id,
         ...data,
@@ -195,13 +195,57 @@ export async function addSkill(formData: FormData) {
 
     revalidatePath("/researcher/cv");
     revalidatePath("/researcher/cv/edit");
-    return { success: true };
+    return { success: true, skill };
   } catch (error) {
     console.error("Error adding skill:", error);
     if (error instanceof z.ZodError) {
       return { error: error.issues[0].message };
     }
     return { error: "حدث خطأ أثناء إضافة المهارة" };
+  }
+}
+
+// Update Skill
+export async function updateSkill(formData: FormData) {
+  try {
+    const user = await getSessionUser();
+    if (!user || !user.roles.includes("RESEARCHER")) {
+      return { error: "غير مصرح" };
+    }
+
+    const skillId = String(formData.get("skillId") || "");
+    if (!skillId) {
+      return { error: "معرف المهارة مطلوب" };
+    }
+
+    const data = skillSchema.parse({
+      name: formData.get("name"),
+      level: formData.get("level"),
+    });
+
+    const skill = await prisma.skill.findUnique({
+      where: { id: skillId },
+      include: { profileCv: true },
+    });
+
+    if (!skill || skill.profileCv.userId !== user.id) {
+      return { error: "غير مصرح" };
+    }
+
+    const updated = await prisma.skill.update({
+      where: { id: skillId },
+      data,
+    });
+
+    revalidatePath("/researcher/cv");
+    revalidatePath("/researcher/cv/edit");
+    return { success: true, skill: updated };
+  } catch (error) {
+    console.error("Error updating skill:", error);
+    if (error instanceof z.ZodError) {
+      return { error: error.issues[0].message };
+    }
+    return { error: "حدث خطأ أثناء تحديث المهارة" };
   }
 }
 
@@ -263,7 +307,7 @@ export async function addExperience(formData: FormData) {
       });
     }
 
-    await prisma.experience.create({
+    const experience = await prisma.experience.create({
       data: {
         profileCvId: profileCv.id,
         ...data,
@@ -272,13 +316,60 @@ export async function addExperience(formData: FormData) {
 
     revalidatePath("/researcher/cv");
     revalidatePath("/researcher/cv/edit");
-    return { success: true };
+    return { success: true, experience };
   } catch (error) {
     console.error("Error adding experience:", error);
     if (error instanceof z.ZodError) {
       return { error: error.issues[0].message };
     }
     return { error: "حدث خطأ أثناء إضافة الخبرة" };
+  }
+}
+
+// Update Experience
+export async function updateExperience(formData: FormData) {
+  try {
+    const user = await getSessionUser();
+    if (!user || !user.roles.includes("RESEARCHER")) {
+      return { error: "غير مصرح" };
+    }
+
+    const experienceId = String(formData.get("experienceId") || "");
+    if (!experienceId) {
+      return { error: "معرف الخبرة مطلوب" };
+    }
+
+    const data = experienceSchema.parse({
+      title: formData.get("title"),
+      organization: formData.get("organization"),
+      startDate: formData.get("startDate"),
+      endDate: formData.get("endDate") || undefined,
+      description: formData.get("description") || undefined,
+    });
+
+    const experience = await prisma.experience.findUnique({
+      where: { id: experienceId },
+      include: { profileCv: true },
+    });
+
+    if (!experience || experience.profileCv.userId !== user.id) {
+      return { error: "غير مصرح" };
+    }
+
+    const updated = await prisma.experience.update({
+      where: { id: experienceId },
+      data,
+    });
+
+    revalidatePath("/researcher/cv");
+    revalidatePath("/researcher/cv/edit");
+    return { success: true, experience: updated };
+  } catch (error) {
+    console.error("Error updating experience:", error);
+    if (error instanceof z.ZodError) {
+      return { error: error.issues[0].message };
+    }
+    return { error: "حدث خطأ أثناء تحديث الخبرة" };
   }
 }
 

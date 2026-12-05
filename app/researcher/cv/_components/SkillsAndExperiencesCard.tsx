@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Code, Briefcase, Plus, X, Calendar } from "lucide-react";
+import { Code, Briefcase, Plus, Calendar, Pencil, Trash2 } from "lucide-react";
 import { SkillDialog } from "./SkillDialog";
 import { ExperienceDialog } from "./ExperienceDialog";
 import { deleteSkill, deleteExperience } from "../_actions";
@@ -61,8 +61,8 @@ export function SkillsAndExperiencesCard({
     setEditingExperience(null);
   };
 
-  const handleDeleteSkill = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه المهارة؟")) {
+  const handleDeleteSkill = async (id: string, name: string) => {
+    if (!confirm(`حذف المهارة «${name}»؟`)) {
       return;
     }
 
@@ -76,8 +76,8 @@ export function SkillsAndExperiencesCard({
     });
   };
 
-  const handleDeleteExperience = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الخبرة؟")) {
+  const handleDeleteExperience = async (id: string, title: string) => {
+    if (!confirm(`حذف الخبرة «${title}»؟`)) {
       return;
     }
 
@@ -108,7 +108,6 @@ export function SkillsAndExperiencesCard({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Skills Section */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-medium text-gray-700">المهارات</h3>
@@ -123,27 +122,52 @@ export function SkillsAndExperiencesCard({
               </Button>
             </div>
             {skills.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-2">
                 {skills.map((skill) => (
                   <div
                     key={skill.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white/70 text-sm group hover:bg-slate-50 transition-colors"
+                    className="rounded-xl border border-slate-200 bg-white overflow-hidden"
                   >
-                    <span className="font-medium text-gray-900">{skill.name}</span>
-                    <Badge
-                      variant="outline"
-                      className={`text-xs ${skillLevelColors[skill.level] || "bg-slate-100 text-slate-700 border-slate-200"}`}
-                    >
-                      {skillLevelLabels[skill.level] || skill.level}
-                    </Badge>
-                    <button
-                      onClick={() => handleDeleteSkill(skill.id)}
-                      disabled={isPending}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-600 hover:text-red-700 ml-1"
-                      title="حذف"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-2 px-3 py-2.5">
+                      <span className="font-medium text-gray-900 text-sm truncate flex-1 min-w-0">
+                        {skill.name}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={`text-xs shrink-0 ${
+                          skillLevelColors[skill.level] ||
+                          "bg-slate-100 text-slate-700 border-slate-200"
+                        }`}
+                      >
+                        {skillLevelLabels[skill.level] || skill.level}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-end gap-1 border-t border-slate-100 px-3 py-1.5 bg-slate-50/50">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => handleOpenSkillDialog(skill)}
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-blue-700"
+                        aria-label={`تعديل ${skill.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        تعديل
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => handleDeleteSkill(skill.id, skill.name)}
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-rose-700"
+                        aria-label={`حذف ${skill.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        حذف
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -152,7 +176,6 @@ export function SkillsAndExperiencesCard({
             )}
           </div>
 
-          {/* Experiences Section */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2">
@@ -174,37 +197,55 @@ export function SkillsAndExperiencesCard({
                 {experiences.map((experience) => (
                   <div
                     key={experience.id}
-                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 group hover:bg-slate-100/50 transition-colors"
+                    className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="text-sm font-semibold text-gray-900 mb-1">
-                          {experience.title}
-                        </h4>
-                        <p className="text-xs text-slate-600 mb-2">{experience.organization}</p>
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span>
-                            {formatDate(experience.startDate)} -{" "}
-                            {experience.endDate
-                              ? formatDate(experience.endDate)
-                              : "حتى الآن"}
-                          </span>
-                        </div>
-                        {experience.description && (
-                          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                            {experience.description}
-                          </p>
-                        )}
+                    <div className="p-4">
+                      <h4 className="text-sm font-semibold text-gray-900 mb-1">
+                        {experience.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 mb-2">{experience.organization}</p>
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>
+                          {formatDate(experience.startDate)} -{" "}
+                          {experience.endDate
+                            ? formatDate(experience.endDate)
+                            : "حتى الآن"}
+                        </span>
                       </div>
-                      <button
-                        onClick={() => handleDeleteExperience(experience.id)}
+                      {experience.description && (
+                        <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                          {experience.description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-end gap-1 border-t border-slate-100 px-3 py-1.5 bg-white/70">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
                         disabled={isPending}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-600 hover:text-red-700 ml-2"
-                        title="حذف"
+                        onClick={() => handleOpenExperienceDialog(experience)}
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-blue-700"
+                        aria-label={`تعديل ${experience.title}`}
                       >
-                        <X className="h-4 w-4" />
-                      </button>
+                        <Pencil className="h-3.5 w-3.5" />
+                        تعديل
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() =>
+                          handleDeleteExperience(experience.id, experience.title)
+                        }
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-rose-700"
+                        aria-label={`حذف ${experience.title}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        حذف
+                      </Button>
                     </div>
                   </div>
                 ))}

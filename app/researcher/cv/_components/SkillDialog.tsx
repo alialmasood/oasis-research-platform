@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, X } from "lucide-react";
-import { addSkill } from "../_actions";
+import { addSkill, updateSkill } from "../_actions";
 import type { Skill } from "@prisma/client";
 
 interface SkillDialogProps {
@@ -27,6 +27,7 @@ interface SkillDialogProps {
   onCloseAction: () => void;
   editingSkill: Skill | null;
   isPending: boolean;
+  onSuccess?: (skill: Skill, mode: "create" | "update") => void;
 }
 
 const levelOptions = [
@@ -42,22 +43,43 @@ export function SkillDialog({
   onCloseAction,
   editingSkill,
   isPending,
+  onSuccess,
 }: SkillDialogProps) {
   const [level, setLevel] = useState<"LEVEL_1" | "LEVEL_2" | "LEVEL_3" | "LEVEL_4" | "LEVEL_5">(
     (editingSkill?.level as "LEVEL_1" | "LEVEL_2" | "LEVEL_3" | "LEVEL_4" | "LEVEL_5") || "LEVEL_1"
   );
+  const [saving, setSaving] = useState(false);
+  const isEditing = Boolean(editingSkill);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     formData.set("level", level);
+    setSaving(true);
 
-    const result = await addSkill(formData);
-    if (result.success) {
-      onCloseAction();
-      window.location.reload();
-    } else {
-      alert(result.error || "حدث خطأ أثناء إضافة المهارة");
+    try {
+      if (isEditing && editingSkill) {
+        formData.set("skillId", editingSkill.id);
+        const result = await updateSkill(formData);
+        if (result.success && result.skill) {
+          onSuccess?.(result.skill, "update");
+          onCloseAction();
+          if (!onSuccess) window.location.reload();
+        } else {
+          alert(result.error || "حدث خطأ أثناء تحديث المهارة");
+        }
+      } else {
+        const result = await addSkill(formData);
+        if (result.success && result.skill) {
+          onSuccess?.(result.skill, "create");
+          onCloseAction();
+          if (!onSuccess) window.location.reload();
+        } else {
+          alert(result.error || "حدث خطأ أثناء إضافة المهارة");
+        }
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -67,6 +89,8 @@ export function SkillDialog({
     }
   };
 
+  const busy = isPending || saving;
+
   return (
     <Dialog open={isOpen} onOpenChange={onCloseAction} modal={false}>
       <DialogContent className="w-[94vw] max-w-[480px] p-5 md:p-6 rounded-2xl border border-slate-200 bg-white shadow-xl">
@@ -74,10 +98,10 @@ export function SkillDialog({
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-lg font-semibold text-gray-900">
-                إضافة مهارة
+                {isEditing ? "تعديل مهارة" : "إضافة مهارة"}
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 mt-1">
-                أدخل معلومات المهارة
+                {isEditing ? "حدّث معلومات المهارة" : "أدخل معلومات المهارة"}
               </DialogDescription>
             </div>
             <button
@@ -130,17 +154,17 @@ export function SkillDialog({
               type="button"
               variant="outline"
               onClick={onCloseAction}
-              disabled={isPending}
+              disabled={busy}
               className="rounded-xl"
             >
               إلغاء
             </Button>
             <Button
               type="submit"
-              disabled={isPending}
+              disabled={busy}
               className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl"
             >
-              {isPending ? (
+              {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />
                   جاري الحفظ...
