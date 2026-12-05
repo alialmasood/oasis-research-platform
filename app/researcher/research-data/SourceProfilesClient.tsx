@@ -2491,8 +2491,8 @@ export function SourceProfilesClient() {
                       </p>
                     </div>
 
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      <div className="relative flex-1 min-w-0">
+                    <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
+                      <div className="relative w-full min-w-0 lg:flex-1">
                         <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
                           value={q}
@@ -2501,7 +2501,56 @@ export function SourceProfilesClient() {
                           className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
                         />
                       </div>
-                      <div className={mobileFilterRowClass}>
+
+                      <div className="sm:hidden">
+                        <select
+                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs touch-manipulation"
+                          value={yearFilter}
+                          onChange={(e) => setYearFilter(e.target.value)}
+                        >
+                          <option value="all">كل السنوات</option>
+                          {orcidStats.years.map((y) => (
+                            <option key={y} value={String(y)}>
+                              {y} (
+                              {orcidStats.yearEntries.find(
+                                ([yy]) => yy === y
+                              )?.[1] ?? 0}
+                              )
+                            </option>
+                          ))}
+                          {orcidStats.unknownYear > 0 ? (
+                            <option value="unknown">
+                              بدون سنة ({orcidStats.unknownYear})
+                            </option>
+                          ) : null}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-slate-200 rounded-lg touch-manipulation"
+                          onClick={() =>
+                            setYearSort((s) => (s === "desc" ? "asc" : "desc"))
+                          }
+                        >
+                          <ArrowDownUp className="h-3.5 w-3.5" />
+                          {yearSort === "desc" ? "تنازلي" : "تصاعدي"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:bg-emerald-50 rounded-lg touch-manipulation"
+                          onClick={exportExcel}
+                          disabled={!filteredWorks.length}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Excel
+                        </Button>
+                      </div>
+
+                      <div className="hidden sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                         <select
                           className={mobileSelectClass}
                           value={yearFilter}
@@ -2761,17 +2810,17 @@ export function SourceProfilesClient() {
                       ) : null}
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border border-orange-100 bg-white/80">
-                      <table className="w-full min-w-[480px] text-sm">
+                    <div className="rounded-xl border border-orange-100 bg-white/80 overflow-hidden sm:overflow-x-auto">
+                      <table className="w-full table-fixed sm:table-auto sm:min-w-[480px] text-sm">
                         <thead>
                           <tr className="border-b border-orange-100 bg-orange-50/60 text-slate-600">
-                            <th className="px-3 py-2.5 text-right font-medium">
+                            <th className="px-2 sm:px-3 py-2 sm:py-2.5 text-right font-medium w-[55%] sm:w-auto">
                               المؤشر
                             </th>
-                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                            <th className="px-2 sm:px-3 py-2 sm:py-2.5 text-center font-medium w-[45%] sm:w-28">
                               القيمة
                             </th>
-                            <th className="px-3 py-2.5 text-right font-medium">
+                            <th className="hidden sm:table-cell px-3 py-2.5 text-right font-medium">
                               الوصف
                             </th>
                           </tr>
@@ -2809,18 +2858,21 @@ export function SourceProfilesClient() {
                               key={row.label}
                               className="border-b border-slate-100 last:border-0"
                             >
-                              <td className="px-3 py-2.5">
+                              <td className="px-2 sm:px-3 py-2 sm:py-2.5">
                                 <p className="font-medium text-slate-800">
                                   {row.ar}
                                 </p>
-                                <p className="text-[11px] text-slate-400" dir="ltr">
+                                <p
+                                  className="text-[11px] text-slate-400"
+                                  dir="ltr"
+                                >
                                   {row.label}
                                 </p>
                               </td>
-                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-orange-950">
+                              <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center text-base sm:text-lg font-semibold tabular-nums text-orange-950">
                                 {metricValue(row.metric) ?? "—"}
                               </td>
-                              <td className="px-3 py-2.5 text-xs text-slate-500">
+                              <td className="hidden sm:table-cell px-3 py-2.5 text-xs text-slate-500">
                                 {row.desc}
                               </td>
                             </tr>
@@ -3041,8 +3093,8 @@ export function SourceProfilesClient() {
                       </p>
                     ) : null}
 
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      <div className="relative flex-1 min-w-0">
+                    <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
+                      <div className="relative w-full min-w-0 lg:flex-1">
                         <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
                           value={scopusQ}
@@ -3051,7 +3103,61 @@ export function SourceProfilesClient() {
                           className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
                         />
                       </div>
-                      <div className={mobileFilterRowClass}>
+
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
+                        <select
+                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs touch-manipulation"
+                          value={scopusYearFilter}
+                          onChange={(e) => setScopusYearFilter(e.target.value)}
+                        >
+                          <option value="all">كل السنوات</option>
+                          {scopusYearStats.map(([y, c]) => (
+                            <option key={y} value={String(y)}>
+                              {y} ({c})
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs touch-manipulation"
+                          value={scopusSortKey}
+                          onChange={(e) =>
+                            setScopusSortKey(
+                              e.target.value as "year" | "citedBy"
+                            )
+                          }
+                        >
+                          <option value="citedBy">الاستشهادات</option>
+                          <option value="year">السنة</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-slate-200 rounded-lg touch-manipulation"
+                          onClick={() =>
+                            setScopusYearSort((s) =>
+                              s === "desc" ? "asc" : "desc"
+                            )
+                          }
+                        >
+                          <ArrowDownUp className="h-3.5 w-3.5" />
+                          {scopusYearSort === "desc" ? "تنازلي" : "تصاعدي"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:bg-emerald-50 rounded-lg touch-manipulation"
+                          onClick={exportScopusExcel}
+                          disabled={!filteredScopusDocs.length}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Excel
+                        </Button>
+                      </div>
+
+                      <div className="hidden sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                         <select
                           className={mobileSelectClass}
                           value={scopusYearFilter}
