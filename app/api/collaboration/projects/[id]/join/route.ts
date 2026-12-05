@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
+import { notifyJoinRequestCreated } from "@/lib/collaboration/joinRequestNotifications";
 
 export async function POST(
   request: Request,
@@ -13,7 +14,9 @@ export async function POST(
   let body: { message?: string } = {};
   try {
     body = await request.json().catch(() => ({}));
-  } catch {}
+  } catch {
+    body = {};
+  }
 
   const project = await prisma.collaborationProject.findUnique({
     where: { id: projectId },
@@ -38,8 +41,24 @@ export async function POST(
   const req = await prisma.joinRequest.upsert({
     where: { projectId_requesterId: { projectId, requesterId: user.id } },
     create: { projectId, requesterId: user.id, message, status: "PENDING" },
-    update: { message, status: "PENDING" },
+    update: { message, status: "PENDING", decidedAt: null, decidedBy: null },
     include: { requester: { select: { id: true, fullNameAr: true, fullNameEn: true } } },
   });
+
+  // سياسة الفشل: الطلب محفوظ — فشل إشعار المالك لا يُرجع خطأ للمستخدم
+  void notifyJoinRequestCreated({
+    joinRequestId: req.id,
+    projectId,
+    projectTitle: project.title,
+    ownerId: project.ownerId,
+    requesterId: user.id,
+    requesterName: req.requester?.fullNameAr ?? req.requester?.fullNameEn ?? null,
+    cycleKey: String(req.updatedAt.getTime()),
+  }).catch((error) => {
+    console.error("[collaboration] join-request notify threw", {
+      code: error instanceof Error ? error.name : "UNKNOWN",
+    });
+  });
+
   return NextResponse.json(req);
 }

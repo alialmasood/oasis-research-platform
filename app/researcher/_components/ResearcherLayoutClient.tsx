@@ -14,6 +14,7 @@ import type { ResearcherActivityCounts } from "@/lib/researcherActivityCounts";
 import { onDashboardUpdate } from "@/lib/dashboardSync";
 import { ProfileCompletionReminder } from "@/components/researcher/ProfileCompletionReminder";
 import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
+import { MandatoryPushGate } from "@/components/push/MandatoryPushGate";
 
 interface ResearcherLayoutClientProps {
   user: {
@@ -105,6 +106,7 @@ export function ResearcherLayoutClient({
   };
 
   return (
+    <MandatoryPushGate>
     <div className="min-h-dvh min-h-screen bg-[#F5F7FB] w-full max-w-full overflow-x-hidden">
       <SessionKeepAlive />
       {/* Subtle gradient overlay */}
@@ -170,5 +172,6 @@ export function ResearcherLayoutClient({
         needsAvatarUpload={needsAvatarUpload}
       />
     </div>
+    </MandatoryPushGate>
   );
 }

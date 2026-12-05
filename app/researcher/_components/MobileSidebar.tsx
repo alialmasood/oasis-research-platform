@@ -20,6 +20,7 @@ import {
   MessageCircle,
   TrendingUp,
   Database,
+  Bell,
   BookOpen,
   Presentation,
   Briefcase,
@@ -68,6 +69,7 @@ const toolsItems = [
   { href: "/researcher/research-data", label: "تحليلات البحث", icon: Database },
   { href: "/researcher/collaboration", label: "التعاون المشترك", icon: Handshake },
   { href: "/researcher/communication", label: "التواصل", icon: MessageCircle },
+  { href: "/researcher/notifications", label: "الإشعارات", icon: Bell },
 ];
 
 const activityItems = [

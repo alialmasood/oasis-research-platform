@@ -5,6 +5,7 @@ import { Shield, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminNavItem } from "./AdminNavItem";
 import { AdminNavGroup } from "./AdminNavGroup";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { adminMobileMenuItems, isAdminMenuGroup } from "./adminMenuItems";
 
 interface AdminMobileSidebarProps {
@@ -14,8 +15,7 @@ interface AdminMobileSidebarProps {
 
 export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProps) {
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    await logoutWithPushCleanup("/login");
   };
 
   return (

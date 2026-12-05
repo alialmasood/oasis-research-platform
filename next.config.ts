@@ -28,6 +28,26 @@ const nextConfig: NextConfig = {
   },
   // Add empty turbopack config to silence the warning
   turbopack: {},
+  async redirects() {
+    return [
+      // Legacy relative logo.png requests from authenticated sections
+      {
+        source: "/researcher/logo.png",
+        destination: "/uob-logo.png",
+        permanent: false,
+      },
+      {
+        source: "/admin/logo.png",
+        destination: "/uob-logo.png",
+        permanent: false,
+      },
+      {
+        source: "/logo.png",
+        destination: "/uob-logo.png",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

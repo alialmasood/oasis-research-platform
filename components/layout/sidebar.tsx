@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 
 interface SidebarProps {
   userRoles: string[];
@@ -44,8 +45,7 @@ export function Sidebar({ userRoles }: SidebarProps) {
   const menuItems = isAdmin ? adminMenuItems : researcherMenuItems;
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    await logoutWithPushCleanup("/login");
   };
 
   return (

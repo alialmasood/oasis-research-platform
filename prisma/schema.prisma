@@ -80,7 +80,10 @@ model User {
   joinRequestsSent JoinRequest[]
   researcherSkills ResearcherSkill[]
   recommendationSnapshots RecommendationSnapshot[]
-  notifications Notification[]
+  notifications Notification[] @relation("NotificationRecipient")
+  notificationsActed Notification[] @relation("NotificationActor")
+  adminNotificationCampaigns AdminNotificationCampaign[] @relation("AdminNotificationCampaignSender")
+  pushDevices PushDevice[] @relation("UserPushDevices")
   directMessagesSent DirectMessage[] @relation("DirectMessageSender")
   conversationsAsLow DirectConversation[] @relation("ConversationLow")
   conversationsAsHigh DirectConversation[] @relation("ConversationHigh")
@@ -1041,18 +1044,71 @@ model RecommendationSnapshot {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
-  userId    String   @map("user_id")
-  type      String   @db.Text
-  title     String   @db.Text
-  body      String?  @db.Text
-  link      String?  @db.Text
-  isRead    Boolean  @default(false) @map("is_read")
-  createdAt DateTime @default(now()) @map("created_at")
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  type      String    @db.Text
+  title     String    @db.Text
+  body      String?   @db.Text
+  link      String?   @db.Text
+  isRead    Boolean   @default(false) @map("is_read")
+  createdAt DateTime  @default(now()) @map("created_at")
+  actorId   String?   @map("actor_id")
+  readAt    DateTime? @map("read_at")
+  dedupeKey String?   @unique @map("dedupe_key")
+  source    String?   @db.Text
+  metadata  Json?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
 
+  @@index([userId, createdAt, id], map: "notifications_user_id_created_at_id_idx")
+  @@index([userId, isRead, createdAt, id], map: "notifications_user_id_is_read_created_at_id_idx")
   @@map("notifications")
+}
+
+/// سجل إرسال الإشعارات الإدارية (Phase 3) — تاريخ + منع التكرار
+model AdminNotificationCampaign {
+  id              String    @id @default(cuid())
+  idempotencyKey  String    @unique @map("idempotency_key")
+  adminId         String    @map("admin_id")
+  title           String    @db.Text
+  body            String    @db.Text
+  audienceType    String    @map("audience_type")
+  audienceLabelAr String    @map("audience_label_ar") @db.Text
+  audienceMeta    Json?     @map("audience_meta")
+  targetCount     Int       @default(0) @map("target_count")
+  successCount    Int       @default(0) @map("success_count")
+  failedCount     Int       @default(0) @map("failed_count")
+  status          String    @default("PENDING")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  completedAt     DateTime? @map("completed_at")
+
+  admin User @relation("AdminNotificationCampaignSender", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt, id], map: "admin_notification_campaigns_created_at_id_idx")
+  @@index([adminId, createdAt], map: "admin_notification_campaigns_admin_id_created_at_idx")
+  @@map("admin_notification_campaigns")
+}
+
+/// أجهزة Web Push / FCM المسجّلة لكل مستخدم (Phase 4)
+model PushDevice {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  deviceId   String   @map("device_id")
+  fcmToken   String   @map("fcm_token") @db.Text
+  userAgent  String?  @map("user_agent") @db.Text
+  platform   String?
+  isActive   Boolean  @default(true) @map("is_active")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation("UserPushDevices", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId], map: "push_devices_user_id_device_id_key")
+  @@unique([fcmToken], map: "push_devices_fcm_token_key")
+  @@index([userId, isActive], map: "push_devices_user_id_is_active_idx")
+  @@map("push_devices")
 }
 
 // ============================================

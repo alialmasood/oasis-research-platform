@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bell, Search, Menu, LogOut, User, Settings, Shield } from "lucide-react";
+import { Search, Menu, LogOut, User, Settings, Shield } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { useRouter } from "next/navigation";
 import { resolvePublicUrl } from "@/lib/utils";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { AdminMobileSidebar } from "./AdminMobileSidebar";
 import { getAdminPageTitle } from "./adminMenuItems";
 
@@ -31,14 +32,12 @@ function getPageTitle(pathname: string): string {
 
 export function AdminHeader({ userName, avatarUrl }: AdminHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pageTitle = getPageTitle(pathname ?? "");
   const resolvedAvatarUrl = resolvePublicUrl(avatarUrl);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    await logoutWithPushCleanup("/login");
   };
 
   return (
@@ -76,10 +75,7 @@ export function AdminHeader({ userName, avatarUrl }: AdminHeaderProps) {
             />
           </div>
 
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5 text-gray-600" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500" />
-          </Button>
+          <NotificationBell inboxHref="/admin/notifications" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

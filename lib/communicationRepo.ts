@@ -1,6 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
+import {
+  buildDedupeKey,
+  createNotification,
+  markDirectMessageNotificationsRead,
+  scheduleNotificationPush,
+} from "@/lib/notifications";
+import type { CreateNotificationResult } from "@/lib/notifications";
 
 export const MAX_MESSAGE_LENGTH = 4000;
 
@@ -436,6 +443,17 @@ export async function listMessagesForConversation(args: {
   const conversation = await assertConversationParticipant(args.conversationId, args.userId);
   if (!conversation) return null;
 
+  const unreadIncoming = await prisma.directMessage.findMany({
+    where: {
+      conversationId: args.conversationId,
+      senderId: { not: args.userId },
+      readAt: null,
+    },
+    select: { id: true },
+    take: 500,
+  });
+  const newlyReadMessageIds = unreadIncoming.map((message) => message.id);
+
   await prisma.directMessage.updateMany({
     where: {
       conversationId: args.conversationId,
@@ -444,6 +462,20 @@ export async function listMessagesForConversation(args: {
     },
     data: { readAt: new Date() },
   });
+
+  if (newlyReadMessageIds.length > 0) {
+    try {
+      await markDirectMessageNotificationsRead({
+        userId: args.userId,
+        conversationId: args.conversationId,
+        messageIds: newlyReadMessageIds,
+      });
+    } catch (error) {
+      console.error("[communication] failed to sync notification read state", {
+        code: error instanceof Error ? error.name : "UNKNOWN",
+      });
+    }
+  }
 
   const messages = await prisma.directMessage.findMany({
     where: { conversationId: args.conversationId },
@@ -474,38 +506,77 @@ export async function sendDirectMessage(args: {
   const body = sanitizeMessageBody(args.body);
   if (!body || body.length > MAX_MESSAGE_LENGTH) return null;
 
-  const message = await prisma.directMessage.create({
-    data: {
-      conversationId: args.conversationId,
-      senderId: args.senderId,
-      body,
-    },
-  });
-
-  await prisma.directConversation.update({
-    where: { id: args.conversationId },
-    data: { lastMessageAt: message.createdAt },
-  });
-
   const recipientId =
     conversation.participantLowId === args.senderId
       ? conversation.participantHighId
       : conversation.participantLowId;
 
-  const sender = await prisma.user.findUnique({
-    where: { id: args.senderId },
-    select: { fullNameAr: true, fullNameEn: true, email: true },
+  const { message, pendingPush } = await prisma.$transaction(async (tx) => {
+    const createdMessage = await tx.directMessage.create({
+      data: {
+        conversationId: args.conversationId,
+        senderId: args.senderId,
+        body,
+      },
+    });
+
+    await tx.directConversation.update({
+      where: { id: args.conversationId },
+      data: { lastMessageAt: createdMessage.createdAt },
+    });
+
+    const sender = await tx.user.findUnique({
+      where: { id: args.senderId },
+      select: { fullNameAr: true, fullNameEn: true },
+    });
+
+    const recipient = await tx.user.findUnique({
+      where: { id: recipientId },
+      select: { id: true, isActive: true },
+    });
+
+    let createdNotification: CreateNotificationResult | null = null;
+    if (recipient?.isActive) {
+      createdNotification = await createNotification(
+        {
+          userId: recipientId,
+          actorId: args.senderId,
+          type: "DIRECT_MESSAGE",
+          title: "رسالة جديدة",
+          body: `${displayName(sender ?? { fullNameAr: null, fullNameEn: null })}: ${body.slice(0, 120)}`,
+          link: `/researcher/communication?conversation=${args.conversationId}`,
+          source: "MESSAGING",
+          dedupeKey: buildDedupeKey(
+            "DIRECT_MESSAGE",
+            createdMessage.id,
+            recipientId
+          ),
+          metadata: {
+            messageId: createdMessage.id,
+            conversationId: args.conversationId,
+          },
+        },
+        { client: tx }
+      );
+    }
+
+    return {
+      message: createdMessage,
+      pendingPush: createdNotification,
+    };
   });
 
-  await prisma.notification.create({
-    data: {
+  // Push only after the DB transaction commits; never fail messaging on FCM errors.
+  if (pendingPush?.created) {
+    await scheduleNotificationPush({
+      notificationId: pendingPush.notification.id,
       userId: recipientId,
-      type: "DIRECT_MESSAGE",
-      title: "رسالة جديدة",
-      body: `${displayName(sender ?? { fullNameAr: null, fullNameEn: null })}: ${body.slice(0, 120)}`,
-      link: `/researcher/communication?conversation=${args.conversationId}`,
-    },
-  });
+      title: pendingPush.notification.title,
+      body: pendingPush.notification.body,
+      link: pendingPush.notification.link,
+      type: pendingPush.notification.type,
+    });
+  }
 
   return message;
 }

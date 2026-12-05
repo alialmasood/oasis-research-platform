@@ -7,6 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "واحة الباحث",
     description:
       "منصة البحث العلمي لجامعة البصرة — واحة الباحث. إدارة النشاط الأكاديمي والسيرة الذاتية للباحثين.",
+    // الجذر يعيد توجيه الجلسة الصالحة للوحة التحكم (إغلاق PWA ≠ تسجيل خروج)
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,7 +1,21 @@
-"use client";
-
+import { redirect } from "next/navigation";
 import { OasisLoginExperience } from "@/components/auth/OasisLoginExperience";
+import { resolvePostLoginPath } from "@/lib/auth/postLoginRedirect";
+import { getSessionUser } from "@/lib/middleware";
 
-export default function LoginPage() {
+/**
+ * صفحة الدخول: إن كانت الجلسة لا تزال صالحة لا نعرض النموذج من جديد.
+ */
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  const user = await getSessionUser();
+  if (user) {
+    redirect(resolvePostLoginPath(user.roles, params.next));
+  }
+
   return <OasisLoginExperience />;
 }

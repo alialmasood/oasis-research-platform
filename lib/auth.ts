@@ -7,10 +7,10 @@ const secret = new TextEncoder().encode(
   process.env.NEXTAUTH_SECRET || "default-secret-key-change-in-production"
 );
 
-/** مدة جلسة «تذكرني» — تبقى حتى تسجيل الخروج أو انتهاء المدة */
+/** مدة جلسة مستمرة — متوافقة مع كوكي الجلسة (30 يوماً) */
 export const SESSION_REMEMBER_MAX_AGE_SECONDS = SESSION_COOKIE_MAX_AGE_SECONDS;
-export const SESSION_REMEMBER_JWT_EXP = "90d";
-/** بدون تذكرني: جلسة متصفح قصيرة */
+export const SESSION_REMEMBER_JWT_EXP = "30d";
+/** مرجع تاريخي لجلسة قصيرة — غير مستخدم لمسار الدخول الحالي */
 export const SESSION_TEMP_JWT_EXP = "12h";
 
 // Lazy load pg to avoid Turbopack issues
@@ -260,7 +260,8 @@ export async function resolveAuthenticatedSession(
     };
   } catch (error) {
     console.error("Error in resolveAuthenticatedSession:", error);
-    return null;
+    // أعطال DB/شبكة مؤقتة تُمرَّر للمستدعي — لا تُعامل كـ «غير مصادق» بصمت
+    throw error;
   }
 }
 

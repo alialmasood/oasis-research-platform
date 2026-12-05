@@ -18,6 +18,7 @@ const PUBLIC_EXACT = new Set([
   "/humans.txt",
   "/super-admin/login",
   "/sw.js",
+  "/firebase-messaging-sw.js",
   "/manifest.webmanifest",
   "/manifest.json",
 ]);
@@ -33,6 +34,7 @@ const PUBLIC_PREFIXES = [
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/me",
+  "/api/push/public-config",
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/avatar",

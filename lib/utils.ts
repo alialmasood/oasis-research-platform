@@ -5,10 +5,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-/** مسار عام مطلق — يمنع 404 عند مسارات نسبية مثل logo.png على /admin/* */
+/** مسار عام مطلق — يمنع 404 عند مسارات نسبية مثل logo.png على /admin/* أو /researcher/* */
 export function resolvePublicUrl(url: string | null | undefined): string | null {
   if (!url?.trim()) return null;
   const trimmed = url.trim();
+  if (
+    trimmed === "logo.png" ||
+    trimmed === "./logo.png" ||
+    trimmed === "/logo.png" ||
+    trimmed.endsWith("/logo.png")
+  ) {
+    return "/uob-logo.png";
+  }
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/")) {
     return trimmed;
   }

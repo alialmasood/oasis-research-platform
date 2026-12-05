@@ -1,11 +1,12 @@
 import type { NextResponse } from "next/server";
 
 /** مدة كوكي الجلسة — مستقلة عن lib/auth حتى تُستخدم في Edge (proxy) بأمان */
-export const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 90; // 90 يوماً
+export const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 يوماً (سياسة Phase 4.2)
 
 /**
  * خيارات كوكي الجلسة — دائماً دائمة (Max-Age + Expires)
  * حتى لا تُحذف عند إغلاق المتصفح/تطبيق أندرويد/PWA.
+ * إغلاق التبويب/المتصفح/PWA ليس تسجيل خروج.
  */
 export function getSessionCookieOptions(
   maxAgeSeconds: number = SESSION_COOKIE_MAX_AGE_SECONDS

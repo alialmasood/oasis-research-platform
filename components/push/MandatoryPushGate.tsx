@@ -1,0 +1,183 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  activatePushNotifications,
+  recheckPushActivation,
+} from "@/lib/push/client/activate";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
+import { detectPushSupport, type PushSupportKind } from "@/lib/push/client/support";
+import { ForegroundPushListener } from "./ForegroundPushListener";
+import { PushActivationScreen } from "./PushActivationScreen";
+
+type GateState =
+  | { phase: "checking" }
+  | { phase: "open" }
+  | {
+      phase: "blocked";
+      supportKind: PushSupportKind;
+      permissionDenied: boolean;
+      error: string | null;
+    };
+
+/**
+ * Mandatory Web Push activation gate for researcher/admin authenticated shells.
+ * Inactive unless server reports gateActive (FIREBASE_PUSH_ENABLED+REQUIRED+configured).
+ */
+export function MandatoryPushGate({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<GateState>({ phase: "checking" });
+  const [busy, setBusy] = useState(false);
+  const mountedRef = useRef(true);
+
+  const applyRecheck = useCallback(async () => {
+    const support = detectPushSupport();
+    try {
+      const status = await recheckPushActivation();
+      if (!mountedRef.current) return;
+
+      if (status.misconfiguredRequired) {
+        setState({
+          phase: "blocked",
+          supportKind: support.kind,
+          permissionDenied: false,
+          error:
+            "إعداد إشعارات الدفع غير مكتمل على الخادم. تواصل مع إدارة المنصة أو أعد المحاولة لاحقًا.",
+        });
+        return;
+      }
+
+      if (!status.gateActive) {
+        setState({ phase: "open" });
+        return;
+      }
+
+      if (status.deviceRegistered && support.permission === "granted") {
+        setState({ phase: "open" });
+        return;
+      }
+
+      // Permission granted alone is not enough without server registration.
+      setState({
+        phase: "blocked",
+        supportKind: support.kind,
+        permissionDenied: support.permission === "denied",
+        error:
+          support.permission === "granted" && !status.deviceRegistered
+            ? "الإذن ممنوح لكن هذا الجهاز غير مسجّل بعد. اضغط تفعيل الإشعارات والمتابعة."
+            : null,
+      });
+    } catch {
+      if (!mountedRef.current) return;
+      setState({
+        phase: "blocked",
+        supportKind: support.kind,
+        permissionDenied: support.permission === "denied",
+        error: "تعذر التحقق من حالة الإشعارات. أعد المحاولة.",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    void applyRecheck();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void applyRecheck();
+    };
+    const onFocus = () => void applyRecheck();
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+
+    let permissionStatus: PermissionStatus | null = null;
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "notifications" as PermissionName })
+        .then((status) => {
+          permissionStatus = status;
+          status.onchange = () => {
+            void applyRecheck();
+          };
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      mountedRef.current = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      if (permissionStatus) permissionStatus.onchange = null;
+    };
+  }, [applyRecheck]);
+
+  const handleActivate = async () => {
+    setBusy(true);
+    try {
+      const result = await activatePushNotifications();
+      if (!mountedRef.current) return;
+      if (result.ok) {
+        setState({ phase: "open" });
+        return;
+      }
+      const support = detectPushSupport();
+      setState({
+        phase: "blocked",
+        supportKind:
+          result.reason === "ios_requires_pwa"
+            ? "ios_requires_pwa"
+            : result.reason === "unsupported"
+              ? "unsupported"
+              : support.kind,
+        permissionDenied:
+          result.reason === "permission_denied" ||
+          result.reason === "permission_blocked",
+        error: result.message,
+      });
+    } finally {
+      if (mountedRef.current) setBusy(false);
+    }
+  };
+
+  const handleRecheck = async () => {
+    setBusy(true);
+    try {
+      await applyRecheck();
+    } finally {
+      if (mountedRef.current) setBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setBusy(true);
+    await logoutWithPushCleanup("/login");
+  };
+
+  if (state.phase === "checking") {
+    return (
+      <div className="min-h-dvh flex items-center justify-center bg-[#F5F7FB] text-sm text-slate-600">
+        جاري التحقق من تفعيل الإشعارات…
+      </div>
+    );
+  }
+
+  if (state.phase === "blocked") {
+    return (
+      <PushActivationScreen
+        busy={busy}
+        error={state.error}
+        supportKind={state.supportKind}
+        permissionDenied={state.permissionDenied}
+        onActivate={() => void handleActivate()}
+        onRecheck={() => void handleRecheck()}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  return (
+    <>
+      <ForegroundPushListener />
+      {children}
+    </>
+  );
+}

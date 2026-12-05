@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * يبقي الجلسة حيّة: عند فتح الصفحة أو العودة للتطبيق يُستدعى /api/auth/me
- * لتجديد الكوكي وJWT دون مطالبة المستخدم بتسجيل الدخول مجدداً.
+ * يبقي الجلسة حيّة عند الاستخدام الفعلي (فتح/عودة للواجهة).
+ * لا يسجّل خروجاً عند فشل الشبكة أو أخطاء مؤقتة — إغلاق المنصة ≠ تسجيل خروج.
  */
 export function SessionKeepAlive() {
   const lastPing = useRef(0);
@@ -19,7 +19,9 @@ export function SessionKeepAlive() {
         method: "GET",
         credentials: "include",
         cache: "no-store",
-      }).catch(() => undefined);
+      })
+        // أخطاء الشبكة/5xx تُتجاهل؛ لا حذف للكوكي من العميل
+        .catch(() => undefined);
     };
 
     ping();

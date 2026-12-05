@@ -415,6 +415,10 @@ export function CollaborationPageClient() {
     e.preventDefault();
     const form = createForm;
     const err: typeof createFormErrors = {};
+    if (form.visibility === "COLLEGE_ONLY" && (form.departmentId === "__none__" || !form.departmentId)) {
+      showToast("عند اختيار ظهور «نفس الكلية» يجب تحديد القسم / الكلية", "error");
+      return;
+    }
     if (form.title.trim().length < 5) err.title = "العنوان 5 أحرف على الأقل";
     if (form.summary.trim().length < 20) err.summary = "الملخص 20 حرفاً على الأقل";
     if (form.description.trim().length < 1) err.description = "الوصف مطلوب";
@@ -1379,10 +1383,13 @@ export function CollaborationPageClient() {
                       <SelectValue placeholder="اختر القسم" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">— لا شيء —</SelectItem>
+                      <SelectItem value="__none__">بدون تحديد قسم</SelectItem>
                       {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  <p className="text-[9px] md:text-[10px] text-slate-500 mt-1 leading-snug">
+                    يُستخدم للتصفية ولظهور «نفس الكلية». مع الظهور الجامعي يمكن تركه بدون تحديد.
+                  </p>
                 </div>
               )}
             </div>

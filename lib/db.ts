@@ -28,17 +28,24 @@ function createPrismaClient(): PrismaClient {
 }
 
 /** بعد prisma generate قد يبقى عميل قديم في global — نعيد إنشاءه إن نقصت النماذج */
-function hasAnnouncementModels(client: PrismaClient): boolean {
+function hasRequiredPrismaModels(client: PrismaClient): boolean {
   const c = client as PrismaClient & {
     newsTickerItem?: unknown;
     dashboardAd?: unknown;
+    adminNotificationCampaign?: unknown;
+    pushDevice?: unknown;
   };
-  return Boolean(c.newsTickerItem && c.dashboardAd);
+  return Boolean(
+    c.newsTickerItem &&
+      c.dashboardAd &&
+      c.adminNotificationCampaign &&
+      c.pushDevice
+  );
 }
 
 function getPrismaClient(): PrismaClient {
   const cached = globalForPrisma.prisma;
-  if (cached && hasAnnouncementModels(cached)) {
+  if (cached && hasRequiredPrismaModels(cached)) {
     return cached;
   }
   const client = createPrismaClient();
@@ -48,4 +55,14 @@ function getPrismaClient(): PrismaClient {
   return client;
 }
 
-export const prisma = getPrismaClient();
+/**
+ * Always resolve through getPrismaClient() so a stale global client
+ * (missing newly generated models after migrate/generate) is replaced.
+ */
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property, receiver) {
+    const client = getPrismaClient() as unknown as Record<PropertyKey, unknown>;
+    const value = Reflect.get(client, property, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});

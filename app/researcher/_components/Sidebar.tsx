@@ -28,6 +28,7 @@ import {
   MessageCircle,
   TrendingUp,
   Database,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -299,6 +300,12 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
             label="التواصل"
             icon={MessageCircle}
             isActive={pathname === "/researcher/communication"}
+          />
+          <NavItem
+            href="/researcher/notifications"
+            label="الإشعارات"
+            icon={Bell}
+            isActive={pathname === "/researcher/notifications"}
           />
         </NavGroup>
       </nav>

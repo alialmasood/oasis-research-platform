@@ -5,6 +5,7 @@ import { Shield, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminNavItem } from "./AdminNavItem";
 import { AdminNavGroup } from "./AdminNavGroup";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { adminMainMenuItems, adminDataMenuItems, isAdminMenuGroup } from "./adminMenuItems";
 
 interface AdminSidebarProps {
@@ -24,8 +25,7 @@ function NavGroup({ title, children }: { title: string; children: React.ReactNod
 
 export function AdminSidebar({ userName }: AdminSidebarProps) {
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    await logoutWithPushCleanup("/login");
   };
 
   return (
@@ -66,9 +66,13 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
 
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4">
         <NavGroup title="الرئيسية">
-          {adminMainMenuItems.map((item) => (
-            <AdminNavItem key={item.href} {...item} />
-          ))}
+          {adminMainMenuItems.map((item) =>
+            isAdminMenuGroup(item) ? (
+              <AdminNavGroup key={item.href} group={item} />
+            ) : (
+              <AdminNavItem key={item.href} {...item} />
+            )
+          )}
         </NavGroup>
 
         <NavGroup title="البيانات الأكاديمية">

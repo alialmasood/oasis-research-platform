@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
 import { getProjectById, updateProject, deleteProject } from "@/lib/collaboration/projectsRepo";
+import { notifyCollaborationProjectPublished } from "@/lib/collaboration/projectPublishedNotifications";
 
 export async function GET(
   _request: Request,
@@ -49,6 +50,22 @@ export async function PATCH(
 
   const updated = await updateProject(id, user.id, data);
   if (!updated) return NextResponse.json({ error: "Not found or forbidden" }, { status: 404 });
+
+  // عند التحويل لمشروع منشور/مرئي: تعميم مرة واحدة عبر dedupeKey
+  void notifyCollaborationProjectPublished({
+    projectId: updated.id,
+    ownerId: user.id,
+    title: updated.title,
+    status: updated.status,
+    visibility: updated.visibility,
+    departmentId: updated.departmentId,
+    ownerName: updated.owner?.fullNameAr ?? updated.owner?.fullNameEn ?? null,
+  }).catch((error) => {
+    console.error("[collaboration] project publish notify threw", {
+      code: error instanceof Error ? error.name : "UNKNOWN",
+    });
+  });
+
   return NextResponse.json(updated);
 }
 

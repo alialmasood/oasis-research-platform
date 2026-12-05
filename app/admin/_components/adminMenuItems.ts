@@ -6,6 +6,7 @@ import {
   Presentation,
   BarChart3,
   Megaphone,
+  Bell,
   type LucideIcon,
 } from "lucide-react";
 
@@ -46,8 +47,19 @@ export const adminResearchSubMenuItems: AdminSubMenuItem[] = [
   { href: "/admin/research/sync-status", label: "مزامنة التحليلات" },
 ];
 
-export const adminMainMenuItems: AdminMenuItem[] = [
+export const adminNotificationsSubMenuItems: AdminSubMenuItem[] = [
+  { href: "/admin/notifications", label: "مركز الإشعارات", exact: true },
+  { href: "/admin/notifications/manage", label: "إدارة الإشعارات" },
+];
+
+export const adminMainMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
   { href: "/admin/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  {
+    href: "/admin/notifications",
+    label: "الإشعارات",
+    icon: Bell,
+    children: adminNotificationsSubMenuItems,
+  },
   { href: "/admin/announcements", label: "إدارة الإعلانات", icon: Megaphone },
 ];
 
@@ -71,6 +83,8 @@ export const adminMobileMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
 
 export const adminPageTitles: Record<string, string> = {
   "/admin/dashboard": "لوحة التحكم",
+  "/admin/notifications": "مركز الإشعارات",
+  "/admin/notifications/manage": "إدارة الإشعارات",
   "/admin/announcements": "إدارة الإعلانات",
   "/admin/entities": "التشكيلات",
   "/admin/faculty": "التدريسيون",

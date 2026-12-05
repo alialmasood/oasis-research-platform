@@ -6,6 +6,7 @@ import { AdminSidebar } from "./AdminSidebar";
 import { AdminHeader } from "./AdminHeader";
 import { AdminFooter } from "./AdminFooter";
 import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
+import { MandatoryPushGate } from "@/components/push/MandatoryPushGate";
 
 interface AdminLayoutClientProps {
   user: {
@@ -23,6 +24,7 @@ export function AdminLayoutClient({ user, children }: AdminLayoutClientProps) {
   const isWidePage = WIDE_PAGE_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
 
   return (
+    <MandatoryPushGate>
     <div
       className={cn(
         "min-h-dvh min-h-screen bg-[#F5F7FB] w-full flex flex-col",
@@ -58,5 +60,6 @@ export function AdminLayoutClient({ user, children }: AdminLayoutClientProps) {
         <AdminFooter wide={isWidePage} />
       </div>
     </div>
+    </MandatoryPushGate>
   );
 }

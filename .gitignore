@@ -49,3 +49,9 @@ scripts/poc-*/logs/
 scripts/poc-*/screenshots/
 scripts/poc-*/pipeline-result.json
 scripts/poc-*/.ocr.lock
+
+# Local DB backups (Phase 1B notification foundation)
+.local-backups/
+/backups/
+*.dump
+

@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Toast } from "@/components/ui/toast";
 import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { OasisLoginShell } from "./OasisLoginShell";
+import { resolvePostLoginPath } from "@/lib/auth/postLoginRedirect";
 
 function LoginAuthFormInner() {
   const searchParams = useSearchParams();
@@ -83,7 +84,8 @@ function LoginAuthFormInner() {
       }
 
       const roles: string[] = Array.isArray(data?.user?.roles) ? data.user.roles : [];
-      const target = roles.includes("ADMIN") ? "/admin/dashboard" : "/researcher/dashboard";
+      const nextParam = searchParams.get("next");
+      const target = resolvePostLoginPath(roles, nextParam);
       window.location.href = target;
     } catch {
       setError("حدث خطأ أثناء تسجيل الدخول");

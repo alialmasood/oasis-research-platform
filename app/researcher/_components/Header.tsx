@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Search, Users, Menu, LogOut, User, Settings } from "lucide-react";
+import { Search, Users, Menu, LogOut, User, Settings } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,12 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useRouter } from "next/navigation";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { MobileSidebar } from "./MobileSidebar";
 
 interface HeaderProps {
@@ -75,6 +76,7 @@ const pageTitles: Record<string, string> = {
   "/researcher/research-data": "تحليلات البحث العلمية",
   "/researcher/collaboration": "التعاون المشترك",
   "/researcher/communication": "التواصل",
+  "/researcher/notifications": "مركز الإشعارات",
 };
 
 function getPageTitle(pathname: string): string {
@@ -94,7 +96,6 @@ export function Header({
   activityCounts,
 }: HeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [onlineLoading, setOnlineLoading] = useState(false);
@@ -131,8 +132,7 @@ export function Header({
   }, [onlineOpen, fetchOnline]);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    await logoutWithPushCleanup("/login");
   };
 
   return (
@@ -250,11 +250,7 @@ export function Header({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5 text-gray-600" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500" />
-          </Button>
+          <NotificationBell inboxHref="/researcher/notifications" />
 
           {/* User Menu */}
           <DropdownMenu>
