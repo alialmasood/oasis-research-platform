@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ExternalLink, Loader2, BookOpen } from "lucide-react";
 import {
   formatPublicationSources,
   type ExtractedPublication,
 } from "@/lib/research/extractedPublicationsShared";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 
 function publicationHref(item: ExtractedPublication): string | null {
   if (item.doi) {
@@ -25,39 +26,44 @@ export function ExtractedPublicationsPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError(null);
+  const loadItems = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const res = await fetch("/api/researcher/extracted-publications", {
           credentials: "include",
+          cache: "no-store",
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data?.error || "تعذر جلب منشورات البيانات البحثية");
         }
-        if (!cancelled) {
-          const next = Array.isArray(data.items) ? data.items : [];
-          setItems(next);
-          onCountChange?.(next.length);
-        }
+        const next = Array.isArray(data.items) ? data.items : [];
+        setItems(next);
+        setError(null);
+        onCountChange?.(next.length);
       } catch (e) {
-        if (!cancelled) {
+        if (!silent) {
           setError(
             e instanceof Error ? e.message : "تعذر جلب منشورات البيانات البحثية"
           );
           onCountChange?.(0);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!silent) setLoading(false);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [onCountChange]);
+    },
+    [onCountChange]
+  );
+
+  useEffect(() => {
+    void loadItems(false);
+  }, [loadItems]);
+
+  useSilentRefresh(() => loadItems(true), { intervalMs: 45_000 });
 
   if (!loading && !error && items.length === 0) return null;
 

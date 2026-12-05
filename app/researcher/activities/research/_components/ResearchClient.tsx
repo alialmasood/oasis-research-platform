@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ResearchHeader } from "./ResearchHeader";
@@ -15,9 +15,10 @@ import { ResearchChartsSection } from "./ResearchChartsSection";
 import { Toast } from "@/components/ui/toast";
 import { createResearch, updateResearch, deleteResearch, listResearch, listResearchAll, getResearchStatsAction } from "../actions";
 import type { Research } from "@prisma/client";
-import { notifyDashboardUpdate } from "@/lib/dashboardSync";
+import { notifyDashboardUpdate, onDashboardUpdate } from "@/lib/dashboardSync";
 import { RESEARCH_CATEGORY_LABELS, RESEARCH_STATUS_LABELS } from "@/lib/research/categoryLabels";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import * as XLSX from "xlsx";
 
 interface ResearchClientProps {
@@ -218,31 +219,55 @@ export function ResearchClient({
     setToast({ message: message ?? "حدث خطأ غير متوقع", type });
   };
 
-  const loadResearch = async (page: number = currentPage, newFilters?: typeof filters) => {
-    const activeFilters = newFilters ?? filters;
-    const result = await listResearch(
-      {
-        status: activeFilters.status as any,
-        publishStatus: activeFilters.publishStatus as any,
-        researchType: activeFilters.researchType,
-        year: activeFilters.year ? parseInt(activeFilters.year) : undefined,
-        category: activeFilters.category,
-        publishType: activeFilters.publishType,
-        scopusQuartile: activeFilters.scopusQuartile,
-        search: activeFilters.search,
-      },
-      page,
-      10
-    );
-    if ("error" in result) {
-      showToast(result.error, "error");
-      return;
-    }
-    setResearch(result.items);
-    setTotal(result.total);
-    setCurrentPage(result.page);
-    setTotalPages(result.totalPages);
-  };
+  const loadResearch = useCallback(
+    async (
+      page: number = currentPage,
+      newFilters?: typeof filters,
+      opts?: { silent?: boolean }
+    ) => {
+      const activeFilters = newFilters ?? filters;
+      const result = await listResearch(
+        {
+          status: activeFilters.status as any,
+          publishStatus: activeFilters.publishStatus as any,
+          researchType: activeFilters.researchType,
+          year: activeFilters.year ? parseInt(activeFilters.year) : undefined,
+          category: activeFilters.category,
+          publishType: activeFilters.publishType,
+          scopusQuartile: activeFilters.scopusQuartile,
+          search: activeFilters.search,
+        },
+        page,
+        10
+      );
+      if ("error" in result) {
+        if (!opts?.silent) showToast(result.error, "error");
+        return;
+      }
+      setResearch(result.items);
+      setTotal(result.total);
+      setCurrentPage(result.page);
+      setTotalPages(result.totalPages);
+    },
+    [currentPage, filters]
+  );
+
+  const silentRefreshResearchPage = useCallback(async () => {
+    await Promise.allSettled([
+      loadResearch(currentPage, filters, { silent: true }),
+      getResearchStatsAction().then((newStats) => {
+        if (!("error" in newStats)) setStats(newStats);
+      }),
+    ]);
+  }, [currentPage, filters, loadResearch]);
+
+  useEffect(() => {
+    return onDashboardUpdate(() => {
+      void silentRefreshResearchPage();
+    });
+  }, [silentRefreshResearchPage]);
+
+  useSilentRefresh(silentRefreshResearchPage, { intervalMs: 45_000 });
 
   const handleOpenDialog = (research?: Research) => {
     setEditingResearch(research || null);

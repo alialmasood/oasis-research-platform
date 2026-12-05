@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 
 export type NewsTickerItemView = {
   id?: string;
@@ -31,35 +32,33 @@ export function NewsTicker({
     setItems(initialItems);
   }, [initialItems]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/announcements/news", {
-          credentials: "include",
-        });
-        if (!res.ok) return;
-        const json = (await res.json()) as {
-          items?: Array<{ title: string; linkUrl?: string | null; id?: string }>;
-        };
-        if (cancelled) return;
-        if (Array.isArray(json.items) && json.items.length > 0) {
-          setItems(
-            json.items.map((i) => ({
-              id: i.id,
-              title: i.title,
-              linkUrl: i.linkUrl ?? null,
-            }))
-          );
-        }
-      } catch {
-        // الإبقاء على البيانات الأولية
-      }
-    })();
-    return () => {
-      cancelled = true;
+  const loadNews = useCallback(async () => {
+    const res = await fetch("/api/announcements/news", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const json = (await res.json()) as {
+      items?: Array<{ title: string; linkUrl?: string | null; id?: string }>;
     };
+    if (Array.isArray(json.items) && json.items.length > 0) {
+      setItems(
+        json.items.map((i) => ({
+          id: i.id,
+          title: i.title,
+          linkUrl: i.linkUrl ?? null,
+        }))
+      );
+    } else if (Array.isArray(json.items) && json.items.length === 0) {
+      setItems(DASHBOARD_NEWS_FALLBACK);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadNews().catch(() => undefined);
+  }, [loadNews]);
+
+  useSilentRefresh(loadNews, { intervalMs: 30_000 });
 
   const titles = items.map((i) => i.title.trim()).filter(Boolean);
   const news = titles.length ? titles : DASHBOARD_NEWS_FALLBACK.map((i) => i.title);

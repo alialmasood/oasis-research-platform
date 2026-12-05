@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 
 export type DashboardAdSlide = {
   id: string;
@@ -54,44 +55,48 @@ export function DashboardAdsCarousel({
     if (initialSlides?.length) setSlides(initialSlides);
   }, [initialSlides]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/announcements/ads", {
-          credentials: "include",
-        });
-        if (!res.ok) return;
-        const json = (await res.json()) as {
-          items?: Array<{
-            id: string;
-            title: string;
-            summary: string;
-            linkUrl?: string | null;
-            imageUrl?: string;
-          }>;
-        };
-        if (cancelled) return;
-        if (Array.isArray(json.items) && json.items.length > 0) {
-          setSlides(
-            json.items.map((i) => ({
-              id: i.id,
-              title: i.title,
-              subtitle: i.summary,
-              linkUrl: i.linkUrl,
-              imageUrl: i.imageUrl,
-            }))
-          );
-          setIndex(0);
-        }
-      } catch {
-        // الإبقاء على الشرائح الأولية
-      }
-    })();
-    return () => {
-      cancelled = true;
+  const loadAds = useCallback(async () => {
+    const res = await fetch("/api/announcements/ads", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const json = (await res.json()) as {
+      items?: Array<{
+        id: string;
+        title: string;
+        summary: string;
+        linkUrl?: string | null;
+        imageUrl?: string;
+      }>;
     };
+    if (Array.isArray(json.items) && json.items.length > 0) {
+      const next = json.items.map((i) => ({
+        id: i.id,
+        title: i.title,
+        subtitle: i.summary,
+        linkUrl: i.linkUrl,
+        imageUrl: i.imageUrl,
+      }));
+      setSlides((prev) => {
+        const same =
+          prev.length === next.length &&
+          prev.every((s, i) => s.id === next[i]?.id && s.title === next[i]?.title);
+        if (same) return prev;
+        setIndex(0);
+        return next;
+      });
+    } else if (Array.isArray(json.items) && json.items.length === 0) {
+      setSlides(DASHBOARD_AD_FALLBACK);
+      setIndex(0);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadAds().catch(() => undefined);
+  }, [loadAds]);
+
+  useSilentRefresh(loadAds, { intervalMs: 30_000 });
 
   useEffect(() => {
     if (total <= 1 || paused) return;

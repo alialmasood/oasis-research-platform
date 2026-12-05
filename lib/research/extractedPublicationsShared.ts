@@ -4,7 +4,8 @@ export type PublicationSourceKind =
   | "semanticscholar"
   | "local"
   | "scopus"
-  | "webofscience";
+  | "webofscience"
+  | "googlescholar";
 
 export type ExtractedPublication = {
   title: string;
@@ -25,6 +26,7 @@ const SOURCE_LABELS_AR: Record<PublicationSourceKind, string> = {
   local: "محلي",
   scopus: "Scopus",
   webofscience: "Web of Science",
+  googlescholar: "Google Scholar",
 };
 
 const SOURCE_LABELS_EN: Record<PublicationSourceKind, string> = {
@@ -34,6 +36,7 @@ const SOURCE_LABELS_EN: Record<PublicationSourceKind, string> = {
   local: "Local",
   scopus: "Scopus",
   webofscience: "Web of Science",
+  googlescholar: "Google Scholar",
 };
 
 export function formatPublicationSources(

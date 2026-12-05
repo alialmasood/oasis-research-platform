@@ -32,6 +32,8 @@ export function ResearchKPICards({
   stats: ResearchStats;
   extractedCount?: number;
 }) {
+  const combinedTotal = stats.totals.total + extractedCount;
+
   const items: KpiItem[] = [
     {
       id: "total",
@@ -41,7 +43,7 @@ export function ResearchKPICards({
       color: "bg-blue-500",
       softBg: "bg-blue-50",
       softText: "text-blue-600",
-      value: String(stats.totals.total),
+      value: String(combinedTotal),
     },
     {
       id: "completed",

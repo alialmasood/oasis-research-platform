@@ -149,7 +149,7 @@ export async function getStoredApprovedExtractedPublications(
 export async function getExtractedPublicationsForPlatform(
   userId: string
 ): Promise<ExtractedPublication[]> {
-  // Simplified path: ORCID works only (privacy + manual DOI dedupe).
+  // Source profiles: ORCID + Scopus + Google Scholar with cross-source dedupe.
   if (isSourceProfilesEnabled()) {
     return getOrcidExtractedPublicationsForPlatform(userId);
   }

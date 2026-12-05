@@ -5,16 +5,24 @@ import {
   extractResearchGateProfileSlug,
   extractScopusAuthorId,
 } from "@/lib/research/externalProfileMetrics";
-import { normalizeDoi } from "@/lib/research/intelligence/normalize";
+import {
+  normalizeDoi,
+  normalizeTitle,
+  titleYearKey,
+} from "@/lib/research/intelligence/normalize";
+import { cacheExtractedCount } from "@/lib/research/extractedPublications";
 import {
   filterExtractedOnly,
   type ExtractedPublication,
+  type PublicationSourceKind,
 } from "@/lib/research/extractedPublicationsShared";
 import { isResearchGateSourceEnabled } from "./flags";
 import { readAllSourceCaches, toSourceView } from "./cache";
 import type {
+  GoogleScholarPayload,
   IndependentSource,
   OrcidPayload,
+  ScopusPayload,
   SourceProfileView,
 } from "./types";
 
@@ -106,38 +114,159 @@ export async function getOrcidWorksFromCache(
   return orcid.payload;
 }
 
-/** ORCID works for CV / research activities, deduped against manual Research. */
+function mergeExtractedLists(
+  lists: ExtractedPublication[][]
+): ExtractedPublication[] {
+  const byDoi = new Map<string, ExtractedPublication>();
+  const byTitle = new Map<string, ExtractedPublication>();
+
+  const mergeInto = (
+    existing: ExtractedPublication,
+    item: ExtractedPublication
+  ): ExtractedPublication => ({
+    ...existing,
+    title:
+      existing.title.length >= item.title.length ? existing.title : item.title,
+    year: existing.year ?? item.year,
+    citedByCount: Math.max(existing.citedByCount, item.citedByCount),
+    doi: existing.doi ?? item.doi,
+    venue: existing.venue ?? item.venue,
+    openAlexUrl: existing.openAlexUrl ?? item.openAlexUrl,
+    url: existing.url ?? item.url,
+    sources: Array.from(new Set([...existing.sources, ...item.sources])),
+    categories: Array.from(new Set([...existing.categories, ...item.categories])),
+  });
+
+  for (const list of lists) {
+    for (const item of list) {
+      if (!item.title?.trim()) continue;
+      const doi = normalizeDoi(item.doi);
+      if (doi) {
+        const existing = byDoi.get(doi);
+        byDoi.set(doi, existing ? mergeInto(existing, { ...item, doi }) : { ...item, doi });
+        continue;
+      }
+      const key = titleYearKey(item.title, item.year);
+      if (!normalizeTitle(item.title)) continue;
+      const existing = byTitle.get(key);
+      byTitle.set(key, existing ? mergeInto(existing, item) : { ...item });
+    }
+  }
+
+  // اربط تطابق العنوان مع DOI إن وُجد DOI لاحقاً على نفس المفتاح
+  for (const [key, item] of byTitle) {
+    const doi = normalizeDoi(item.doi);
+    if (!doi) continue;
+    const existing = byDoi.get(doi);
+    if (existing) {
+      byDoi.set(doi, mergeInto(existing, item));
+      byTitle.delete(key);
+    } else {
+      byDoi.set(doi, { ...item, doi });
+      byTitle.delete(key);
+    }
+  }
+
+  return [...byDoi.values(), ...byTitle.values()].sort((a, b) => {
+    const ya = a.year ?? 0;
+    const yb = b.year ?? 0;
+    if (yb !== ya) return yb - ya;
+    return a.title.localeCompare(b.title, "ar");
+  });
+}
+
+function fromOrcidPayload(payload: OrcidPayload): ExtractedPublication[] {
+  return payload.works.map((w) => ({
+    title: w.title,
+    year: w.year,
+    citedByCount: 0,
+    doi: w.doi,
+    venue: w.journal,
+    openAlexUrl: null,
+    url: w.url,
+    sources: ["orcid"] as PublicationSourceKind[],
+    categories: [],
+  }));
+}
+
+function fromScopusPayload(payload: ScopusPayload): ExtractedPublication[] {
+  return payload.documents.map((d) => ({
+    title: d.title,
+    year: d.year,
+    citedByCount: typeof d.citedByCount === "number" ? d.citedByCount : 0,
+    doi: d.doi,
+    venue: d.publicationName,
+    openAlexUrl: null,
+    url: d.url,
+    sources: ["scopus"] as PublicationSourceKind[],
+    categories: [],
+  }));
+}
+
+function fromGoogleScholarPayload(
+  payload: GoogleScholarPayload
+): ExtractedPublication[] {
+  return payload.publications.map((p) => ({
+    title: p.title,
+    year: p.year,
+    citedByCount: typeof p.citedBy === "number" ? p.citedBy : 0,
+    doi: null,
+    venue: p.venue,
+    openAlexUrl: null,
+    url: p.url,
+    sources: ["googlescholar"] as PublicationSourceKind[],
+    categories: [],
+  }));
+}
+
+/**
+ * منشورات مستخرجة من ORCID + Scopus + Google Scholar
+ * مع إزالة التكرار (DOI ثم العنوان+السنة) واستبعاد ما يطابق البحوث اليدوية.
+ */
 export async function getOrcidExtractedPublicationsForPlatform(
   userId: string
 ): Promise<ExtractedPublication[]> {
-  const payload = await getOrcidWorksFromCache(userId);
-  if (!payload) return [];
+  const [{ sources }, manual] = await Promise.all([
+    readIndependentSourceProfiles(userId),
+    prisma.research.findMany({
+      where: { researcherId: userId },
+      select: { doi: true, title: true, year: true },
+    }),
+  ]);
 
-  const manual = await prisma.research.findMany({
-    where: { researcherId: userId },
-    select: { doi: true },
-  });
+  const lists: ExtractedPublication[][] = [];
+  for (const view of sources) {
+    if (!view.payload || view.status === "STALE") continue;
+    if (view.payload.source === "ORCID") {
+      lists.push(fromOrcidPayload(view.payload));
+    } else if (view.payload.source === "SCOPUS") {
+      lists.push(fromScopusPayload(view.payload));
+    } else if (view.payload.source === "GOOGLE_SCHOLAR") {
+      lists.push(fromGoogleScholarPayload(view.payload));
+    }
+  }
+
+  const merged = mergeExtractedLists(lists);
+
   const manualDois = new Set(
     manual
       .map((r) => normalizeDoi(r.doi))
       .filter((d): d is string => Boolean(d))
   );
+  const manualTitles = new Set(
+    manual.map((r) => titleYearKey(r.title, r.year)).filter((k) => !k.startsWith("::"))
+  );
 
-  const items: ExtractedPublication[] = [];
-  for (const w of payload.works) {
-    const doi = normalizeDoi(w.doi);
-    if (doi && manualDois.has(doi)) continue;
-    items.push({
-      title: w.title,
-      year: w.year,
-      citedByCount: 0,
-      doi: w.doi,
-      venue: w.journal,
-      openAlexUrl: null,
-      url: w.url,
-      sources: ["orcid"],
-      categories: [],
-    });
-  }
-  return filterExtractedOnly(items);
+  const items = filterExtractedOnly(
+    merged.filter((item) => {
+      const doi = normalizeDoi(item.doi);
+      if (doi && manualDois.has(doi)) return false;
+      const key = titleYearKey(item.title, item.year);
+      if (manualTitles.has(key)) return false;
+      return true;
+    })
+  );
+
+  await cacheExtractedCount(userId, items.length);
+  return items;
 }

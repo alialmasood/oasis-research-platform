@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { KpiStrip } from "./KpiStrip";
@@ -244,87 +245,85 @@ export function DashboardClient({
     EMPTY_SOURCE_METRICS
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      let fromProfiles: DashboardSourceMetrics | null = null;
+  const refreshSourceMetrics = useCallback(async () => {
+    let fromProfiles: DashboardSourceMetrics | null = null;
+    try {
+      const res = await fetch("/api/researcher/source-profiles", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json?.sources)) {
+          fromProfiles = extractSourceMetrics(json.sources);
+        }
+      }
+    } catch {
+      // تجاهل — نجرّب المسار الاحتياطي
+    }
+
+    let fallbackScopus: SourceMetricTriplet | null = null;
+    const needFallback =
+      !fromProfiles ||
+      (fromProfiles.scopus.hIndex == null &&
+        fromProfiles.scopus.citations == null &&
+        fromProfiles.scopus.publications == null);
+
+    if (needFallback) {
       try {
-        const res = await fetch("/api/researcher/source-profiles", {
+        const res = await fetch("/api/researcher/external-metrics", {
           credentials: "include",
+          cache: "no-store",
         });
         if (res.ok) {
           const json = await res.json();
-          if (Array.isArray(json?.sources)) {
-            fromProfiles = extractSourceMetrics(json.sources);
+          const metrics = json?.metrics;
+          if (metrics?.ok) {
+            fallbackScopus = {
+              hIndex:
+                typeof metrics.hIndex === "number" ? metrics.hIndex : null,
+              citations:
+                typeof metrics.citedByCount === "number"
+                  ? metrics.citedByCount
+                  : null,
+              publications:
+                typeof metrics.publications === "number"
+                  ? metrics.publications
+                  : null,
+            };
           }
         }
       } catch {
-        // تجاهل — نجرّب المسار الاحتياطي
+        // تجاهل فشل الاستخراج في لوحة التحكم
       }
+    }
 
-      let fallbackScopus: SourceMetricTriplet | null = null;
-      const needFallback =
-        !fromProfiles ||
-        (fromProfiles.scopus.hIndex == null &&
-          fromProfiles.scopus.citations == null &&
-          fromProfiles.scopus.publications == null);
-
-      if (needFallback) {
-        try {
-          const res = await fetch("/api/researcher/external-metrics", {
-            credentials: "include",
-          });
-          if (res.ok) {
-            const json = await res.json();
-            const metrics = json?.metrics;
-            if (metrics?.ok) {
-              fallbackScopus = {
-                hIndex:
-                  typeof metrics.hIndex === "number" ? metrics.hIndex : null,
-                citations:
-                  typeof metrics.citedByCount === "number"
-                    ? metrics.citedByCount
-                    : null,
-                publications:
-                  typeof metrics.publications === "number"
-                    ? metrics.publications
-                    : null,
-              };
+    if (fromProfiles) {
+      setSourceMetrics({
+        ...fromProfiles,
+        scopus: fallbackScopus
+          ? {
+              ...fromProfiles.scopus,
+              ...fallbackScopus,
+              citingDocuments: fromProfiles.scopus.citingDocuments,
+              statusLabel: fromProfiles.scopus.statusLabel,
             }
-          }
-        } catch {
-          // تجاهل فشل الاستخراج في لوحة التحكم
-        }
-      }
-
-      if (cancelled) return;
-
-      if (fromProfiles) {
-        setSourceMetrics({
-          ...fromProfiles,
-          scopus: fallbackScopus
-            ? {
-                ...fromProfiles.scopus,
-                ...fallbackScopus,
-                citingDocuments: fromProfiles.scopus.citingDocuments,
-                statusLabel: fromProfiles.scopus.statusLabel,
-              }
-            : fromProfiles.scopus,
-        });
-      } else if (fallbackScopus) {
-        setSourceMetrics({
-          ...EMPTY_SOURCE_METRICS,
-          scopus: {
-            ...EMPTY_SOURCE_METRICS.scopus,
-            ...fallbackScopus,
-          },
-        });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+          : fromProfiles.scopus,
+      });
+    } else if (fallbackScopus) {
+      setSourceMetrics({
+        ...EMPTY_SOURCE_METRICS,
+        scopus: {
+          ...EMPTY_SOURCE_METRICS.scopus,
+          ...fallbackScopus,
+        },
+      });
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshSourceMetrics().catch(() => undefined);
+  }, [refreshSourceMetrics]);
 
   const handleExportReport = () => {
     const year =
@@ -542,21 +541,30 @@ export function DashboardClient({
     return () => controller.abort();
   }, [selectedYear]);
 
+  const silentRefreshDashboard = useCallback(async () => {
+    await Promise.allSettled([
+      refreshLifetimeResearch(),
+      refreshLifetimeAcademic(),
+      refreshFilteredResearch(),
+      refreshFilteredAcademic(),
+      refreshCharts(),
+      refreshOverallCharts(),
+      refreshAnnualProgress(),
+      refreshEvaluation(),
+      refreshWeeklyPlan(),
+      refreshAvailableYears(),
+      refreshAvailableMonths(),
+      refreshSourceMetrics(),
+    ]);
+  }, [selectedYear, selectedMonth, selectedType, availableYears, refreshSourceMetrics]);
+
   useEffect(() => {
     return onDashboardUpdate(() => {
-      refreshLifetimeResearch().catch(() => undefined);
-      refreshLifetimeAcademic().catch(() => undefined);
-      refreshFilteredResearch().catch(() => undefined);
-      refreshFilteredAcademic().catch(() => undefined);
-      refreshCharts().catch(() => undefined);
-      refreshOverallCharts().catch(() => undefined);
-      refreshAnnualProgress().catch(() => undefined);
-      refreshEvaluation().catch(() => undefined);
-      refreshWeeklyPlan().catch(() => undefined);
-      refreshAvailableYears().catch(() => undefined);
-      refreshAvailableMonths().catch(() => undefined);
+      void silentRefreshDashboard();
     });
-  }, [selectedYear, selectedMonth, selectedType]);
+  }, [silentRefreshDashboard]);
+
+  useSilentRefresh(silentRefreshDashboard, { intervalMs: 45_000 });
 
   useEffect(() => {
     const m = window.matchMedia("(max-width: 768px)");
