@@ -28,6 +28,8 @@ import {
   Database,
   Stethoscope,
   X,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 export type ResearcherLinksData = {
@@ -148,10 +150,16 @@ function LinkCard({
   title,
   url,
   icon: Icon,
+  onEdit,
+  onDelete,
+  busy,
 }: {
   title: string;
   url: string;
   icon: React.ElementType;
+  onEdit: () => void;
+  onDelete: () => void;
+  busy?: boolean;
 }) {
   const href = url.startsWith("http") ? url : `https://${url}`;
 
@@ -159,14 +167,14 @@ function LinkCard({
     <Card
       className={`${cardShell} overflow-hidden gap-0 py-0 h-full hover:border-slate-300/80 transition-colors`}
     >
-      <CardContent className="p-0 h-full">
+      <CardContent className="p-0 h-full flex flex-col">
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
           title={url}
           aria-label={`فتح رابط ${title}`}
-          className={`flex h-full min-h-[96px] md:min-h-0 flex-col md:flex-row md:items-center justify-between md:justify-start gap-2 md:gap-3 px-2.5 py-2.5 md:px-3.5 md:py-3 text-right hover:bg-slate-50/80 transition-colors ${focusRing}`}
+          className={`flex flex-1 min-h-[84px] md:min-h-0 flex-col md:flex-row md:items-center justify-between md:justify-start gap-2 md:gap-3 px-2.5 py-2.5 md:px-3.5 md:py-3 text-right hover:bg-slate-50/80 transition-colors ${focusRing}`}
         >
           <div className="flex items-start md:items-center gap-2 md:gap-3 min-w-0 w-full md:w-auto md:flex-1">
             <div className="flex h-8 w-8 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-lg md:rounded-xl bg-blue-50 text-blue-600">
@@ -197,6 +205,32 @@ function LinkCard({
             {url}
           </p>
         </a>
+        <div className="flex items-center justify-end gap-1 border-t border-slate-100 px-2 py-1.5 md:px-3 bg-slate-50/50">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={onEdit}
+            className={`h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-blue-700 ${focusRing}`}
+            aria-label={`تعديل ${title}`}
+          >
+            <Pencil className="h-3 w-3 md:h-3.5 md:w-3.5" />
+            تعديل
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={onDelete}
+            className={`h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-rose-700 ${focusRing}`}
+            aria-label={`حذف ${title}`}
+          >
+            <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5" />
+            حذف
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -247,6 +281,7 @@ export function LinksPageClient() {
   const [form, setForm] = useState<ResearcherLinksData>(emptyLinks());
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [otherRows, setOtherRows] = useState<Array<{ label: string; url: string }>>([]);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const showToast = (message: string, type: "success" | "error" = "success") =>
     setToast({ message, type });
@@ -272,6 +307,26 @@ export function LinksPageClient() {
     fetchLinks();
   }, []);
 
+  const persistLinks = async (
+    payload: ResearcherLinksData,
+    successMessage = "تم حفظ الروابط بنجاح"
+  ) => {
+    const res = await fetch("/api/researcher/links", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error ?? "فشل في حفظ الروابط");
+    }
+    const data = await res.json();
+    setLinks(data);
+    showToast(successMessage);
+    return data as ResearcherLinksData;
+  };
+
   const openManage = () => {
     setForm(links ?? emptyLinks());
     setOtherRows(
@@ -296,26 +351,59 @@ export function LinksPageClient() {
         ...form,
         otherLinks: otherFiltered.length > 0 ? otherFiltered : null,
       };
-      const res = await fetch("/api/researcher/links", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err?.error ?? "فشل في حفظ الروابط", "error");
-        setSaving(false);
-        return;
-      }
-      const data = await res.json();
-      setLinks(data);
-      showToast("تم حفظ الروابط بنجاح");
+      await persistLinks(payload);
       closeManage();
-    } catch {
-      showToast("حدث خطأ أثناء الحفظ", "error");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "حدث خطأ أثناء الحفظ",
+        "error"
+      );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteField = async (key: LinkFieldKey, title: string) => {
+    if (!links?.[key]?.trim()) return;
+    if (!confirm(`حذف رابط ${title}؟`)) return;
+    setActionBusy(true);
+    try {
+      const base = { ...(links ?? emptyLinks()) };
+      await persistLinks(
+        { ...base, [key]: null },
+        `تم حذف رابط ${title}`
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "فشل حذف الرابط",
+        "error"
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDeleteOther = async (index: number, title: string) => {
+    const list = Array.isArray(links?.otherLinks) ? [...links.otherLinks] : [];
+    if (!list[index]) return;
+    if (!confirm(`حذف رابط ${title}؟`)) return;
+    setActionBusy(true);
+    try {
+      const nextOthers = list.filter((_, i) => i !== index);
+      await persistLinks(
+        {
+          ...(links ?? emptyLinks()),
+          otherLinks: nextOthers.length > 0 ? nextOthers : null,
+        },
+        `تم حذف رابط ${title}`
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "فشل حذف الرابط",
+        "error"
+      );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -414,19 +502,36 @@ export function LinksPageClient() {
           {LINK_FIELDS.map(({ key, displayLabel, icon: Icon }) => {
             const url = links?.[key];
             if (!url?.trim()) return null;
-            return <LinkCard key={key} title={displayLabel} url={url} icon={Icon} />;
+            return (
+              <LinkCard
+                key={key}
+                title={displayLabel}
+                url={url}
+                icon={Icon}
+                busy={actionBusy || saving}
+                onEdit={openManage}
+                onDelete={() => void handleDeleteField(key, displayLabel)}
+              />
+            );
           })}
           {Array.isArray(links?.otherLinks) &&
             links.otherLinks
-              .filter((o) => o.url?.trim())
-              .map((o, i) => (
-                <LinkCard
-                  key={`other-${i}`}
-                  title={o.label?.trim() || "رابط إضافي"}
-                  url={o.url}
-                  icon={Database}
-                />
-              ))}
+              .map((o, i) => ({ o, i }))
+              .filter(({ o }) => o.url?.trim())
+              .map(({ o, i }) => {
+                const title = o.label?.trim() || "رابط إضافي";
+                return (
+                  <LinkCard
+                    key={`other-${i}-${o.url}`}
+                    title={title}
+                    url={o.url}
+                    icon={Database}
+                    busy={actionBusy || saving}
+                    onEdit={openManage}
+                    onDelete={() => void handleDeleteOther(i, title)}
+                  />
+                );
+              })}
         </div>
       )}
 
