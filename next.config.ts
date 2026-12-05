@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // رفع صور الإعلانات عبر Server Actions (حدّ المستودع 4MB قبل الضغط + هامش multipart)
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "5mb",
+    },
+  },
   // ابقِ Prisma خارج حزمة Webpack حتى يُحمَّل العميل المُولَّد من node_modules بعد prisma generate
   serverExternalPackages: [
     "@prisma/client",
