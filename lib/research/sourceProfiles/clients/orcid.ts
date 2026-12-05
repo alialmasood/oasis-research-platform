@@ -193,8 +193,9 @@ export async function fetchOrcidSource(rawOrcid: string): Promise<FetchOutcome> 
       headers: { Accept: "application/vnd.orcid+json" },
     });
 
+    const groups = data.group ?? [];
     const works: OrcidWorkRecord[] = [];
-    for (const group of data.group ?? []) {
+    for (const group of groups) {
       // Prefer the first summary in each group — ORCID groups duplicate sources.
       const summary = group["work-summary"]?.[0];
       if (!summary) continue;
@@ -213,7 +214,8 @@ export async function fetchOrcidSource(rawOrcid: string): Promise<FetchOutcome> 
         source: "ORCID",
         externalId: orcid,
         profileUrl: `https://orcid.org/${orcid}`,
-        totalWorks: enriched.length,
+        // Group count on ORCID (may exceed mapped works if a group has no title).
+        totalWorks: groups.length,
         works: enriched,
       },
     };

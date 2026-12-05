@@ -691,24 +691,52 @@ export function SourceProfilesClient() {
   const orcidStats = useMemo(() => {
     const works = orcidPayload?.works ?? [];
     const byYear = new Map<number, number>();
+    const byType = new Map<string, number>();
     let withDoi = 0;
     let withJournal = 0;
+    let withEid = 0;
+    let withIssn = 0;
+    let withUrl = 0;
+    let withContributors = 0;
     let unknownYear = 0;
     for (const w of works) {
       if (w.year != null) byYear.set(w.year, (byYear.get(w.year) ?? 0) + 1);
       else unknownYear += 1;
       if (w.doi) withDoi += 1;
       if (w.journal) withJournal += 1;
+      if (w.eid) withEid += 1;
+      if (w.issn) withIssn += 1;
+      if (w.url) withUrl += 1;
+      if (w.contributors.length) withContributors += 1;
+      const typeKey = (w.type || "unknown").trim() || "unknown";
+      byType.set(typeKey, (byType.get(typeKey) ?? 0) + 1);
     }
     const yearEntries = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
+    const years = yearEntries.map(([y]) => y);
+    const typeEntries = Array.from(byType.entries()).sort((a, b) => b[1] - a[1]);
+    const reported = orcidPayload?.totalWorks ?? works.length;
     return {
       total: works.length,
+      reported,
+      incomplete: reported > works.length,
       yearCount: byYear.size,
       withDoi,
       withJournal,
+      withEid,
+      withIssn,
+      withUrl,
+      withContributors,
       unknownYear,
       yearEntries,
-      years: yearEntries.map(([y]) => y),
+      years,
+      minYear: years.length ? Math.min(...years) : null,
+      maxYear: years.length ? Math.max(...years) : null,
+      doiPct: works.length ? Math.round((withDoi / works.length) * 100) : 0,
+      journalPct: works.length
+        ? Math.round((withJournal / works.length) * 100)
+        : 0,
+      typeCount: byType.size,
+      typeEntries,
     };
   }, [orcidPayload]);
 
@@ -742,7 +770,7 @@ export function SourceProfilesClient() {
       const ay = a.year ?? (yearSort === "desc" ? -Infinity : Infinity);
       const by = b.year ?? (yearSort === "desc" ? -Infinity : Infinity);
       if (ay !== by) return yearSort === "desc" ? by - ay : ay - by;
-      return a.title.localeCompare(b.title, "ar");
+      return a.title.localeCompare(b.title, "en");
     });
     return works;
   }, [orcidPayload, q, yearFilter, yearSort]);
@@ -1829,7 +1857,7 @@ export function SourceProfilesClient() {
           </section>
         </TabsContent>
 
-        <TabsContent value="orcid" className="mt-4 space-y-4 outline-none min-w-0">
+        <TabsContent value="orcid" className="mt-4 space-y-4 sm:space-y-5 outline-none min-w-0">
           {orcidView ? (
             <>
               <SourceToolbar
@@ -1839,62 +1867,190 @@ export function SourceProfilesClient() {
               />
               {orcidView.status === "MISSING_LINK" ? (
                 <MissingLinkNotice sourceLabel="ORCID" />
-              ) : (
+              ) : orcidPayload ? (
                 <>
-                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                  <section className="rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-emerald-50/80 via-white to-lime-50/40 p-4 sm:p-5 shadow-sm space-y-4">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">
+                          ملف الأعمال في ORCID
+                        </h2>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          سجل هويّة الباحث والأعمال الموثّقة (بدون مؤشرات استشهاد)
+                        </p>
+                      </div>
+                      <p
+                        className="text-sm font-mono font-medium text-emerald-800 truncate"
+                        dir="ltr"
+                      >
+                        {orcidPayload.externalId}
+                      </p>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-xl border border-emerald-100 bg-white/80">
+                      <table className="w-full min-w-[480px] text-sm">
+                        <thead>
+                          <tr className="border-b border-emerald-100 bg-emerald-50/60 text-slate-600">
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              البند
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                              القيمة
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              ملاحظة
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-slate-100">
+                            <td className="px-3 py-2.5 font-medium text-slate-800">
+                              مجموعات الأعمال في ORCID
+                            </td>
+                            <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-emerald-950">
+                              {orcidStats.reported}
+                            </td>
+                            <td className="px-3 py-2.5 text-xs text-slate-500">
+                              العدد الكلي لمجموعات Works
+                            </td>
+                          </tr>
+                          <tr className="border-b border-slate-100 last:border-0">
+                            <td className="px-3 py-2.5 font-medium text-slate-800">
+                              الأعمال المسترجعة للمنصة
+                            </td>
+                            <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-emerald-950">
+                              {orcidStats.total}
+                            </td>
+                            <td className="px-3 py-2.5 text-xs text-slate-500">
+                              {orcidStats.incomplete
+                                ? `ناقص ${orcidStats.reported - orcidStats.total} مجموعة بلا عنوان صالح`
+                                : "تم جلب كل المجموعات القابلة للعرض"}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {orcidStats.incomplete ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        ORCID يُبلغ عن {orcidStats.reported} مجموعة أعمال، بينما
+                        استُرجع {orcidStats.total} بسجل صالح للعرض. حدّث المصدر بعد
+                        إكمال العناوين في ORCID إن لزم.
+                      </p>
+                    ) : null}
+                  </section>
+
+                  <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                     <StatCard
-                      label="إجمالي المنشورات"
-                      value={orcidPayload ? orcidStats.total : "—"}
+                      label="الأعمال المسترجعة"
+                      value={orcidStats.total}
                       hint={
-                        orcidPayload
-                          ? `من أصل ${orcidPayload.totalWorks} في ORCID`
-                          : "اضغط تحديث لجلب الأعمال"
+                        orcidStats.reported !== orcidStats.total
+                          ? `من ${orcidStats.reported} مجموعة في ORCID`
+                          : "من سجل Works"
                       }
                       icon={BookOpen}
                       tone="emerald"
                     />
                     <StatCard
-                      label="عدد السنوات"
-                      value={orcidPayload ? orcidStats.yearCount : "—"}
+                      label="مدى سنوات النشر"
+                      value={
+                        orcidStats.minYear != null && orcidStats.maxYear != null
+                          ? `${orcidStats.minYear}–${orcidStats.maxYear}`
+                          : orcidStats.yearCount || "—"
+                      }
                       hint={
                         orcidStats.unknownYear
-                          ? `${orcidStats.unknownYear} بدون سنة`
-                          : "سنوات النشر المميزة"
+                          ? `${orcidStats.yearCount} سنة · ${orcidStats.unknownYear} بدون سنة`
+                          : `${orcidStats.yearCount} سنة نشطة`
                       }
                       icon={CalendarDays}
                       tone="teal"
                     />
                     <StatCard
-                      label="بـ DOI"
-                      value={orcidPayload ? orcidStats.withDoi : "—"}
-                      hint="منشورات لها معرف رقمي"
+                      label="تغطية DOI"
+                      value={orcidStats.withDoi}
+                      hint={`${orcidStats.doiPct}% من القائمة`}
                       icon={Hash}
                       tone="lime"
                     />
                     <StatCard
                       label="بمجلة / وعاء"
-                      value={orcidPayload ? orcidStats.withJournal : "—"}
-                      hint="سجل يتضمن اسم المجلة"
-                      icon={FileText}
+                      value={orcidStats.withJournal}
+                      hint={`${orcidStats.journalPct}% · ISSN ${orcidStats.withIssn}`}
+                      icon={Newspaper}
                       tone="cyan"
                     />
-                  </div>
+                    <StatCard
+                      label="أنواع الأعمال"
+                      value={orcidStats.typeCount || "—"}
+                      hint={
+                        orcidStats.typeEntries[0]
+                          ? `الأكثر: ${formatOrcidType(orcidStats.typeEntries[0][0])} (${orcidStats.typeEntries[0][1]})`
+                          : "Journal article / أخرى"
+                      }
+                      icon={Layers}
+                      tone="emerald"
+                    />
+                    <StatCard
+                      label="روابط ومشاركون"
+                      value={`${orcidStats.withUrl}/${orcidStats.withContributors}`}
+                      hint={`رابط ${orcidStats.withUrl} · مشاركون ${orcidStats.withContributors} · EID ${orcidStats.withEid}`}
+                      icon={ExternalLink}
+                      tone="slate"
+                    />
+                  </section>
 
-                  {orcidStats.yearEntries.length > 0 ? (
-                    <div className="rounded-xl border border-emerald-200/70 bg-gradient-to-l from-white via-emerald-50/40 to-lime-50/30 p-3 sm:p-4 space-y-2 shadow-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-emerald-950">
-                          التوزيع حسب السنة
-                        </h2>
+                  {orcidStats.typeEntries.length > 0 ? (
+                    <section className="rounded-2xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                      <p className="text-xs font-medium text-slate-600">
+                        توزيع أنواع الأعمال
+                      </p>
+                      <div className="flex flex-wrap gap-1.5" dir="ltr">
+                        {orcidStats.typeEntries.map(([type, count]) => (
+                          <span
+                            key={type}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1 text-xs text-emerald-900"
+                          >
+                            {formatOrcidType(type)}
+                            <span className="rounded-md bg-white px-1.5 py-0.5 tabular-nums text-[11px] border border-emerald-100">
+                              {count}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {orcidStats.yearEntries.length > 0 ||
+                  orcidStats.unknownYear > 0 ? (
+                    <section className="rounded-2xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                      <p className="text-xs font-medium text-slate-600">
+                        توزيع الأعمال حسب السنة
+                      </p>
+                      <div className={yearChipScrollClass}>
                         <button
                           type="button"
-                          className="text-xs text-emerald-700/80 hover:text-emerald-900"
                           onClick={() => setYearFilter("all")}
+                          className={cn(
+                            "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                            yearFilter === "all"
+                              ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                              : "border-emerald-200/80 bg-white text-emerald-900 hover:bg-emerald-50"
+                          )}
                         >
-                          عرض الكل
+                          الكل
+                          <span
+                            className={cn(
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              yearFilter === "all"
+                                ? "bg-white/20 text-white"
+                                : "bg-emerald-100 text-emerald-800"
+                            )}
+                          >
+                            {orcidStats.total}
+                          </span>
                         </button>
-                      </div>
-                      <div className={yearChipScrollClass}>
                         {orcidStats.yearEntries.map(([year, count]) => {
                           const active = yearFilter === String(year);
                           return (
@@ -1905,13 +2061,16 @@ export function SourceProfilesClient() {
                                 setYearFilter(active ? "all" : String(year))
                               }
                               className={cn(
-                                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 min-h-10 text-xs transition-colors touch-manipulation",
+                                "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
                                 active
-                                  ? "border-emerald-500 bg-emerald-600 text-white shadow-sm"
-                                  : "border-emerald-200/80 bg-white/90 text-emerald-900 hover:bg-emerald-50"
+                                  ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                                  : "border-emerald-200/80 bg-white text-emerald-900 hover:bg-emerald-50"
                               )}
                             >
-                              <span className="font-semibold tabular-nums" dir="ltr">
+                              <span
+                                className="font-semibold tabular-nums"
+                                dir="ltr"
+                              >
                                 {year}
                               </span>
                               <span
@@ -1936,7 +2095,7 @@ export function SourceProfilesClient() {
                               )
                             }
                             className={cn(
-                              "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 min-h-10 text-xs touch-manipulation",
+                              "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs",
                               yearFilter === "unknown"
                                 ? "border-amber-400 bg-amber-500 text-white"
                                 : "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/80"
@@ -1956,10 +2115,25 @@ export function SourceProfilesClient() {
                           </button>
                         ) : null}
                       </div>
-                    </div>
+                    </section>
                   ) : null}
 
-                  <div className="rounded-xl border border-emerald-100 bg-white shadow-sm p-3 sm:p-4 space-y-3 min-w-0">
+                  <section className="rounded-2xl border border-emerald-100 bg-white shadow-sm p-4 sm:p-5 space-y-4 min-w-0">
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900">
+                        قائمة الأعمال
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {orcidStats.total} عمل
+                        {orcidStats.withDoi > 0
+                          ? ` · ${orcidStats.withDoi} بـ DOI`
+                          : ""}
+                        {orcidStats.incomplete
+                          ? ` · ${orcidStats.reported} مجموعة في ORCID`
+                          : ""}
+                      </p>
+                    </div>
+
                     <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
                       <div className="relative flex-1 min-w-0">
                         <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -1967,7 +2141,7 @@ export function SourceProfilesClient() {
                           value={q}
                           onChange={(e) => setQ(e.target.value)}
                           placeholder="بحث في العنوان أو DOI أو المؤلفين أو المجلة…"
-                          className="h-11 sm:h-10 pr-9 touch-manipulation"
+                          className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
                         />
                       </div>
                       <div className={mobileFilterRowClass}>
@@ -1979,7 +2153,11 @@ export function SourceProfilesClient() {
                           <option value="all">كل السنوات</option>
                           {orcidStats.years.map((y) => (
                             <option key={y} value={String(y)}>
-                              {y} ({orcidStats.yearEntries.find(([yy]) => yy === y)?.[1] ?? 0})
+                              {y} (
+                              {orcidStats.yearEntries.find(
+                                ([yy]) => yy === y
+                              )?.[1] ?? 0}
+                              )
                             </option>
                           ))}
                           {orcidStats.unknownYear > 0 ? (
@@ -1991,18 +2169,24 @@ export function SourceProfilesClient() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className={cn("gap-1.5", mobileBtnClass)}
+                          className={cn(
+                            "gap-1.5 border-slate-200",
+                            mobileBtnClass
+                          )}
                           onClick={() =>
                             setYearSort((s) => (s === "desc" ? "asc" : "desc"))
                           }
                         >
                           <ArrowDownUp className="h-3.5 w-3.5" />
-                          {yearSort === "desc" ? "الأحدث أولاً" : "الأقدم أولاً"}
+                          {yearSort === "desc" ? "تنازلي" : "تصاعدي"}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          className={cn("gap-1.5", mobileBtnClass)}
+                          className={cn(
+                            "gap-1.5 border-slate-200",
+                            mobileBtnClass
+                          )}
                           onClick={exportExcel}
                           disabled={!filteredWorks.length}
                         >
@@ -2014,29 +2198,43 @@ export function SourceProfilesClient() {
 
                     <p className="text-xs text-slate-500">
                       عرض{" "}
-                      <span className="font-semibold tabular-nums text-slate-700">
+                      <span className="font-semibold tabular-nums text-slate-800">
                         {filteredWorks.length}
                       </span>{" "}
                       من{" "}
-                      <span className="font-semibold tabular-nums text-slate-700">
+                      <span className="font-semibold tabular-nums text-slate-800">
                         {orcidStats.total}
-                      </span>{" "}
-                      منشوراً
+                      </span>
                     </p>
 
-                    {/* جدول سطح المكتب */}
-                    <div className="hidden md:block overflow-x-auto rounded-lg border border-emerald-100">
-                      <table className="w-full min-w-[880px] text-sm">
-                        <thead className="bg-gradient-to-l from-emerald-50 to-lime-50/60 text-emerald-900">
+                    <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-100">
+                      <table className="w-full min-w-[960px] text-sm">
+                        <thead className="bg-emerald-50/70 text-emerald-950">
                           <tr className="border-b border-emerald-100">
-                            <th className="px-3 py-2.5 text-right font-medium w-10">#</th>
-                            <th className="px-3 py-2.5 text-right font-medium">العنوان</th>
-                            <th className="px-3 py-2.5 text-right font-medium w-20">السنة</th>
-                            <th className="px-3 py-2.5 text-right font-medium">المجلة</th>
-                            <th className="px-3 py-2.5 text-right font-medium w-28">النوع</th>
-                            <th className="px-3 py-2.5 text-right font-medium">DOI / معرفات</th>
-                            <th className="px-3 py-2.5 text-right font-medium">المشاركون</th>
-                            <th className="px-3 py-2.5 text-center font-medium w-14">رابط</th>
+                            <th className="px-3 py-2.5 text-right font-medium w-10">
+                              #
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              العنوان
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium w-20">
+                              السنة
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[150px]">
+                              المجلة / الوعاء
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium w-28">
+                              النوع
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[140px]">
+                              المعرفات
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[140px]">
+                              المشاركون
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-14">
+                              رابط
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2049,37 +2247,63 @@ export function SourceProfilesClient() {
                                 {idx + 1}
                               </td>
                               <td className="px-3 py-3">
-                                <p className="font-medium text-slate-900 leading-snug">
-                                  {w.title}
+                                <p
+                                  className="font-medium text-slate-900 leading-snug"
+                                  dir="ltr"
+                                >
+                                  {w.url ? (
+                                    <a
+                                      href={w.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="hover:text-emerald-800 hover:underline"
+                                    >
+                                      {w.title}
+                                    </a>
+                                  ) : (
+                                    w.title
+                                  )}
                                 </p>
                                 {w.publicationDate ? (
-                                  <p className="mt-1 text-[11px] text-emerald-700/50" dir="ltr">
+                                  <p
+                                    className="mt-1 text-[11px] text-emerald-700/60"
+                                    dir="ltr"
+                                  >
                                     {w.publicationDate}
                                   </p>
                                 ) : null}
                               </td>
                               <td className="px-3 py-3" dir="ltr">
-                                <span className="inline-flex rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-800">
+                                <span className="inline-flex rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-800 border border-emerald-100">
                                   {cellText(w.year)}
                                 </span>
                               </td>
-                              <td className="px-3 py-3 text-slate-600 max-w-[180px]">
-                                <span className="line-clamp-2">{cellText(w.journal)}</span>
+                              <td className="px-3 py-3 text-xs text-slate-600 max-w-[180px]">
+                                <span className="line-clamp-2" dir="ltr">
+                                  {cellText(w.journal)}
+                                </span>
                               </td>
                               <td className="px-3 py-3" dir="ltr">
-                                <span className="text-xs text-teal-800">
+                                <span className="inline-flex rounded-md border border-teal-100 bg-teal-50/80 px-2 py-0.5 text-[11px] text-teal-900">
                                   {formatOrcidType(w.type)}
                                 </span>
                               </td>
-                              <td className="px-3 py-3 text-xs space-y-0.5" dir="ltr">
+                              <td
+                                className="px-3 py-3 text-xs space-y-0.5"
+                                dir="ltr"
+                              >
                                 <p className="text-emerald-800">
                                   {w.doi ? `DOI: ${w.doi}` : "DOI: —"}
                                 </p>
-                                {w.eid ? <p className="text-lime-800">EID: {w.eid}</p> : null}
-                                {w.issn ? <p className="text-cyan-800">ISSN: {w.issn}</p> : null}
+                                {w.eid ? (
+                                  <p className="text-lime-800">EID: {w.eid}</p>
+                                ) : null}
+                                {w.issn ? (
+                                  <p className="text-cyan-800">ISSN: {w.issn}</p>
+                                ) : null}
                               </td>
                               <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
-                                <span className="line-clamp-3">
+                                <span className="line-clamp-3" dir="ltr">
                                   {w.contributors.length
                                     ? w.contributors.join(" · ")
                                     : "—"}
@@ -2091,7 +2315,7 @@ export function SourceProfilesClient() {
                                     href={w.url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-emerald-600 hover:bg-emerald-100 hover:text-emerald-900"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-emerald-700 hover:bg-emerald-100"
                                     aria-label="فتح المنشور"
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
@@ -2114,7 +2338,6 @@ export function SourceProfilesClient() {
                       ) : null}
                     </div>
 
-                    {/* بطاقات الموبايل */}
                     <div className="md:hidden space-y-3">
                       {filteredWorks.map((w, idx) => (
                         <OrcidWorkMobileCard
@@ -2132,8 +2355,12 @@ export function SourceProfilesClient() {
                         </p>
                       ) : null}
                     </div>
-                  </div>
+                  </section>
                 </>
+              ) : (
+                <div className={`${cardShell} p-5 text-sm text-slate-600`}>
+                  لا توجد بيانات ORCID مخزّنة. اضغط تحديث بعد التأكد من الرابط.
+                </div>
               )}
             </>
           ) : null}
