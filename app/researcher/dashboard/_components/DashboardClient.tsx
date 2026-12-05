@@ -617,6 +617,31 @@ export function DashboardClient({
                 {getAcademicYearLabel()}
               </span>
             </div>
+            <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-slate-100 bg-gradient-to-l from-amber-50/80 via-blue-50/50 to-violet-50/80 px-2 py-1.5">
+              <RankStatInline
+                label="ترتيبك في الجامعة"
+                shortLabel="ترتيبك في الجامعة"
+                value={ranks.universityRank}
+                icon={<Trophy className="h-3 w-3" />}
+                tone="amber"
+              />
+              <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
+              <RankStatInline
+                label="ترتيبك في الكلية"
+                shortLabel="ترتيبك في الكلية"
+                value={ranks.collegeRank}
+                icon={<Award className="h-3 w-3" />}
+                tone="blue"
+              />
+              <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
+              <RankStatInline
+                label="ترتيبك في القسم"
+                shortLabel="ترتيبك في القسم"
+                value={ranks.departmentRank}
+                icon={<Medal className="h-3 w-3" />}
+                tone="purple"
+              />
+            </div>
           </div>
 
           {/* حاسوب: كما كان */}
@@ -649,8 +674,8 @@ export function DashboardClient({
         <Card className={`${flushCard} gap-2 md:gap-6 bg-transparent md:bg-white border-r-0 border-t-0 md:border-l-4 md:border-l-blue-500 p-0 md:p-6`}>
           <CardHeader className="pb-0 md:pb-3 px-0 pt-0 gap-1.5 md:gap-2">
             <div className="flex-1 min-w-0 space-y-1.5 md:space-y-2">
-              {/* موبايل: عنوان ثم شريط ترتيب بسطر واحد */}
-              <div className="md:hidden space-y-1.5">
+              {/* موبايل: عنوان القسم فقط — شريط الترتيب نُقل أسفل الاسم */}
+              <div className="md:hidden space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="h-4 w-1 rounded-full bg-blue-500 shrink-0" aria-hidden />
                   <CardTitle className="text-sm font-semibold text-gray-900 min-w-0">
@@ -660,31 +685,6 @@ export function DashboardClient({
                 <CardDescription className="text-xs text-slate-500 leading-snug">
                   ملخص مسيرتك البحثية والأكاديمية
                 </CardDescription>
-                <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-slate-100 bg-gradient-to-l from-amber-50/80 via-blue-50/50 to-violet-50/80 px-2 py-1.5">
-                  <RankStatInline
-                    label="ترتيبك في الجامعة"
-                    shortLabel="ترتيبك في الجامعة"
-                    value={ranks.universityRank}
-                    icon={<Trophy className="h-3 w-3" />}
-                    tone="amber"
-                  />
-                  <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
-                  <RankStatInline
-                    label="ترتيبك في الكلية"
-                    shortLabel="ترتيبك في الكلية"
-                    value={ranks.collegeRank}
-                    icon={<Award className="h-3 w-3" />}
-                    tone="blue"
-                  />
-                  <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
-                  <RankStatInline
-                    label="ترتيبك في القسم"
-                    shortLabel="ترتيبك في القسم"
-                    value={ranks.departmentRank}
-                    icon={<Medal className="h-3 w-3" />}
-                    tone="purple"
-                  />
-                </div>
               </div>
 
               {/* حاسوب: العنوان + النقاط + الترتيب في صف واحد */}

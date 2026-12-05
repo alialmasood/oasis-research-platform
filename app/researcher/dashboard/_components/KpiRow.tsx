@@ -27,60 +27,52 @@ export function KpiRow({
 
   return (
     <>
-      {/* هاتف: لوحة موحّدة بدون تكرار النقاط */}
-      <div className="md:hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-        <div className="flex items-center gap-3 bg-sky-50/60 px-3 py-2.5 border-b border-slate-100">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-white shadow-sm">
-            <Award className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-sky-900/80 shrink-0">
+      {/* هاتف: ثلاثة مؤشرات أفقية بلا أيقونات، مفصولة بخطوط */}
+      <div className="md:hidden overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm">
+        <div className="flex items-stretch divide-x divide-x-reverse divide-slate-200/90">
+          <div className="min-w-0 flex-1 px-2 py-2 text-center">
+            <p className="text-[9px] font-medium text-slate-500 leading-none mb-1">
               أقوى تصنيف
             </p>
-            <span
+            <p
               className={cn(
-                "max-w-[62%] truncate rounded-lg border px-2 py-1 text-[11px] font-bold",
+                "text-[11px] font-bold leading-snug truncate",
                 indexingLabel === "لا يوجد بحث مصنّف"
-                  ? "border-slate-200 bg-slate-50 text-slate-500"
-                  : "border-sky-200/80 bg-sky-500/10 text-sky-900"
+                  ? "text-slate-400"
+                  : "text-sky-900"
               )}
               title={indexingLabel}
             >
               {indexingLabel}
-            </span>
+            </p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-3 bg-violet-50/60 px-3 py-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500 text-white shadow-sm">
-            <Activity className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-violet-900/80 shrink-0">
+          <div className="min-w-0 flex-1 px-2 py-2 text-center">
+            <p className="text-[9px] font-medium text-slate-500 leading-none mb-1">
               أكثر نشاط
             </p>
-            <span
+            <p
               className={cn(
-                "max-w-[62%] truncate rounded-lg border px-2 py-1 text-[11px] font-bold",
+                "text-[11px] font-bold leading-snug truncate",
                 activityLabel === "لا يوجد نشاط بعد"
-                  ? "border-slate-200 bg-slate-50 text-slate-500"
-                  : "border-violet-200/80 bg-violet-500/10 text-violet-900"
+                  ? "text-slate-400"
+                  : "text-violet-900"
               )}
               title={activityLabel}
             >
               {activityLabel}
-            </span>
+            </p>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
-            <Calendar className="h-3 w-3 shrink-0" />
-            آخر تحديث
-          </span>
-          <span className="text-[11px] font-semibold tabular-nums text-slate-700 truncate">
-            {updateLabel}
-          </span>
+          <div className="min-w-0 flex-1 px-2 py-2 text-center">
+            <p className="text-[9px] font-medium text-slate-500 leading-none mb-1">
+              آخر تحديث
+            </p>
+            <p
+              className="text-[11px] font-bold leading-snug text-slate-800 truncate"
+              title={updateLabel}
+            >
+              {updateLabel}
+            </p>
+          </div>
         </div>
       </div>
 
