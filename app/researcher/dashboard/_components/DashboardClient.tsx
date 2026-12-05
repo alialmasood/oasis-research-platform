@@ -35,6 +35,7 @@ import {
   type DashboardSourceMetrics,
   type SourceMetricTriplet,
 } from "./SourceMetricsStrip";
+import { DashboardAdsCarousel } from "./DashboardAdsCarousel";
 
 type NullableMetricLike = {
   available?: boolean;
@@ -638,6 +639,7 @@ export function DashboardClient({
           </div>
           <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
+            <DashboardAdsCarousel />
           </div>
         </div>
       </section>

@@ -190,12 +190,12 @@ function MobileMetricChip({
 }) {
   return (
     <div className="inline-flex items-baseline gap-1 min-w-0">
-      <span className="text-[10px] text-slate-500 whitespace-nowrap">
+      <span className="text-[9px] text-slate-500 whitespace-nowrap">
         {label}
       </span>
       <span
         className={cn(
-          "text-sm font-black tabular-nums leading-none",
+          "text-[13px] font-black tabular-nums leading-none",
           valueClass
         )}
       >
@@ -223,33 +223,34 @@ function MobileSourceRow({
   metrics: Array<{ label: string; value: string }>;
 }) {
   return (
-    <div
-      className={cn(
-        "relative flex items-center gap-2.5 px-3 py-2.5",
-        brandBg
-      )}
-    >
+    <div className={cn("relative flex items-stretch gap-0 px-2.5 py-1.5", brandBg)}>
       <span
         className={cn(
-          "absolute inset-y-1.5 start-0 w-1 rounded-e-full",
+          "absolute inset-y-1 start-0 w-0.5 rounded-e-full",
           brandBar
         )}
         aria-hidden
       />
-      <div className="shrink-0 flex flex-col items-start gap-0.5 min-w-[4.75rem] ps-1.5">
+      <div className="shrink-0 flex flex-col items-start justify-center gap-0.5 min-w-[4.25rem] ps-1.5 pe-2">
         <span
           className={cn(
-            "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white",
+            "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white",
             brandBadge
           )}
         >
           {title}
         </span>
         {statusLabel ? (
-          <span className="text-[9px] text-slate-500 px-0.5">{statusLabel}</span>
+          <span className="text-[8px] text-slate-500 px-0.5 leading-none">
+            {statusLabel}
+          </span>
         ) : null}
       </div>
-      <div className="min-w-0 flex-1 flex flex-wrap items-center justify-start gap-x-3.5 gap-y-1">
+      <span
+        className="w-px self-stretch my-0.5 bg-slate-300/80 shrink-0"
+        aria-hidden
+      />
+      <div className="min-w-0 flex-1 flex flex-wrap items-center justify-start gap-x-3 gap-y-0.5 ps-2.5">
         {metrics.map((m) => (
           <MobileMetricChip
             key={m.label}
