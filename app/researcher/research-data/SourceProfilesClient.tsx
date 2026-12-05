@@ -880,6 +880,11 @@ export function SourceProfilesClient() {
 
     const cScopus = metricValue(scopusPayload?.citationsCount);
     const cGs = metricValue(gsPayload?.citationsAll);
+    const cValues = [cScopus, cGs].filter((v): v is number => v != null);
+    const cBest = cValues.length ? Math.max(...cValues) : null;
+
+    const i10Gs = metricValue(gsPayload?.i10IndexAll);
+    const citingScopus = metricValue(scopusPayload?.citingDocumentsCount);
 
     const nOrcid = orcidPayload?.works.length ?? 0;
     const nScopus =
@@ -892,6 +897,19 @@ export function SourceProfilesClient() {
       gsPayload?.publications.length ??
       0;
 
+    const statusOf = (v: SourceProfileView | undefined) =>
+      v?.status === "READY"
+        ? "جاهز"
+        : v?.status === "MISSING_LINK"
+          ? "بلا رابط"
+          : v?.status === "SYNCING"
+            ? "تحديث"
+            : v?.status === "STALE"
+              ? "يحتاج تحديثاً"
+              : v?.status === "UNAVAILABLE"
+                ? "غير متاح"
+                : "—";
+
     const readyCount = [orcidView, scopusView, gsView].filter(
       (v) => v?.status === "READY"
     ).length;
@@ -902,11 +920,17 @@ export function SourceProfilesClient() {
       hBest,
       cScopus,
       cGs,
+      cBest,
+      i10Gs,
+      citingScopus,
       nOrcid,
       nScopus,
       nGs,
       nTotalListed: nOrcid + nScopus + nGs,
       readyCount,
+      orcidStatus: statusOf(orcidView),
+      scopusStatus: statusOf(scopusView),
+      gsStatus: statusOf(gsView),
     };
   }, [orcidPayload, scopusPayload, gsPayload, orcidView, scopusView, gsView]);
 
@@ -1008,8 +1032,24 @@ export function SourceProfilesClient() {
       GOOGLE_SCHOLAR: new Map(),
     };
     const venues = new Map<string, number>();
+    const sourceCounts: Record<UnifiedSourceLabel, number> = {
+      ORCID: 0,
+      SCOPUS: 0,
+      GOOGLE_SCHOLAR: 0,
+    };
+    let multiSource = 0;
+    let withDoi = 0;
+    let withCites = 0;
+    let withUrl = 0;
+    let withAuthors = 0;
 
     for (const p of unifiedPublications) {
+      if (p.sources.length > 1) multiSource += 1;
+      if (p.doi) withDoi += 1;
+      if ((p.citedBy ?? 0) > 0) withCites += 1;
+      if (p.url) withUrl += 1;
+      if (p.authors) withAuthors += 1;
+      for (const s of p.sources) sourceCounts[s] += 1;
       if (p.year != null) {
         byYear.set(p.year, (byYear.get(p.year) ?? 0) + 1);
         for (const s of p.sources) {
@@ -1023,28 +1063,40 @@ export function SourceProfilesClient() {
     }
 
     const yearEntries = Array.from(byYear.entries()).sort((a, b) => a[0] - b[0]);
+    const years = yearEntries.map(([y]) => y);
     const yearMax = Math.max(1, ...yearEntries.map(([, c]) => c));
     const topVenues = Array.from(venues.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8);
     const venueMax = Math.max(1, ...topVenues.map(([, c]) => c), 1);
 
-    // Cumulative publication progress
     let running = 0;
     const cumulative = yearEntries.map(([year, count]) => {
       running += count;
       return { year, count: running };
     });
     const cumMax = Math.max(1, ...cumulative.map((c) => c.count), 1);
+    const uniqueTotal = unifiedPublications.length;
 
     return {
       yearEntries,
+      years,
       yearMax,
       topVenues,
       venueMax,
       cumulative,
       cumMax,
-      uniqueTotal: unifiedPublications.length,
+      uniqueTotal,
+      sourceCounts,
+      multiSource,
+      withDoi,
+      withCites,
+      withUrl,
+      withAuthors,
+      doiPct: uniqueTotal ? Math.round((withDoi / uniqueTotal) * 100) : 0,
+      citedPct: uniqueTotal ? Math.round((withCites / uniqueTotal) * 100) : 0,
+      minYear: years.length ? Math.min(...years) : null,
+      maxYear: years.length ? Math.max(...years) : null,
     };
   }, [unifiedPublications]);
 
@@ -1269,15 +1321,20 @@ export function SourceProfilesClient() {
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-[#f8fafc] p-3.5 sm:p-5 shadow-sm space-y-3 sm:space-y-4 min-w-0">
+      <section className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-[#f8fafc] p-3.5 sm:p-5 shadow-sm space-y-4 min-w-0">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="rounded-lg bg-slate-900/90 p-1.5 text-white shrink-0">
               <LayoutDashboard className="h-3.5 w-3.5" />
             </span>
-            <h2 className="text-sm font-semibold text-slate-900">
-              ملخص سريع عبر المصادر
-            </h2>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                ملخص سريع عبر المصادر
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                مقارنة مؤشرات ORCID وScopus وGoogle Scholar
+              </p>
+            </div>
           </div>
           <p className="text-xs text-slate-500 sm:shrink-0">
             {overviewSummary.readyCount}/3 مصادر جاهزة
@@ -1302,21 +1359,8 @@ export function SourceProfilesClient() {
             tone="teal"
           />
           <StatCard
-            label="بحوث موحّدة (فريدة)"
-            value={overviewCharts.uniqueTotal}
-            hint={`مجموع القوائم الخام ${overviewSummary.nTotalListed}`}
-            icon={Network}
-            tone="cyan"
-          />
-          <StatCard
-            label="Citations (أعلى مصدر)"
-            value={(() => {
-              const cites = [
-                overviewSummary.cScopus,
-                overviewSummary.cGs,
-              ].filter((v): v is number => v != null);
-              return cites.length ? Math.max(...cites) : "—";
-            })()}
+            label="أعلى Citations"
+            value={overviewSummary.cBest ?? "—"}
             hint={[
               overviewSummary.cScopus != null
                 ? `Scopus ${overviewSummary.cScopus}`
@@ -1331,36 +1375,122 @@ export function SourceProfilesClient() {
             tone="emerald"
           />
           <StatCard
-            label="بحوث Scopus"
-            value={overviewSummary.nScopus || "—"}
-            hint={`ORCID ${overviewSummary.nOrcid} · Scholar ${overviewSummary.nGs}`}
-            icon={FileText}
-            tone="orange"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-          <StatCard
-            label="h-index Scopus"
-            value={overviewSummary.hScopus ?? "—"}
-            hint="Author Retrieval / Preview text"
-            icon={Award}
-            tone="orange"
-          />
-          <StatCard
-            label="h-index Scholar"
-            value={overviewSummary.hGs ?? "—"}
-            hint="Citations profile"
-            icon={GraduationCap}
+            label="بحوث موحّدة (فريدة)"
+            value={overviewCharts.uniqueTotal}
+            hint={`خام ${overviewSummary.nTotalListed} · مشترك ${overviewCharts.multiSource}`}
+            icon={Network}
             tone="cyan"
           />
           <StatCard
-            label="منشورات ORCID"
-            value={overviewSummary.nOrcid || "—"}
-            hint="أعمال مسجّلة في ORCID"
-            icon={BookOpen}
-            tone="emerald"
+            label="تغطية DOI"
+            value={overviewCharts.withDoi || "—"}
+            hint={`${overviewCharts.doiPct}% من القائمة الموحّدة`}
+            icon={Hash}
+            tone="lime"
           />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+          <article className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-white p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
+                <BookOpen className="h-3.5 w-3.5" />
+                ORCID
+              </span>
+              <span className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[10px] text-emerald-800">
+                {overviewSummary.orcidStatus}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <dt className="text-slate-500">الأعمال</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-950">
+                  {overviewSummary.nOrcid || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">في الموحّد</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-950">
+                  {overviewCharts.sourceCounts.ORCID || "—"}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-[11px] text-slate-500">
+              سجل هوية وأعمال — بلا استشهادات
+            </p>
+          </article>
+
+          <article className="rounded-xl border border-orange-200/80 bg-gradient-to-br from-orange-50/90 via-white to-white p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-900">
+                <FileText className="h-3.5 w-3.5" />
+                Scopus
+              </span>
+              <span className="rounded-md border border-orange-200 bg-white px-2 py-0.5 text-[10px] text-orange-800">
+                {overviewSummary.scopusStatus}
+              </span>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt className="text-slate-500">h-index</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-orange-950">
+                  {overviewSummary.hScopus ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Citations</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-orange-950">
+                  {overviewSummary.cScopus ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Documents</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-orange-950">
+                  {overviewSummary.nScopus || "—"}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-[11px] text-slate-500">
+              Citing docs {overviewSummary.citingScopus ?? "—"} · في الموحّد{" "}
+              {overviewCharts.sourceCounts.SCOPUS || 0}
+            </p>
+          </article>
+
+          <article className="rounded-xl border border-sky-200/80 bg-gradient-to-br from-sky-50/90 via-white to-white p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-900">
+                <GraduationCap className="h-3.5 w-3.5" />
+                Google Scholar
+              </span>
+              <span className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-[10px] text-sky-800">
+                {overviewSummary.gsStatus}
+              </span>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt className="text-slate-500">h-index</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-sky-950">
+                  {overviewSummary.hGs ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Citations</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-sky-950">
+                  {overviewSummary.cGs ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Pubs</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-sky-950">
+                  {overviewSummary.nGs || "—"}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-[11px] text-slate-500">
+              i10 {overviewSummary.i10Gs ?? "—"} · في الموحّد{" "}
+              {overviewCharts.sourceCounts.GOOGLE_SCHOLAR || 0}
+            </p>
+          </article>
         </div>
       </section>
 
@@ -1413,6 +1543,41 @@ export function SourceProfilesClient() {
         </div>
 
         <TabsContent value="overview" className="mt-4 space-y-4 sm:space-y-5 outline-none min-w-0">
+          <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <StatCard
+              label="مدى سنوات النشر"
+              value={
+                overviewCharts.minYear != null && overviewCharts.maxYear != null
+                  ? `${overviewCharts.minYear}–${overviewCharts.maxYear}`
+                  : "—"
+              }
+              hint={`${overviewCharts.years.length} سنة في القائمة الموحّدة`}
+              icon={CalendarDays}
+              tone="slate"
+            />
+            <StatCard
+              label="بحوث مستشهد بها"
+              value={overviewCharts.withCites || "—"}
+              hint={`${overviewCharts.citedPct}% من الموحّد`}
+              icon={Quote}
+              tone="teal"
+            />
+            <StatCard
+              label="تظهر في أكثر من مصدر"
+              value={overviewCharts.multiSource || "—"}
+              hint="تقاطع تقريبي بعد إزالة التكرار"
+              icon={Layers}
+              tone="cyan"
+            />
+            <StatCard
+              label="روابط / مؤلفون"
+              value={`${overviewCharts.withUrl}/${overviewCharts.withAuthors}`}
+              hint={`DOI ${overviewCharts.withDoi} · أوعية ${overviewCharts.topVenues.length}`}
+              icon={ExternalLink}
+              tone="amber"
+            />
+          </section>
+
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
               <div className="flex items-center gap-2">
@@ -1576,17 +1741,85 @@ export function SourceProfilesClient() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  جدول البحوث الموحّد
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  دمج القوائم مع إظهار المصدر/المصادر لكل بحث بعد إزالة التكرار
-                  التقريبي
-                </p>
+          {overviewYearOptions.length > 0 ? (
+            <section className="rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+              <p className="text-xs font-medium text-slate-600">
+                تصفية سريعة حسب السنة
+              </p>
+              <div className={yearChipScrollClass}>
+                <button
+                  type="button"
+                  onClick={() => setOvYearFilter("all")}
+                  className={cn(
+                    "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                    ovYearFilter === "all"
+                      ? "border-slate-800 bg-slate-900 text-white shadow-sm"
+                      : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                  )}
+                >
+                  الكل
+                  <span
+                    className={cn(
+                      "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                      ovYearFilter === "all"
+                        ? "bg-white/20 text-white"
+                        : "bg-white text-slate-700 border border-slate-200"
+                    )}
+                  >
+                    {overviewCharts.uniqueTotal}
+                  </span>
+                </button>
+                {overviewYearOptions.map((year) => {
+                  const active = ovYearFilter === String(year);
+                  const count =
+                    overviewCharts.yearEntries.find(([y]) => y === year)?.[1] ??
+                    0;
+                  return (
+                    <button
+                      key={year}
+                      type="button"
+                      onClick={() =>
+                        setOvYearFilter(active ? "all" : String(year))
+                      }
+                      className={cn(
+                        "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                        active
+                          ? "border-slate-800 bg-slate-900 text-white shadow-sm"
+                          : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                      )}
+                    >
+                      <span className="font-semibold tabular-nums" dir="ltr">
+                        {year}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-white text-slate-700 border border-slate-200"
+                        )}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+            </section>
+          ) : null}
+
+          <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                جدول البحوث الموحّد
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                دمج ORCID وScopus وScholar مع إظهار المصادر بعد إزالة التكرار
+                التقريبي
+                {overviewCharts.multiSource > 0
+                  ? ` · ${overviewCharts.multiSource} بحث مشترك`
+                  : ""}
+              </p>
             </div>
 
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -1633,7 +1866,7 @@ export function SourceProfilesClient() {
                   }
                 >
                   <option value="year">ترتيب: السنة</option>
-                  <option value="citedBy">ترتيب: Cited by</option>
+                  <option value="citedBy">ترتيب: الاستشهادات</option>
                   <option value="title">ترتيب: العنوان</option>
                 </select>
                 <Button
@@ -1669,10 +1902,14 @@ export function SourceProfilesClient() {
               <span className="font-semibold tabular-nums text-slate-800">
                 {overviewCharts.uniqueTotal}
               </span>
+              {" · "}
+              ORCID {overviewCharts.sourceCounts.ORCID} · Scopus{" "}
+              {overviewCharts.sourceCounts.SCOPUS} · Scholar{" "}
+              {overviewCharts.sourceCounts.GOOGLE_SCHOLAR}
             </p>
 
             <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full min-w-[1040px] text-sm">
+              <table className="w-full min-w-[1100px] text-sm">
                 <thead className="bg-slate-50 text-slate-700">
                   <tr className="border-b border-slate-200">
                     <th className="px-3 py-2.5 text-right font-medium w-10">#</th>
@@ -1685,11 +1922,11 @@ export function SourceProfilesClient() {
                     <th className="px-3 py-2.5 text-right font-medium min-w-[140px]">
                       المؤلفون
                     </th>
-                    <th className="px-3 py-2.5 text-right font-medium min-w-[160px]">
-                      الوعاء / المصدر
+                    <th className="px-3 py-2.5 text-right font-medium min-w-[150px]">
+                      الوعاء
                     </th>
                     <th className="px-3 py-2.5 text-right font-medium w-24">
-                      Cited by
+                      الاستشهادات
                     </th>
                     <th className="px-3 py-2.5 text-right font-medium w-20">
                       السنة
@@ -1700,83 +1937,117 @@ export function SourceProfilesClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredUnified.map((row, idx) => (
-                    <tr
-                      key={row.key}
-                      className="border-b border-slate-100 align-top hover:bg-slate-50/80"
-                    >
-                      <td className="px-3 py-3 tabular-nums text-slate-400">
-                        {idx + 1}
-                      </td>
-                      <td className="px-3 py-3">
-                        <p
-                          className="font-medium text-slate-900 leading-snug"
-                          dir="ltr"
-                        >
-                          {row.title}
-                        </p>
-                        <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
-                          {row.type ? (
-                            <span dir="ltr">{row.type}</span>
-                          ) : null}
-                          {row.doi ? (
-                            <span dir="ltr">DOI: {row.doi}</span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {row.sources.map((s) => (
+                  {filteredUnified.map((row, idx) => {
+                    const cites = row.citedBy;
+                    return (
+                      <tr
+                        key={row.key}
+                        className="border-b border-slate-100 align-top hover:bg-slate-50/80"
+                      >
+                        <td className="px-3 py-3 tabular-nums text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="px-3 py-3">
+                          <p
+                            className="font-medium text-slate-900 leading-snug"
+                            dir="ltr"
+                          >
+                            {row.url ? (
+                              <a
+                                href={row.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="hover:text-slate-700 hover:underline"
+                              >
+                                {row.title}
+                              </a>
+                            ) : (
+                              row.title
+                            )}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+                            {row.type ? (
+                              <span
+                                className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5"
+                                dir="ltr"
+                              >
+                                {row.type}
+                              </span>
+                            ) : null}
+                            {row.doi ? (
+                              <span
+                                className="rounded-md border border-emerald-100 bg-emerald-50/70 px-1.5 py-0.5 text-emerald-800"
+                                dir="ltr"
+                              >
+                                DOI: {row.doi}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {row.sources.map((s) => (
+                              <span
+                                key={s}
+                                className={cn(
+                                  "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                                  SOURCE_BADGE[s].className
+                                )}
+                              >
+                                {SOURCE_BADGE[s].label}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-600 max-w-[180px]">
+                          <span className="line-clamp-2" dir="ltr">
+                            {cellText(row.authors)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
+                          <span className="line-clamp-2" dir="ltr">
+                            {cellText(row.venue)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3" dir="ltr">
+                          {cites != null ? (
                             <span
-                              key={s}
                               className={cn(
-                                "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
-                                SOURCE_BADGE[s].className
+                                "inline-flex min-w-[2rem] justify-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums border",
+                                cites > 0
+                                  ? "bg-teal-50 text-teal-900 border-teal-100"
+                                  : "bg-slate-50 text-slate-500 border-slate-100"
                               )}
                             >
-                              {SOURCE_BADGE[s].label}
+                              {cites}
                             </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-xs text-slate-600 max-w-[180px]">
-                        <span className="line-clamp-2" dir="ltr">
-                          {cellText(row.authors)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
-                        <span className="line-clamp-2" dir="ltr">
-                          {cellText(row.venue)}
-                        </span>
-                      </td>
-                      <td
-                        className="px-3 py-3 tabular-nums text-slate-800"
-                        dir="ltr"
-                      >
-                        {row.citedBy != null ? row.citedBy : "—"}
-                      </td>
-                      <td className="px-3 py-3" dir="ltr">
-                        <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                          {cellText(row.year)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-center">
-                        {row.url ? (
-                          <a
-                            href={row.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
-                            aria-label="فتح البحث"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3" dir="ltr">
+                          <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
+                            {cellText(row.year)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          {row.url ? (
+                            <a
+                              href={row.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
+                              aria-label="فتح البحث"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {!filteredUnified.length ? (
@@ -1832,20 +2103,39 @@ export function SourceProfilesClient() {
                     ))}
                   </div>
                   {row.authors ? (
-                    <p className="text-xs text-slate-600 break-words min-w-0" dir="ltr">
+                    <p
+                      className="text-xs text-slate-600 break-words min-w-0"
+                      dir="ltr"
+                    >
                       {row.authors}
                     </p>
                   ) : null}
                   {row.venue ? (
-                    <p className="text-[11px] text-slate-500 break-words min-w-0" dir="ltr">
+                    <p
+                      className="text-[11px] text-slate-500 break-words min-w-0"
+                      dir="ltr"
+                    >
                       {row.venue}
                     </p>
                   ) : null}
-                  {row.citedBy != null ? (
-                    <p className="text-[11px] text-slate-600" dir="ltr">
-                      Cited by: {row.citedBy}
-                    </p>
-                  ) : null}
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {row.doi ? (
+                      <span
+                        className="rounded-md border border-emerald-100 bg-emerald-50 px-1.5 py-0.5 text-emerald-800"
+                        dir="ltr"
+                      >
+                        DOI: {row.doi}
+                      </span>
+                    ) : null}
+                    {row.citedBy != null ? (
+                      <span
+                        className="rounded-md border border-teal-100 bg-teal-50 px-1.5 py-0.5 text-teal-900"
+                        dir="ltr"
+                      >
+                        الاستشهادات: {row.citedBy}
+                      </span>
+                    ) : null}
+                  </div>
                 </article>
               ))}
               {!filteredUnified.length ? (
