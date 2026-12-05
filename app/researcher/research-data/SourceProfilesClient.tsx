@@ -1327,31 +1327,31 @@ export function SourceProfilesClient() {
       ) : null}
 
       <section className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-[#f8fafc] p-3.5 sm:p-5 shadow-sm space-y-4 min-w-0">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="rounded-lg bg-slate-900/90 p-1.5 text-white shrink-0">
-              <LayoutDashboard className="h-3.5 w-3.5" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+        <div className="flex items-start gap-2 min-w-0">
+          <span className="rounded-lg bg-slate-900/90 p-1.5 text-white shrink-0 mt-0.5">
+            <LayoutDashboard className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900 truncate">
                 ملخص سريع عبر المصادر
               </h2>
-              <p className="text-[11px] text-slate-500">
-                <span className="sm:hidden">مقارنة مؤشرات المصادر</span>
+              <p className="text-xs text-slate-500 shrink-0 tabular-nums">
+                <span className="sm:hidden">
+                  {overviewSummary.readyCount}/3 جاهزة
+                </span>
                 <span className="hidden sm:inline">
-                  مقارنة مؤشرات ORCID وScopus وGoogle Scholar
+                  {overviewSummary.readyCount}/3 مصادر جاهزة
                 </span>
               </p>
             </div>
+            <p className="text-[11px] text-slate-500">
+              <span className="sm:hidden">مقارنة مؤشرات المصادر</span>
+              <span className="hidden sm:inline">
+                مقارنة مؤشرات ORCID وScopus وGoogle Scholar
+              </span>
+            </p>
           </div>
-          <p className="text-xs text-slate-500 sm:shrink-0">
-            <span className="sm:hidden">
-              {overviewSummary.readyCount}/3 جاهزة
-            </span>
-            <span className="hidden sm:inline">
-              {overviewSummary.readyCount}/3 مصادر جاهزة
-            </span>
-          </p>
         </div>
 
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
