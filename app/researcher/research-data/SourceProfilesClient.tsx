@@ -661,8 +661,17 @@ export function SourceProfilesClient() {
   const rgPayload = useMemo(() => {
     if (rgView?.payload?.source !== "RESEARCHGATE") return null;
     const raw = rgView.payload as ResearchGatePayload;
+    const unavailable = {
+      value: null,
+      available: false,
+      reason: "not_on_page",
+    } as const;
     return {
       ...raw,
+      affiliation: raw.affiliation ?? null,
+      position: raw.position ?? null,
+      verified: Boolean(raw.verified),
+      reads: raw.reads ?? unavailable,
       items: Array.isArray(raw.items) ? raw.items : [],
       itemsRetrieved: raw.itemsRetrieved ?? (Array.isArray(raw.items) ? raw.items.length : 0),
       itemsTruncated: Boolean(raw.itemsTruncated),
@@ -2722,21 +2731,37 @@ export function SourceProfilesClient() {
               ) : rgPayload ? (
                 <>
                   <section className="rounded-2xl border border-teal-200/60 bg-gradient-to-br from-[#f0fdfa] via-white to-[#f0f9ff] p-4 sm:p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <h2 className="text-sm font-semibold text-slate-900">
                         مؤشرات الملف في ResearchGate
                       </h2>
-                      {rgPayload.displayName ? (
-                        <p
-                          className="text-xs text-slate-500 truncate max-w-[55%]"
-                          dir="ltr"
-                          title={rgPayload.displayName}
-                        >
-                          {rgPayload.displayName}
-                        </p>
-                      ) : null}
+                      <div className="min-w-0 text-left sm:text-right" dir="ltr">
+                        {rgPayload.displayName ? (
+                          <p
+                            className="text-xs text-slate-700 truncate font-medium"
+                            title={rgPayload.displayName}
+                          >
+                            {rgPayload.displayName}
+                            {rgPayload.verified ? " · Verified" : ""}
+                          </p>
+                        ) : null}
+                        {rgPayload.position || rgPayload.affiliation ? (
+                          <p
+                            className="text-[11px] text-slate-500 truncate"
+                            title={
+                              [rgPayload.position, rgPayload.affiliation]
+                                .filter(Boolean)
+                                .join(" · ") || undefined
+                            }
+                          >
+                            {[rgPayload.position, rgPayload.affiliation]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
                       <StatCard
                         label="Research Interest"
                         value={
@@ -2771,6 +2796,18 @@ export function SourceProfilesClient() {
                         }
                         hint="مؤشر h"
                         icon={TrendingUp}
+                        tone="cyan"
+                      />
+                      <StatCard
+                        label="Reads"
+                        value={
+                          rgPayload.reads.available &&
+                          rgPayload.reads.value != null
+                            ? rgPayload.reads.value
+                            : "—"
+                        }
+                        hint="قراءات الملف"
+                        icon={Eye}
                         tone="cyan"
                       />
                       <StatCard

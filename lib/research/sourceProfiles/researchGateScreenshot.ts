@@ -14,6 +14,10 @@ import {
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
+import {
+  parseResearchGateProfileText,
+  parseResearchGatePublicationsFromHtml,
+} from "./researchGateTextParse";
 import type {
   NullableMetric,
   ResearchGateItem,
@@ -24,8 +28,12 @@ export type ResearchGateDomMetrics = {
   researchInterestScore: number | null;
   citations: number | null;
   hIndex: number | null;
+  reads?: number | null;
   researchItemsCount: number | null;
   displayName?: string | null;
+  affiliation?: string | null;
+  position?: string | null;
+  verified?: boolean;
   items?: ResearchGateItem[];
   itemsTruncated?: boolean;
 };
@@ -93,55 +101,87 @@ function normalizeItems(raw: unknown): ResearchGateItem[] {
   return out;
 }
 
+function absRgUrl(href: string): string {
+  const h = String(href || "").trim();
+  if (!h) return "";
+  if (/^https?:\/\//i.test(h)) return h;
+  if (h.startsWith("/")) return `https://www.researchgate.net${h}`;
+  return `https://www.researchgate.net/${h}`;
+}
+
+/** Preserve anchors as `text <url>` so TXT publication parsing still works. */
 function stripHtmlToText(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|li|h\d|section)>/gi, "\n")
+    .replace(
+      /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (_m, href: string, inner: string) => {
+        const text = String(inner || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const url = absRgUrl(href);
+        if (!url) return text;
+        return text ? `${text} <${url}>` : `<${url}>`;
+      }
+    )
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
-    .replace(/\s+/g, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
     .trim();
 }
 
-function parseResearchGateBodyText(text: string): ResearchGateDomMetrics | null {
-  const body = String(text || "");
-  const num = (raw: string | undefined | null): number | null => {
-    if (!raw) return null;
-    const n = Number(String(raw).replace(/,/g, "").trim());
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  };
-  const dec = (raw: string | undefined | null): number | null => {
-    if (!raw) return null;
-    const n = Number(String(raw).replace(/,/g, "").trim());
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  };
-
-  const researchInterestScore = dec(
-    body.match(/Research\s*Interest(?:\s*Score)?\s*([0-9]+(?:\.[0-9]+)?)/i)?.[1]
-  );
-  const citations = num(body.match(/\bCitations?\s*([0-9][0-9,]*)\b/i)?.[1]);
-  const hIndex = num(body.match(/\bh-?\s*index\s*([0-9][0-9,]*)\b/i)?.[1]);
-  const researchItemsCount = num(
-    body.match(/\bResearch\s*\(\s*([0-9][0-9,]*)\s*\)/i)?.[1]
-  );
-
-  if (
-    researchInterestScore == null &&
-    citations == null &&
-    hIndex == null &&
-    researchItemsCount == null
-  ) {
-    return null;
-  }
-
+function metricsFromParsedText(
+  parsed: NonNullable<ReturnType<typeof parseResearchGateProfileText>>
+): ResearchGateDomMetrics {
   return {
-    researchInterestScore,
-    citations,
-    hIndex,
-    researchItemsCount,
-    items: [],
-    itemsTruncated: false,
+    displayName: parsed.displayName,
+    affiliation: parsed.affiliation,
+    position: parsed.position,
+    verified: parsed.verified,
+    researchInterestScore: parsed.researchInterestScore,
+    citations: parsed.citations,
+    hIndex: parsed.hIndex,
+    reads: parsed.reads,
+    researchItemsCount: parsed.researchItemsCount,
+    items: parsed.items,
+    itemsTruncated: parsed.itemsTruncated,
+  };
+}
+
+function mergeDomAndText(
+  dom: ResearchGateDomMetrics | null,
+  text: ResearchGateDomMetrics | null
+): ResearchGateDomMetrics | null {
+  if (!dom && !text) return null;
+  if (!dom) return text;
+  if (!text) return dom;
+  const items =
+    (dom.items?.length || 0) >= (text.items?.length || 0)
+      ? dom.items
+      : text.items;
+  return {
+    displayName: dom.displayName || text.displayName,
+    affiliation: dom.affiliation || text.affiliation,
+    position: dom.position || text.position,
+    verified: Boolean(dom.verified || text.verified),
+    researchInterestScore:
+      dom.researchInterestScore ?? text.researchInterestScore,
+    citations: dom.citations ?? text.citations,
+    hIndex: dom.hIndex ?? text.hIndex,
+    reads: dom.reads ?? text.reads,
+    researchItemsCount: dom.researchItemsCount ?? text.researchItemsCount,
+    items: items || [],
+    itemsTruncated: Boolean(dom.itemsTruncated || text.itemsTruncated),
   };
 }
 
@@ -176,9 +216,47 @@ async function tryResearchGateTextFirst(
     if (!res.ok) return null;
     const html = await res.text();
     const text = stripHtmlToText(html);
-    const metrics = parseResearchGateBodyText(text);
-    if (!metrics) return null;
-    logCaptureEvent("rg_capture", "text_first_ok", { runId, profile: profileSlug });
+    const parsed = parseResearchGateProfileText(text);
+    const htmlPubs = parseResearchGatePublicationsFromHtml(html);
+    if (!parsed && htmlPubs.length === 0) return null;
+    const metrics = parsed
+      ? metricsFromParsedText(parsed)
+      : {
+          displayName: null,
+          affiliation: null,
+          position: null,
+          verified: false,
+          researchInterestScore: null,
+          citations: null,
+          hIndex: null,
+          reads: null,
+          researchItemsCount: null,
+          items: [],
+          itemsTruncated: false,
+        };
+    if (htmlPubs.length > (metrics.items?.length || 0)) {
+      metrics.items = htmlPubs;
+      metrics.itemsTruncated = htmlPubs.length >= 200;
+      if (metrics.researchItemsCount == null) {
+        metrics.researchItemsCount = htmlPubs.length;
+      }
+    }
+    if (
+      metrics.researchInterestScore == null &&
+      metrics.citations == null &&
+      metrics.hIndex == null &&
+      metrics.reads == null &&
+      metrics.researchItemsCount == null &&
+      (metrics.items?.length || 0) === 0
+    ) {
+      return null;
+    }
+    logCaptureEvent("rg_capture", "text_first_ok", {
+      runId,
+      profile: profileSlug,
+      items: metrics.items?.length ?? 0,
+      citations: metrics.citations,
+    });
     return { ok: true, via: "text_first", runId, metrics };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -224,24 +302,41 @@ async function sweepPngs(dir: string): Promise<void> {
 
 function parseMetricsPayload(raw: unknown): ResearchGateDomMetrics | null {
   if (!raw || typeof raw !== "object") return null;
-  const obj = raw as { ok?: boolean; metrics?: ResearchGateDomMetrics };
+  const obj = raw as {
+    ok?: boolean;
+    metrics?: ResearchGateDomMetrics;
+    bodyText?: unknown;
+  };
   if (obj.ok !== true || !obj.metrics) return null;
   const m = obj.metrics;
   const items = normalizeItems(m.items);
-  if (
-    m.researchInterestScore == null &&
-    m.citations == null &&
-    m.hIndex == null &&
-    m.researchItemsCount == null &&
-    items.length === 0
-  ) {
-    return null;
-  }
-  return {
+  let fromDom: ResearchGateDomMetrics | null = {
     ...m,
+    reads: m.reads ?? null,
+    affiliation: typeof m.affiliation === "string" ? m.affiliation : null,
+    position: typeof m.position === "string" ? m.position : null,
+    verified: Boolean(m.verified),
     items,
     itemsTruncated: Boolean(m.itemsTruncated),
   };
+  if (
+    fromDom.researchInterestScore == null &&
+    fromDom.citations == null &&
+    fromDom.hIndex == null &&
+    fromDom.reads == null &&
+    fromDom.researchItemsCount == null &&
+    items.length === 0
+  ) {
+    fromDom = null;
+  }
+
+  let fromText: ResearchGateDomMetrics | null = null;
+  if (typeof obj.bodyText === "string" && obj.bodyText.trim()) {
+    const parsed = parseResearchGateProfileText(obj.bodyText);
+    if (parsed) fromText = metricsFromParsedText(parsed);
+  }
+
+  return mergeDomAndText(fromDom, fromText);
 }
 
 export function mergeResearchGateDomMetrics(
@@ -249,7 +344,7 @@ export function mergeResearchGateDomMetrics(
   metrics: ResearchGateDomMetrics
 ): ResearchGatePayload {
   const note =
-    "مؤشرات وبحوث ResearchGate من الملف الشخصي / تبويب Research (التقاط صفحة).";
+    "مؤشرات وبحوث ResearchGate من نص/DOM الملف الشخصي (مسار TXT — بدون اعتماد على الصورة).";
   const notes = base.notes.includes(note) ? base.notes : [...base.notes, note];
   const items = normalizeItems(metrics.items);
   const countFromItems = items.length;
@@ -264,9 +359,13 @@ export function mergeResearchGateDomMetrics(
   return {
     ...base,
     displayName: metrics.displayName?.trim() || base.displayName,
+    affiliation: metrics.affiliation?.trim() || base.affiliation || null,
+    position: metrics.position?.trim() || base.position || null,
+    verified: Boolean(metrics.verified || base.verified),
     researchInterestScore: asMetric(metrics.researchInterestScore ?? null),
     citations: asMetric(metrics.citations ?? null),
     hIndex: asMetric(metrics.hIndex ?? null),
+    reads: asMetric(metrics.reads ?? null),
     researchItemsCount: asMetric(reported),
     items,
     itemsRetrieved: items.length,
@@ -293,9 +392,13 @@ export function emptyResearchGatePayload(
     externalId,
     profileUrl: buildResearchGateProfileUrl(externalId),
     displayName: null,
+    affiliation: null,
+    position: null,
+    verified: false,
     researchInterestScore: m(reason),
     citations: m(reason),
     hIndex: m(reason),
+    reads: m(reason),
     researchItemsCount: m(reason),
     items: [],
     itemsRetrieved: 0,
@@ -361,10 +464,14 @@ export async function runResearchGateScreenshotDomAttempt(
   });
 
   const fromText = await tryResearchGateTextFirst(id, runId);
-  if (fromText?.ok) return fromText;
+  // Metrics-only text_first must NOT skip Playwright — HTML often lacks full items.
+  if (fromText?.ok && (fromText.metrics.items?.length || 0) > 0) {
+    return fromText;
+  }
   if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
     return fromText;
   }
+  const textFallback = fromText?.ok ? fromText : null;
 
   const locked = await withLock(async (): Promise<ResearchGateCaptureAttempt> => {
     try {
@@ -402,21 +509,20 @@ export async function runResearchGateScreenshotDomAttempt(
         timedOut: boolean;
       }>((resolve) => {
         const child = spawn(launch.command, launch.args, {
-            cwd: pocRootDir(),
-            env: {
-              ...process.env,
-              RG_POC_ALLOW_AUTOMATED: "1",
-              RG_OCR_CLEANUP: "1",
-              RG_WAIT_HUMAN: "0",
-              RG_TEXT_ONLY: "1",
-              RG_POC_OUT_DIR: runDir,
-              RG_POC_RUN_ID: runId,
-              RG_POC_HEADLESS: launch.headless ? "1" : "0",
-            },
-            windowsHide: true,
-            stdio: ["ignore", "pipe", "pipe"],
-          }
-        );
+          cwd: pocRootDir(),
+          env: {
+            ...process.env,
+            RG_POC_ALLOW_AUTOMATED: "1",
+            RG_OCR_CLEANUP: "1",
+            RG_WAIT_HUMAN: "0",
+            RG_TEXT_ONLY: "1",
+            RG_POC_OUT_DIR: runDir,
+            RG_POC_RUN_ID: runId,
+            RG_POC_HEADLESS: launch.headless ? "1" : "0",
+          },
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"],
+        });
         let stdout = "";
         let stderr = "";
         let timedOut = false;
@@ -446,6 +552,7 @@ export async function runResearchGateScreenshotDomAttempt(
       });
 
       if (result.timedOut) {
+        if (textFallback?.ok) return textFallback;
         return {
           ok: false,
           runId,
@@ -459,60 +566,63 @@ export async function runResearchGateScreenshotDomAttempt(
       }
 
       let parsed: unknown = null;
-      const jsonLine = result.stdout
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .reverse()
-        .find((l) => l.startsWith("{") && l.includes('"metrics"'));
-      if (jsonLine) {
-        try {
-          parsed = JSON.parse(jsonLine);
-        } catch {
-          parsed = null;
+      const acceptResult = (raw: unknown): unknown | null => {
+        if (!raw || typeof raw !== "object") return null;
+        const obj = raw as { profile?: unknown; runId?: unknown };
+        if (
+          typeof obj.profile === "string" &&
+          String(obj.profile).trim() !== id
+        ) {
+          return null;
         }
-      }
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof (parsed as { profile?: unknown }).profile === "string" &&
-        String((parsed as { profile?: string }).profile).trim() !== id
-      ) {
-        parsed = null;
-      }
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof (parsed as { runId?: unknown }).runId === "string" &&
-        String((parsed as { runId?: string }).runId).trim() !== runId
-      ) {
+        if (
+          typeof obj.runId === "string" &&
+          String(obj.runId).trim() !== runId
+        ) {
+          return null;
+        }
+        return raw;
+      };
+
+      try {
+        const fileParsed = JSON.parse(
+          await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
+        );
+        parsed = acceptResult(fileParsed);
+      } catch {
         parsed = null;
       }
       if (!parsed) {
-        try {
-          const fileParsed = JSON.parse(
-            await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
-          );
-          if (
-            fileParsed &&
-            typeof fileParsed === "object" &&
-            typeof (fileParsed as { profile?: unknown }).profile === "string" &&
-            String((fileParsed as { profile?: string }).profile).trim() === id &&
-            (typeof (fileParsed as { runId?: unknown }).runId !== "string" ||
-              String((fileParsed as { runId?: string }).runId).trim() === runId)
-          ) {
-            parsed = fileParsed;
+        const jsonLine = result.stdout
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .reverse()
+          .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+        if (jsonLine) {
+          try {
+            parsed = acceptResult(JSON.parse(jsonLine));
+          } catch {
+            parsed = null;
           }
-        } catch {
-          parsed = null;
         }
       }
 
       await sweepPngs(runDir);
       const metrics = parseMetricsPayload(parsed);
       if (metrics) {
-        logCaptureEvent("rg_capture", "pipeline_ok", { runId, profile: id });
-        return { ok: true, via: "pipeline", runId, metrics };
+        const merged = mergeDomAndText(metrics, textFallback?.metrics ?? null);
+        logCaptureEvent("rg_capture", "pipeline_ok", {
+          runId,
+          profile: id,
+          items: merged?.items?.length ?? 0,
+        });
+        return {
+          ok: true,
+          via: "pipeline",
+          runId,
+          metrics: merged || metrics,
+        };
       }
 
       const failure = classifyPipelineFailure(
@@ -529,6 +639,14 @@ export async function runResearchGateScreenshotDomAttempt(
         httpStatus: failure.httpStatus ?? null,
         detail: failure.detail,
       });
+      if (textFallback?.ok) {
+        logCaptureEvent("rg_capture", "text_fallback_after_pipeline", {
+          runId,
+          profile: id,
+          items: textFallback.metrics.items?.length ?? 0,
+        });
+        return textFallback;
+      }
       return { ok: false, runId, failure };
     } finally {
       await removeRunDir(runDir);
@@ -536,6 +654,7 @@ export async function runResearchGateScreenshotDomAttempt(
   });
 
   if (!locked) {
+    if (textFallback?.ok) return textFallback;
     return {
       ok: false,
       runId,

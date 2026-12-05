@@ -182,11 +182,16 @@ export type ResearchGatePayload = {
   externalId: string;
   profileUrl: string;
   displayName: string | null;
+  affiliation: string | null;
+  position: string | null;
+  verified: boolean;
   /** e.g. 3.0 — may be fractional */
   researchInterestScore: NullableMetric;
   citations: NullableMetric;
   hIndex: NullableMetric;
-  /** Count from Research (N) tab */
+  /** Profile-level Reads (About / Overview) */
+  reads: NullableMetric;
+  /** Count from Research (N) / Publications (N) tab */
   researchItemsCount: NullableMetric;
   items: ResearchGateItem[];
   itemsRetrieved: number;

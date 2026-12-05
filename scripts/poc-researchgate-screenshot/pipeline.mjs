@@ -152,10 +152,17 @@ async function pageBodyText(page) {
 
 async function hasProfileMetrics(page) {
   const text = await pageBodyText(page);
-  return (
-    /Research Interest/i.test(text) &&
-    (/Citations/i.test(text) || /h-index/i.test(text))
-  );
+  // Some profiles show Research Interest + citations; others only Publications/Reads/Citations.
+  if (/Research Interest/i.test(text) && (/Citations/i.test(text) || /h-index/i.test(text))) {
+    return true;
+  }
+  if (/\bCitations\b/i.test(text) && (/\bPublications?\b/i.test(text) || /\bReads?\b/i.test(text))) {
+    return true;
+  }
+  if (/Publications?\s*\(\s*\d+/i.test(text) || /Research\s*\(\s*\d+/i.test(text)) {
+    return true;
+  }
+  return false;
 }
 
 async function detectGate(page, httpStatus = 0) {
@@ -257,19 +264,24 @@ async function readLabeledMetric(page, labelRe) {
 }
 
 async function readResearchItemsCount(page) {
-  // Tab text like "Research (2)" or "Research\n2"
+  // Tab text like "Research (2)", "Publications 17", or "Publications\n17"
   const tab = page
-    .getByRole("tab", { name: /Research/i })
-    .or(page.getByRole("link", { name: /Research/i }))
+    .getByRole("tab", { name: /Research|Publications/i })
+    .or(page.getByRole("link", { name: /Research|Publications/i }))
     .first();
   const visible = await tab.isVisible().catch(() => false);
   if (visible) {
     const t = await tab.innerText().catch(() => "");
-    const m = String(t).match(/Research\s*\(?\s*([\d,]+)\s*\)?/i);
+    const m = String(t).match(
+      /(?:Research|Publications?)\s*\(?\s*([\d,]+)\s*\)?/i
+    );
     if (m) return parseNumber(m[1]);
   }
   const body = await pageBodyText(page);
-  const m2 = body.match(/\bResearch\s*\(\s*([\d,]+)\s*\)/i);
+  const m2 =
+    body.match(/\bPublications?\s*\(\s*([\d,]+)\s*\)/i) ||
+    body.match(/\bResearch\s*\(\s*([\d,]+)\s*\)/i) ||
+    body.match(/([\d,]+)\s*(?:\n|\r\n|\s)+Publications?\b/i);
   return m2 ? parseNumber(m2[1]) : null;
 }
 
@@ -279,28 +291,38 @@ function parseMetricsFromBodyText(bodyText) {
   const interest =
     text.match(/Research\s*Interest\s*Score\s*[:\s]*([0-9][0-9.,]*)/i)?.[1] ??
     text.match(/Research\s*Interest\s*[:\s]*([0-9][0-9.,]*)/i)?.[1] ??
+    text.match(/([0-9][0-9.,]*)\s*(?:\n|\r\n|\s)+Research\s*Interest(?:\s*Score)?\b/i)?.[1] ??
     null;
 
-  // Citations: usually "Citations 263" or "Citations\n263"
+  // Citations: "Citations 263", "Citations\n263", or "34\nCitations"
   const citations =
     text.match(/Citations\s*[:\s]*([0-9][0-9,]*)/i)?.[1] ??
     text.match(/Citations\s*[\r\n]+([0-9][0-9,]*)/i)?.[1] ??
+    text.match(/([0-9][0-9,]*)\s*(?:\n|\r\n|\s)+Citations?\b/i)?.[1] ??
     null;
 
-  // h-index: "h-index 8" or "h-index\n8" or sometimes "/h/-indexView h-index"
   const hIndex =
     text.match(/h\s*-?\s*index\s*[:\s]*([0-9][0-9,]*)/i)?.[1] ??
     text.match(/h\s*-?\s*index\s*[\r\n]+([0-9][0-9,]*)/i)?.[1] ??
+    text.match(/([0-9][0-9,]*)\s*(?:\n|\r\n|\s)+h-?\s*index\b/i)?.[1] ??
+    null;
+
+  const reads =
+    text.match(/\bReads?\s*[:\s]*([0-9][0-9,]*)/i)?.[1] ??
+    text.match(/([0-9][0-9,]*)\s*(?:\n|\r\n|\s)+Reads?\b/i)?.[1] ??
     null;
 
   const researchItemsCount =
+    text.match(/\bPublications?\s*\(\s*([0-9][0-9,]*)\s*\)/i)?.[1] ??
     text.match(/\bResearch\s*\(\s*([0-9][0-9,]*)\s*\)/i)?.[1] ??
+    text.match(/([0-9][0-9,]*)\s*(?:\n|\r\n|\s)+Publications?\b/i)?.[1] ??
     null;
 
   return {
     researchInterestScore: interest != null ? parseNumber(interest) : null,
     citations: citations != null ? parseNumber(citations) : null,
     hIndex: hIndex != null ? parseNumber(hIndex) : null,
+    reads: reads != null ? parseNumber(reads) : null,
     researchItemsCount:
       researchItemsCount != null ? parseNumber(researchItemsCount) : null,
   };
@@ -450,11 +472,13 @@ async function extractResearchItems(page) {
   // 1) Featured Research (and any cards) on profile overview
   let items = await scrapeResearchCards(page);
 
-  // 2) Open Research tab for the full list when available
+  // 2) Open Research / Publications tab for the full list when available
   const researchTab = page
-    .getByRole("tab", { name: /Research/i })
-    .or(page.getByRole("link", { name: /Research\s*\(/i }))
-    .or(page.getByText(/^Research\s*\(/i).first());
+    .getByRole("tab", { name: /Research|Publications/i })
+    .or(page.getByRole("link", { name: /Research\s*\(|Publications?\s*\(/i }))
+    .or(page.getByText(/^Research\s*\(/i).first())
+    .or(page.getByText(/^Publications?\s*\(/i).first())
+    .or(page.locator("a[href*='#publications'], a[href*='#research']").first());
   await researchTab.click({ timeout: 6000 }).catch(() => undefined);
   await page.waitForTimeout(2500);
   await page
@@ -519,6 +543,7 @@ async function extractAll(page) {
   const hIndex =
     (await readLabeledMetric(page, /^h-index$/i)) ??
     (await readLabeledMetric(page, /h-index/i));
+  const reads = await readLabeledMetric(page, /^Reads$/i);
   const researchItemsCount = await readResearchItemsCount(page);
 
   const bodyText = await pageBodyText(page);
@@ -528,6 +553,7 @@ async function extractAll(page) {
     researchInterestScore ?? fallback.researchInterestScore;
   const finalCitations = citations ?? fallback.citations;
   const finalHIndex = hIndex ?? fallback.hIndex;
+  const finalReads = reads ?? fallback.reads;
   const finalResearchItemsCount =
     researchItemsCount ?? fallback.researchItemsCount;
   const { items, itemsTruncated } = await extractResearchItems(page);
@@ -537,6 +563,7 @@ async function extractAll(page) {
     researchInterestScore: finalResearchInterestScore,
     citations: finalCitations,
     hIndex: finalHIndex,
+    reads: finalReads,
     researchItemsCount:
       finalResearchItemsCount != null
         ? finalResearchItemsCount
@@ -554,6 +581,7 @@ function countFound(metrics) {
     "researchInterestScore",
     "citations",
     "hIndex",
+    "reads",
     "researchItemsCount",
   ]) {
     if (metrics[k] != null) n += 1;
@@ -695,14 +723,17 @@ async function main() {
     }
 
     await page
-      .getByText(/Research Interest|Citations|h-index/i)
+      .getByText(/Research Interest|Citations|h-index|Publications|Reads/i)
       .first()
       .waitFor({ timeout: args.waitHuman ? 60_000 : 25_000 })
       .catch(() => undefined);
 
     const metrics = await extractAll(page);
     const found = countFound(metrics);
-    ready = found >= 2;
+    ready = found >= 2 || (Array.isArray(metrics.items) && metrics.items.length > 0);
+
+    // Keep page text for TXT-style enrichment in the Node wrapper.
+    const bodyText = await pageBodyText(page);
 
     if (!textOnly) {
       screenshotPath = path.join(
@@ -722,6 +753,7 @@ async function main() {
       finalUrl: page.url(),
       screenshot: { path: screenshotPath },
       metrics,
+      bodyText: String(bodyText || "").slice(0, 120_000),
       foundFields: found,
       elapsedMs: Date.now() - started,
     };
@@ -738,7 +770,9 @@ async function main() {
       ),
       "utf8"
     );
-    console.log(JSON.stringify(result, null, 2));
+    // Keep stdout compact (bodyText stays on disk for TXT enrichment).
+    const { bodyText: _bodyText, ...stdoutResult } = result;
+    console.log(JSON.stringify(stdoutResult, null, 2));
     if (args.cleanup) {
       await deleteIfExists(screenshotPath);
       await sweepPngDir(OUT_DIR);

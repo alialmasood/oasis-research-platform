@@ -499,8 +499,12 @@ export async function syncIndependentSource(args: {
             researchInterestScore: prev.researchInterestScore.value,
             citations: prev.citations.value,
             hIndex: prev.hIndex.value,
+            reads: prev.reads?.value ?? null,
             researchItemsCount: prev.researchItemsCount.value,
             displayName: prev.displayName,
+            affiliation: prev.affiliation ?? null,
+            position: prev.position ?? null,
+            verified: Boolean(prev.verified),
             items: Array.isArray(prev.items) ? prev.items : [],
             itemsTruncated: Boolean(prev.itemsTruncated),
           };
