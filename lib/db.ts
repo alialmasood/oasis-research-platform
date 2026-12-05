@@ -27,8 +27,25 @@ function createPrismaClient(): PrismaClient {
   });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+/** بعد prisma generate قد يبقى عميل قديم في global — نعيد إنشاءه إن نقصت النماذج */
+function hasAnnouncementModels(client: PrismaClient): boolean {
+  const c = client as PrismaClient & {
+    newsTickerItem?: unknown;
+    dashboardAd?: unknown;
+  };
+  return Boolean(c.newsTickerItem && c.dashboardAd);
 }
+
+function getPrismaClient(): PrismaClient {
+  const cached = globalForPrisma.prisma;
+  if (cached && hasAnnouncementModels(cached)) {
+    return cached;
+  }
+  const client = createPrismaClient();
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = client;
+  }
+  return client;
+}
+
+export const prisma = getPrismaClient();
