@@ -101,19 +101,107 @@ function normalizeYearMap(raw: unknown): Record<string, number> {
   return out;
 }
 
+function absScholarUrl(href: string): string {
+  const h = String(href || "").trim();
+  if (!h) return "";
+  if (/^https?:\/\//i.test(h)) return h;
+  if (h.startsWith("/")) return `https://scholar.google.com${h}`;
+  return `https://scholar.google.com/${h}`;
+}
+
+/** Preserve anchors as `text <url>` so TXT publication parsing still works. */
 function stripHtmlToText(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|tr|li|h\d)>/gi, "\n")
+    .replace(
+      /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (_m, href: string, inner: string) => {
+        const text = String(inner || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const url = absScholarUrl(href);
+        if (!url) return text;
+        return text ? `${text} <${url}>` : `<${url}>`;
+      }
+    )
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
+}
+
+/** Direct HTML row scrape — reliable when CSS classes are present. */
+function parsePublicationsFromHtml(html: string): GoogleScholarPublication[] {
+  const out: GoogleScholarPublication[] = [];
+  const rowRe = /class=["']gsc_a_tr["'][^>]*>([\s\S]*?)<\/tr>/gi;
+  let rowMatch: RegExpExecArray | null;
+  while ((rowMatch = rowRe.exec(html)) && out.length < 200) {
+    const row = rowMatch[1] || "";
+    const titleM = row.match(
+      /class=["']gsc_a_at["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i
+    ) || row.match(
+      /href=["']([^"']*view_op=view_citation[^"']*)["'][^>]*class=["']gsc_a_at["'][^>]*>([\s\S]*?)<\/a>/i
+    );
+    if (!titleM) continue;
+    const title = String(titleM[2] || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!title) continue;
+    const url = absScholarUrl(titleM[1] || "");
+    const gray = [...row.matchAll(/class=["']gs_gray["'][^>]*>([\s\S]*?)<\/div>/gi)].map(
+      (m) =>
+        String(m[1] || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+    );
+    const citedM =
+      row.match(/class=["']gsc_a_ac["'][^>]*>([\s\S]*?)<\/a>/i) ||
+      row.match(/class=["']gsc_a_c["'][^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+    const citedRaw = citedM
+      ? String(citedM[1] || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+      : "";
+    const citedN = Number(citedRaw.replace(/,/g, ""));
+    const citedBy =
+      citedRaw && Number.isFinite(citedN) ? Math.floor(citedN) : null;
+    const yearM =
+      row.match(/class=["']gsc_a_h[^"']*["'][^>]*>([\s\S]*?)<\/span>/i) ||
+      row.match(/class=["']gsc_a_y["'][^>]*>([\s\S]*?)<\/td>/i);
+    const yearRaw = yearM
+      ? String(yearM[1] || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+      : "";
+    const yearN = Number(yearRaw);
+    const year =
+      yearRaw && Number.isFinite(yearN) && yearN >= 1900 && yearN <= 2100
+        ? Math.floor(yearN)
+        : null;
+    out.push({
+      title,
+      authors: gray[0] || null,
+      venue: gray[1] || null,
+      year,
+      citedBy,
+      url: url || null,
+    });
+  }
+  return out;
 }
 
 function metricsFromParsedText(
@@ -206,8 +294,37 @@ async function tryGoogleScholarTextFirst(
     const html = await res.text();
     const text = stripHtmlToText(html);
     const parsed = parseGoogleScholarProfileText(text);
-    if (!parsed) return null;
-    const metrics = metricsFromParsedText(parsed);
+    const htmlPubs = parsePublicationsFromHtml(html);
+    if (!parsed && htmlPubs.length === 0) return null;
+    const metrics = parsed
+      ? metricsFromParsedText(parsed)
+      : {
+          displayName: null,
+          affiliation: null,
+          verifiedEmail: null,
+          interests: [],
+          citationsAll: null,
+          citationsRecent: null,
+          hIndexAll: null,
+          hIndexRecent: null,
+          i10IndexAll: null,
+          i10IndexRecent: null,
+          citationsByYear: {},
+          publications: [],
+          publicationsTruncated: false,
+        };
+    if (htmlPubs.length > (metrics.publications?.length || 0)) {
+      metrics.publications = htmlPubs;
+      metrics.publicationsTruncated = htmlPubs.length >= 200;
+    }
+    if (
+      metrics.citationsAll == null &&
+      metrics.hIndexAll == null &&
+      metrics.i10IndexAll == null &&
+      (metrics.publications?.length || 0) === 0
+    ) {
+      return null;
+    }
     logCaptureEvent("gs_capture", "text_first_ok", {
       runId,
       user: userId,
@@ -417,10 +534,18 @@ export async function runGoogleScholarScreenshotDomAttempt(
   });
 
   const fromText = await tryGoogleScholarTextFirst(id, runId);
-  if (fromText?.ok) return fromText;
+  // Metrics-only text_first must NOT skip the Playwright pipeline — stripped/partial
+  // HTML often yields citations/h-index but zero publication rows.
+  if (
+    fromText?.ok &&
+    (fromText.metrics.publications?.length || 0) > 0
+  ) {
+    return fromText;
+  }
   if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
     return fromText;
   }
+  const textFallback = fromText?.ok ? fromText : null;
 
   const locked = await withLock(async (): Promise<GoogleScholarCaptureAttempt> => {
     try {
@@ -515,60 +640,95 @@ export async function runGoogleScholarScreenshotDomAttempt(
       }
 
       let parsed: unknown = null;
-      const jsonLine = result.stdout
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .reverse()
-        .find((l) => l.startsWith("{") && l.includes('"metrics"'));
-      if (jsonLine) {
-        try {
-          parsed = JSON.parse(jsonLine);
-        } catch {
-          parsed = null;
+      const acceptResult = (raw: unknown): unknown | null => {
+        if (!raw || typeof raw !== "object") return null;
+        const obj = raw as { user?: unknown; runId?: unknown };
+        if (
+          typeof obj.user === "string" &&
+          String(obj.user).trim() !== id
+        ) {
+          return null;
         }
-      }
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof (parsed as { user?: unknown }).user === "string" &&
-        String((parsed as { user?: string }).user).trim() !== id
-      ) {
-        parsed = null;
-      }
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof (parsed as { runId?: unknown }).runId === "string" &&
-        String((parsed as { runId?: string }).runId).trim() !== runId
-      ) {
+        if (
+          typeof obj.runId === "string" &&
+          String(obj.runId).trim() !== runId
+        ) {
+          return null;
+        }
+        return raw;
+      };
+
+      // Prefer on-disk result: stdout omits bodyText for size, and that text
+      // is what recovers publications when DOM selectors miss rows.
+      try {
+        const fileParsed = JSON.parse(
+          await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
+        );
+        parsed = acceptResult(fileParsed);
+      } catch {
         parsed = null;
       }
       if (!parsed) {
-        try {
-          const fileParsed = JSON.parse(
-            await readFile(path.join(runDir, "pipeline-result.json"), "utf8")
-          );
-          if (
-            fileParsed &&
-            typeof fileParsed === "object" &&
-            typeof (fileParsed as { user?: unknown }).user === "string" &&
-            String((fileParsed as { user?: string }).user).trim() === id &&
-            (typeof (fileParsed as { runId?: unknown }).runId !== "string" ||
-              String((fileParsed as { runId?: string }).runId).trim() === runId)
-          ) {
-            parsed = fileParsed;
+        const jsonLine = result.stdout
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .reverse()
+          .find((l) => l.startsWith("{") && l.includes('"metrics"'));
+        if (jsonLine) {
+          try {
+            parsed = acceptResult(JSON.parse(jsonLine));
+          } catch {
+            parsed = null;
           }
-        } catch {
-          parsed = null;
+        }
+      } else if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof (parsed as { bodyText?: unknown }).bodyText !== "string"
+      ) {
+        // Rare: file missing bodyText — try merge from stdout if present.
+        const jsonLine = result.stdout
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .reverse()
+          .find((l) => l.startsWith("{") && l.includes('"bodyText"'));
+        if (jsonLine) {
+          try {
+            const fromOut = acceptResult(JSON.parse(jsonLine));
+            if (
+              fromOut &&
+              typeof (fromOut as { bodyText?: unknown }).bodyText === "string"
+            ) {
+              (parsed as { bodyText?: string }).bodyText = (
+                fromOut as { bodyText: string }
+              ).bodyText;
+            }
+          } catch {
+            // ignore
+          }
         }
       }
 
       await sweepPngs(runDir);
       const metrics = parseMetricsPayload(parsed);
       if (metrics) {
-        logCaptureEvent("gs_capture", "pipeline_ok", { runId, user: id });
-        return { ok: true, via: "pipeline", runId, metrics };
+        const merged = mergeDomAndText(
+          metrics,
+          textFallback?.metrics ?? null
+        );
+        logCaptureEvent("gs_capture", "pipeline_ok", {
+          runId,
+          user: id,
+          pubs: merged?.publications?.length ?? 0,
+        });
+        return {
+          ok: true,
+          via: "pipeline",
+          runId,
+          metrics: merged || metrics,
+        };
       }
 
       const failure = classifyPipelineFailure(
@@ -585,6 +745,15 @@ export async function runGoogleScholarScreenshotDomAttempt(
         httpStatus: failure.httpStatus ?? null,
         detail: failure.detail,
       });
+      // Prefer metrics-only text fallback over total failure.
+      if (textFallback?.ok) {
+        logCaptureEvent("gs_capture", "text_fallback_after_pipeline", {
+          runId,
+          user: id,
+          pubs: textFallback.metrics.publications?.length ?? 0,
+        });
+        return textFallback;
+      }
       return { ok: false, runId, failure };
     } finally {
       await removeRunDir(runDir);
@@ -592,6 +761,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
   });
 
   if (!locked) {
+    if (textFallback?.ok) return textFallback;
     return {
       ok: false,
       runId,

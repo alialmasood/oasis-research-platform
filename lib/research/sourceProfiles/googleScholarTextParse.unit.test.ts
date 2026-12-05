@@ -49,6 +49,47 @@ Articles 1–2Show more
     assert.equal(parsed!.publications[0]!.year, 2014);
   });
 
+  it("parses Playwright-style innerText publications without angle URLs", () => {
+    const sample = `
+Cited by
+All	Since 2021
+Citations	69	61
+h-index	6	6
+i10-index	2	1
+Follow
+Doaa Mohammed Bachi
+Doaa Mohammed Bachi
+College of Nursing ,University of Basrah
+Verified email at uobasrah.edu.iq
+Title
+Sort
+Cited by
+Year
+A study to assess the attitude and practice of diabetic patient towards self-administration of insulin in basra city, Iraq
+SM EBRAHIM, UT JASSIM, DM BAJI
+International Journal of General Medicine and Pharmacy (IJGMP) 3 (4), 65-74
+14
+2014
+Eating disorders and its related factors among adolescents at secondary schools in Al-Basra city
+DM Baji, QQ Mohammed
+Indian J Forensic Med Toxicol 13 (3), 312-318
+13
+2019
+Articles 1–2
+Show more
+`;
+    const parsed = parseGoogleScholarProfileText(sample);
+    assert.ok(parsed);
+    assert.equal(parsed!.citationsAll, 69);
+    assert.ok(parsed!.publications.length >= 2);
+    assert.match(parsed!.publications[0]!.title, /diabetic patient/i);
+    assert.equal(parsed!.publications[0]!.citedBy, 14);
+    assert.equal(parsed!.publications[0]!.year, 2014);
+    assert.match(parsed!.publications[1]!.title, /Eating disorders/i);
+    assert.equal(parsed!.publications[1]!.citedBy, 13);
+    assert.equal(parsed!.publications[1]!.year, 2019);
+  });
+
   it("parses real attached Scholar TXT when available", () => {
     const candidate = path.resolve(
       process.cwd(),

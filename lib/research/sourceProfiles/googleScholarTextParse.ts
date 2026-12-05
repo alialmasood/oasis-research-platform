@@ -319,7 +319,8 @@ function parsePublications(text: string): {
       break;
     }
 
-    // Accumulate title until citation URL appears.
+    // Accumulate title until citation URL appears (TXT export),
+    // or stop after the first line when next looks like authors (Playwright innerText).
     let titleParts: string[] = [];
     let url: string | null = null;
     while (i < chunk.length) {
@@ -345,6 +346,17 @@ function parsePublications(text: string): {
       }
       i += 1;
       if (titleParts.join(" ").length > 400) break;
+      // innerText mode: titles are usually one visual line; next is authors.
+      if (!url && titleParts.length >= 1) {
+        const next = chunk[i] || "";
+        if (
+          next &&
+          !/view_op=view_citation|citation_for_view=/i.test(next) &&
+          !/^https?:\/\//i.test(next)
+        ) {
+          break;
+        }
+      }
     }
 
     const title = titleParts.join(" ").replace(/\s+/g, " ").trim();
@@ -369,8 +381,7 @@ function parsePublications(text: string): {
       if (
         /^\d{1,6}(\s*<[^>]+>)?\s+\d{4}$/.test(cur) ||
         /^\d{4}$/.test(cur) ||
-        (/^\d{1,6}$/.test(extracted.text) &&
-          /scholar\?.*cites=/i.test(extracted.url || ""))
+        /^\d{1,6}$/.test(extracted.text)
       ) {
         break;
       }
