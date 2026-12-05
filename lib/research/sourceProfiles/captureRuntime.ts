@@ -234,7 +234,7 @@ export function classifyPipelineFailure(raw: unknown): CaptureFailure {
     httpStatus === 401 ||
     httpStatus === 403 ||
     httpStatus === 429 ||
-    /captcha|cloudflare|access denied|forbidden|rate.?limit|unusual traffic/.test(
+    /captcha|cloudflare|access denied|forbidden|rate.?limit|unusual traffic|verification required|slide right|bot activity|automated \(bot\)/.test(
       lower
     )
   ) {

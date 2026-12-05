@@ -174,11 +174,14 @@ async function detectGate(page, httpStatus = 0) {
     return { kind: "http_auth", detail: `HTTP ${httpStatus}` };
   }
   if (
-    /captcha|cloudflare|verify you are human|unusual traffic|just a moment/i.test(
+    /researchgate verification required|slide right to secure|unusual activity from your device|automated \(bot\) activity|captcha|cloudflare|verify you are human|unusual traffic|just a moment/i.test(
       blob
     )
   ) {
-    return { kind: "bot_challenge", detail: "CAPTCHA / challenge" };
+    return {
+      kind: "bot_challenge",
+      detail: "ResearchGate verification / CAPTCHA (no automated bypass)",
+    };
   }
   if (
     (/log\s*in|sign\s*in|create account/.test(blob) &&

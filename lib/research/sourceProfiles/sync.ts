@@ -543,7 +543,7 @@ export async function syncIndependentSource(args: {
         };
       } else if (isResearchGateScreenshotEnabled()) {
         const note =
-          "تعذّر استخراج مؤشرات ResearchGate من الصفحة (حظر أو عرض فارغ). أعد المحاولة لاحقاً.";
+          "ResearchGate يطلب تحققاً بشرياً (Verification/CAPTCHA) ولا يمكن تجاوزه آلياً. أبقِ آخر بيانات ناجحة، أو أدخل جلسة يدوية مرة واحدة على الخادم (--wait-human)، أو ازرع من Save-as-TXT.";
         if (!outcome.payload.notes.includes(note)) {
           outcome.payload.notes = [...outcome.payload.notes, note];
         }
