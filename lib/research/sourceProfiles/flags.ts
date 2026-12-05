@@ -67,7 +67,7 @@ export function getScopusScreenshotOcrTtlMs(
   return 10 * dayMs;
 }
 
-/** WoS author-page Metrics capture fallback (legacy; UI replaced by ResearchGate). */
+/** WoS author-page Metrics / documents capture (TXT-first + DOM fallback). */
 export function isWosScreenshotOcrEnabled(
   env: SourceProfilesEnv = process.env
 ): boolean {

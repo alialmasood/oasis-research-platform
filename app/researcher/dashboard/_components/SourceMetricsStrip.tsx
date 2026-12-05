@@ -10,8 +10,8 @@ export type SourceMetricTriplet = {
 
 export type DashboardSourceMetrics = {
   scopus: SourceMetricTriplet;
-  researchGate: SourceMetricTriplet;
   googleScholar: SourceMetricTriplet;
+  webOfScience: SourceMetricTriplet;
 };
 
 const EMPTY: SourceMetricTriplet = {
@@ -22,8 +22,8 @@ const EMPTY: SourceMetricTriplet = {
 
 export const EMPTY_SOURCE_METRICS: DashboardSourceMetrics = {
   scopus: EMPTY,
-  researchGate: EMPTY,
   googleScholar: EMPTY,
+  webOfScience: EMPTY,
 };
 
 function fmt(v: number | null | undefined): string {
@@ -51,6 +51,16 @@ const SOURCES = [
     value: "text-sky-950",
     muted: "text-sky-800/70",
     pubsLabel: "Publications",
+  },
+  {
+    key: "webOfScience" as const,
+    label: "Web of Science",
+    shortLabel: "WoS",
+    accent: "border-indigo-200 bg-indigo-50/70",
+    badge: "bg-indigo-700 text-white",
+    value: "text-indigo-950",
+    muted: "text-indigo-800/70",
+    pubsLabel: "Documents",
   },
 ] as const;
 
@@ -158,7 +168,7 @@ export function SourceMetricsStrip({
 }) {
   return (
     <div className={cn("w-full min-w-0", className)}>
-      {/* هاتف: 4 بطاقات في سطرين (2×2) */}
+      {/* هاتف: نقاط + 3 مصادر في سطرين (2×2) */}
       <div className="grid grid-cols-2 gap-2 md:hidden">
         <article className="rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-2 shadow-sm min-w-0 h-full flex flex-col justify-between">
           <span className="inline-flex self-start items-center rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-semibold text-white tracking-wide">
@@ -181,7 +191,7 @@ export function SourceMetricsStrip({
         ))}
       </div>
 
-      {/* حاسوب: بطاقات المصادر فقط (النقاط مع شريط الترتيب) */}
+      {/* حاسوب: بطاقات المصادر */}
       <div className="hidden md:grid md:grid-cols-3 md:gap-2.5">
         {SOURCES.map((src) => (
           <SourceCard key={src.key} src={src} data={metrics[src.key]} />

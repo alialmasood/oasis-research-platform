@@ -1,0 +1,12 @@
+{
+  "name": "poc-wos-screenshot-ocr",
+  "private": true,
+  "type": "module",
+  "description": "Isolated WoS author Metrics capture — not part of the main app tree",
+  "scripts": {
+    "pipeline": "node pipeline.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.58.2"
+  }
+}

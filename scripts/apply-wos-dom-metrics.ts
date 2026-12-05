@@ -1,8 +1,8 @@
 /**
- * Apply WoS Metrics (from live pipeline or --from-pipeline JSON) into source cache.
+ * Apply WoS Metrics (from live pipeline, TXT, or --from-pipeline JSON) into source cache.
  *
  *   tsx scripts/apply-wos-dom-metrics.ts --authorId 3597319 --from-pipeline
- *   tsx scripts/apply-wos-dom-metrics.ts --userId cml489… --from-pipeline
+ *   tsx scripts/apply-wos-dom-metrics.ts --userId cml489… --from-txt path/to/profile.txt
  *   tsx scripts/apply-wos-dom-metrics.ts --authorId MIT-7472-2025
  */
 import "dotenv/config";
@@ -18,9 +18,11 @@ import {
 import {
   emptyClarivatePayload,
   mergeWosDomMetrics,
+  metricsFromParsedWosText,
   runWosScreenshotDom,
   type WosDomMetrics,
 } from "@/lib/research/sourceProfiles/wosScreenshotOcr";
+import { parseWosProfileText } from "@/lib/research/sourceProfiles/wosTextParse";
 import type { ClarivatePayload } from "@/lib/research/sourceProfiles/types";
 
 function parseArgs(argv: string[]) {
@@ -28,11 +30,13 @@ function parseArgs(argv: string[]) {
     authorId: null as string | null,
     userId: null as string | null,
     fromPipeline: false,
+    fromTxt: null as string | null,
   };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === "--authorId") out.authorId = argv[++i] ?? null;
     if (argv[i] === "--userId") out.userId = argv[++i] ?? null;
     if (argv[i] === "--from-pipeline") out.fromPipeline = true;
+    if (argv[i] === "--from-txt") out.fromTxt = argv[++i] ?? null;
   }
   return out;
 }
@@ -74,12 +78,22 @@ async function loadFromPipelineFile(): Promise<{
   }
 }
 
+async function loadFromTxt(txtPath: string): Promise<WosDomMetrics | null> {
+  const raw = await readFile(path.resolve(txtPath), "utf8");
+  const parsed = parseWosProfileText(raw);
+  if (!parsed) return null;
+  return metricsFromParsedWosText(parsed);
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   let pipelineAuthorId: string | null = null;
   let metrics: WosDomMetrics | null = null;
 
-  if (args.fromPipeline) {
+  if (args.fromTxt) {
+    console.error("[apply-wos] parsing TXT…", args.fromTxt);
+    metrics = await loadFromTxt(args.fromTxt);
+  } else if (args.fromPipeline) {
     const loaded = await loadFromPipelineFile();
     metrics = loaded?.metrics ?? null;
     pipelineAuthorId = loaded?.authorId ?? null;

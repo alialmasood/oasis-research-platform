@@ -751,6 +751,10 @@ export async function syncIndependentSource(args: {
             : null;
         if (prev?.metricsSource === "screenshot_dom") {
           domMetrics = {
+            displayName: prev.displayName,
+            affiliation: prev.affiliation,
+            researcherId: prev.researcherId,
+            orcid: prev.orcid,
             core: {
               hIndex: prev.core.hIndex.value,
               publications: prev.core.publications.value,
@@ -780,6 +784,8 @@ export async function syncIndependentSource(args: {
                 prev.profileSummary.verifiedEditorRecords.value,
               awardedGrants: prev.profileSummary.awardedGrants.value,
             },
+            documents: Array.isArray(prev.documents) ? prev.documents : [],
+            documentsTruncated: Boolean(prev.documentsTruncated),
           };
         }
       }
@@ -946,6 +952,14 @@ export async function syncChangedSourceLinks(args: {
         linkText(args.previous.googleScholar) !==
         linkText(args.next.googleScholar),
     },
+    {
+      source: "WEB_OF_SCIENCE",
+      before: extractWebOfScienceResearcherId(args.previous.webOfScience),
+      after: extractWebOfScienceResearcherId(args.next.webOfScience),
+      rawChanged:
+        linkText(args.previous.webOfScience) !==
+        linkText(args.next.webOfScience),
+    },
   ];
 
   for (const { source, before, after, rawChanged } of pairs) {
@@ -978,7 +992,8 @@ export async function syncChangedSourceLinks(args: {
         isResearchGateScreenshotEnabled()) ||
       (source === "GOOGLE_SCHOLAR" &&
         after &&
-        isGoogleScholarScreenshotEnabled())
+        isGoogleScholarScreenshotEnabled()) ||
+      (source === "WEB_OF_SCIENCE" && after && isWosScreenshotOcrEnabled())
     ) {
       void run;
     } else {

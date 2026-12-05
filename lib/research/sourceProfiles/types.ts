@@ -3,7 +3,6 @@ export type IndependentSource =
   | "SCOPUS"
   | "RESEARCHGATE"
   | "GOOGLE_SCHOLAR"
-  /** @deprecated kept for leftover cache rows; UI uses RESEARCHGATE */
   | "WEB_OF_SCIENCE";
 
 export type SourceFetchStatus =
@@ -113,16 +112,35 @@ export type ClarivateProfileSummary = {
   awardedGrants: NullableMetric;
 };
 
+/** One document row from a Web of Science researcher profile. */
+export type ClarivateDocument = {
+  title: string;
+  authors: string | null;
+  venue: string | null;
+  year: number | null;
+  publicationDate: string | null;
+  type: string | null;
+  url: string | null;
+  referencesCount: number | null;
+};
+
 export type ClarivatePayload = {
   source: "WEB_OF_SCIENCE";
   externalId: string;
   profileUrl: string;
   displayName: string | null;
+  affiliation: string | null;
+  /** Web of Science ResearcherID when shown on the page */
+  researcherId: string | null;
+  orcid: string | null;
   core: ClarivateCoreMetrics;
   profileSummary: ClarivateProfileSummary;
+  documents: ClarivateDocument[];
+  documentsRetrieved: number;
+  documentsTruncated: boolean;
   /**
    * researcher_api = Clarivate Researcher API.
-   * screenshot_dom = Metrics section from author page (DOM/screenshot fallback).
+   * screenshot_dom = Metrics/TXT from author page (text-first capture).
    * unavailable = no metrics obtained.
    */
   metricsSource: "researcher_api" | "screenshot_dom" | "unavailable";
