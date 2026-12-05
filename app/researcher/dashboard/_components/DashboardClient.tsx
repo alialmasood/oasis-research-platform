@@ -57,7 +57,6 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
   const next: DashboardSourceMetrics = {
     scopus: { ...EMPTY_SOURCE_METRICS.scopus },
     googleScholar: { ...EMPTY_SOURCE_METRICS.googleScholar },
-    webOfScience: { ...EMPTY_SOURCE_METRICS.webOfScience },
   };
 
   for (const raw of sources) {
@@ -93,28 +92,6 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
           Number.isFinite(payload.publicationsRetrieved)
             ? payload.publicationsRetrieved
             : null,
-      };
-    }
-
-    if (view.source === "WEB_OF_SCIENCE" && payload.source === "WEB_OF_SCIENCE") {
-      const core =
-        payload.core && typeof payload.core === "object"
-          ? (payload.core as Record<string, unknown>)
-          : {};
-      const summary =
-        payload.profileSummary && typeof payload.profileSummary === "object"
-          ? (payload.profileSummary as Record<string, unknown>)
-          : {};
-      next.webOfScience = {
-        hIndex: metricNum(asMetric(core.hIndex)),
-        citations: metricNum(asMetric(core.sumTimesCited)),
-        publications:
-          metricNum(asMetric(summary.totalDocuments)) ??
-          metricNum(asMetric(core.publications)) ??
-          (typeof payload.documentsRetrieved === "number" &&
-          Number.isFinite(payload.documentsRetrieved)
-            ? payload.documentsRetrieved
-            : null),
       };
     }
   }

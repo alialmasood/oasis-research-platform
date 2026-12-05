@@ -37,8 +37,6 @@ import type {
   IndependentSource,
   OrcidPayload,
   OrcidWorkRecord,
-  ClarivateDocument,
-  ClarivatePayload,
   ScopusDocumentRecord,
   ScopusPayload,
   SourceProfileView,
@@ -48,7 +46,6 @@ import { cn } from "@/lib/utils";
 type UnifiedSourceLabel =
   | "ORCID"
   | "SCOPUS"
-  | "WEB_OF_SCIENCE"
   | "GOOGLE_SCHOLAR";
 
 type UnifiedPublication = {
@@ -75,10 +72,6 @@ const SOURCE_BADGE: Record<
   SCOPUS: {
     label: "Scopus",
     className: "border-orange-200 bg-orange-50 text-orange-900",
-  },
-  WEB_OF_SCIENCE: {
-    label: "WoS",
-    className: "border-indigo-200 bg-indigo-50 text-indigo-900",
   },
   GOOGLE_SCHOLAR: {
     label: "Scholar",
@@ -111,7 +104,6 @@ type ApiResponse = {
     scopus: string | null;
     researchGate: string | null;
     googleScholar: string | null;
-    webOfScience: string | null;
   };
 };
 
@@ -266,11 +258,6 @@ const STAT_TONES = {
     icon: "bg-amber-100/80 text-amber-800",
     value: "text-amber-950",
   },
-  indigo: {
-    card: "border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-white to-white",
-    icon: "bg-indigo-100/80 text-indigo-700",
-    value: "text-indigo-950",
-  },
 } as const;
 
 function StatCard({
@@ -385,69 +372,6 @@ function GsPubMobileCard({
   );
 }
 
-function WosDocMobileCard({
-  doc,
-  index,
-}: {
-  doc: ClarivateDocument;
-  index: number;
-}) {
-  return (
-    <article className="rounded-xl border border-indigo-100 bg-gradient-to-l from-white to-indigo-50/40 p-3.5 space-y-2.5 shadow-sm border-r-4 border-r-indigo-500 min-w-0 overflow-hidden">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] tabular-nums text-indigo-600/70">#{index}</span>
-        <span
-          className="rounded-md bg-indigo-100/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-indigo-900"
-          dir="ltr"
-        >
-          {doc.publicationDate || cellText(doc.year)}
-        </span>
-      </div>
-      <h3 className="font-medium text-slate-900 leading-snug text-[15px] break-words min-w-0" dir="ltr">
-        {doc.url ? (
-          <a
-            href={doc.url}
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-indigo-800 hover:underline"
-          >
-            {doc.title}
-          </a>
-        ) : (
-          doc.title
-        )}
-      </h3>
-      {doc.authors ? (
-        <p className="text-xs text-slate-600 leading-relaxed break-words min-w-0" dir="ltr">
-          {doc.authors}
-        </p>
-      ) : null}
-      {doc.venue ? (
-        <p className="text-[11px] text-slate-500 leading-relaxed break-words min-w-0" dir="ltr">
-          {doc.venue}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
-        {doc.type ? (
-          <span
-            className="rounded-md border border-cyan-200/70 bg-cyan-50 px-1.5 py-0.5 text-cyan-900"
-            dir="ltr"
-          >
-            {doc.type}
-          </span>
-        ) : null}
-        {doc.referencesCount != null ? (
-          <span
-            className="rounded-md border border-indigo-200/70 bg-indigo-50 px-1.5 py-0.5 text-indigo-900"
-            dir="ltr"
-          >
-            Refs: {doc.referencesCount}
-          </span>
-        ) : null}
-      </div>
-    </article>
-  );
-}
 
 function ScopusDocMobileCard({
   doc,
@@ -586,10 +510,6 @@ export function SourceProfilesClient() {
   const [scopusQ, setScopusQ] = useState("");
   const [scopusYearSort, setScopusYearSort] = useState<"desc" | "asc">("desc");
   const [scopusYearFilter, setScopusYearFilter] = useState<string>("all");
-  const [wosQ, setWosQ] = useState("");
-  const [wosYearSort, setWosYearSort] = useState<"desc" | "asc">("desc");
-  const [wosYearFilter, setWosYearFilter] = useState<string>("all");
-  const [wosSortKey, setWosSortKey] = useState<"year" | "refs">("year");
   const [gsQ, setGsQ] = useState("");
   const [gsYearSort, setGsYearSort] = useState<"desc" | "asc">("desc");
   const [gsYearFilter, setGsYearFilter] = useState<string>("all");
@@ -632,7 +552,6 @@ export function SourceProfilesClient() {
 
   const orcidView = bySource.get("ORCID");
   const scopusView = bySource.get("SCOPUS");
-  const wosView = bySource.get("WEB_OF_SCIENCE");
   const gsView = bySource.get("GOOGLE_SCHOLAR");
 
   const orcidPayload =
@@ -653,32 +572,6 @@ export function SourceProfilesClient() {
       notes: Array.isArray(raw.notes) ? raw.notes : [],
     } satisfies ScopusPayload;
   }, [scopusView]);
-  const wosPayload = useMemo(() => {
-    if (wosView?.payload?.source !== "WEB_OF_SCIENCE") return null;
-    const raw = wosView.payload as ClarivatePayload;
-    return {
-      ...raw,
-      displayName: raw.displayName ?? null,
-      affiliation: raw.affiliation ?? null,
-      researcherId: raw.researcherId ?? null,
-      orcid: raw.orcid ?? null,
-      documents: Array.isArray(raw.documents) ? raw.documents : [],
-      documentsRetrieved:
-        raw.documentsRetrieved ??
-        (Array.isArray(raw.documents) ? raw.documents.length : 0),
-      documentsTruncated: Boolean(raw.documentsTruncated),
-      metricsSource: raw.metricsSource ?? "unavailable",
-      apiNotes: Array.isArray(raw.apiNotes) ? raw.apiNotes : [],
-    } satisfies ClarivatePayload;
-  }, [wosView]);
-
-  const wosYearStats = useMemo(() => {
-    const map = new Map<number, number>();
-    for (const d of wosPayload?.documents ?? []) {
-      if (d.year != null) map.set(d.year, (map.get(d.year) ?? 0) + 1);
-    }
-    return Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
-  }, [wosPayload]);
 
   const gsPayload = useMemo(() => {
     if (gsView?.payload?.source !== "GOOGLE_SCHOLAR") return null;
@@ -749,39 +642,6 @@ export function SourceProfilesClient() {
     return pubs;
   }, [gsPayload, gsQ, gsYearFilter, gsYearSort, gsSortKey]);
 
-  const filteredWosDocs = useMemo(() => {
-    let docs = [...(wosPayload?.documents ?? [])];
-    const query = wosQ.trim().toLowerCase();
-    if (query) {
-      docs = docs.filter((d) => {
-        const hay = [d.title, d.authors, d.venue, d.type, d.publicationDate]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(query);
-      });
-    }
-    if (wosYearFilter === "unknown") {
-      docs = docs.filter((d) => d.year == null);
-    } else if (wosYearFilter !== "all") {
-      const y = Number(wosYearFilter);
-      docs = docs.filter((d) => d.year === y);
-    }
-    const dir = wosYearSort === "desc" ? -1 : 1;
-    docs.sort((a, b) => {
-      if (wosSortKey === "refs") {
-        const ra = a.referencesCount ?? -1;
-        const rb = b.referencesCount ?? -1;
-        if (ra !== rb) return (ra - rb) * dir;
-      } else {
-        const ya = a.year ?? 0;
-        const yb = b.year ?? 0;
-        if (ya !== yb) return (ya - yb) * dir;
-      }
-      return a.title.localeCompare(b.title, "en");
-    });
-    return docs;
-  }, [wosPayload, wosQ, wosYearFilter, wosYearSort, wosSortKey]);
 
   const orcidStats = useMemo(() => {
     const works = orcidPayload?.works ?? [];
@@ -910,13 +770,11 @@ export function SourceProfilesClient() {
   const overviewSummary = useMemo(() => {
     const hScopus = metricValue(scopusPayload?.hIndex);
     const hGs = metricValue(gsPayload?.hIndexAll);
-    const hWos = metricValue(wosPayload?.core?.hIndex);
-    const hValues = [hScopus, hGs, hWos].filter((v): v is number => v != null);
+    const hValues = [hScopus, hGs].filter((v): v is number => v != null);
     const hBest = hValues.length ? Math.max(...hValues) : null;
 
     const cScopus = metricValue(scopusPayload?.citationsCount);
     const cGs = metricValue(gsPayload?.citationsAll);
-    const cWos = metricValue(wosPayload?.core?.sumTimesCited);
 
     const nOrcid = orcidPayload?.works.length ?? 0;
     const nScopus =
@@ -929,41 +787,23 @@ export function SourceProfilesClient() {
       gsPayload?.publications.length ??
       0;
 
-    const nWos =
-      metricValue(wosPayload?.profileSummary?.totalDocuments) ??
-      wosPayload?.documentsRetrieved ??
-      wosPayload?.documents.length ??
-      0;
-
-    const readyCount = [orcidView, scopusView, gsView, wosView].filter(
+    const readyCount = [orcidView, scopusView, gsView].filter(
       (v) => v?.status === "READY"
     ).length;
 
     return {
       hScopus,
-      hWos,
       hGs,
       hBest,
       cScopus,
-      cWos,
       cGs,
       nOrcid,
       nScopus,
-      nWos,
       nGs,
-      nTotalListed: nOrcid + nScopus + nGs + nWos,
+      nTotalListed: nOrcid + nScopus + nGs,
       readyCount,
     };
-  }, [
-    orcidPayload,
-    scopusPayload,
-    gsPayload,
-    wosPayload,
-    orcidView,
-    scopusView,
-    gsView,
-    wosView,
-  ]);
+  }, [orcidPayload, scopusPayload, gsPayload, orcidView, scopusView, gsView]);
 
   const unifiedPublications = useMemo(() => {
     const map = new Map<string, UnifiedPublication>();
@@ -1051,30 +891,15 @@ export function SourceProfilesClient() {
         key: "",
       });
     }
-    for (const d of wosPayload?.documents ?? []) {
-      upsert({
-        source: "WEB_OF_SCIENCE",
-        title: d.title,
-        year: d.year,
-        authors: d.authors,
-        venue: d.venue,
-        citedBy: null,
-        url: d.url,
-        type: d.type,
-        doi: null,
-        key: "",
-      });
-    }
 
     return Array.from(map.values());
-  }, [orcidPayload, scopusPayload, gsPayload, wosPayload]);
+  }, [orcidPayload, scopusPayload, gsPayload]);
 
   const overviewCharts = useMemo(() => {
     const byYear = new Map<number, number>();
     const bySourceYear: Record<UnifiedSourceLabel, Map<number, number>> = {
       ORCID: new Map(),
       SCOPUS: new Map(),
-      WEB_OF_SCIENCE: new Map(),
       GOOGLE_SCHOLAR: new Map(),
     };
     const venues = new Map<string, number>();
@@ -1257,25 +1082,6 @@ export function SourceProfilesClient() {
     );
   };
 
-  const exportWosExcel = () => {
-    const rows = filteredWosDocs.map((d) => ({
-      Title: d.title,
-      Authors: d.authors,
-      Venue: d.venue,
-      Type: d.type,
-      Year: d.year,
-      PublicationDate: d.publicationDate,
-      References: d.referencesCount,
-      URL: d.url,
-    }));
-    const sheet = XLSX.utils.json_to_sheet(rows);
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, "WebOfScience");
-    XLSX.writeFile(
-      book,
-      `web-of-science-${new Date().toISOString().slice(0, 10)}.xlsx`
-    );
-  };
 
   const exportGsExcel = () => {
     const rows = filteredGsPubs.map((p) => ({
@@ -1348,8 +1154,7 @@ export function SourceProfilesClient() {
           البيانات البحثية
         </h1>
         <p className="text-sm text-slate-500 line-clamp-2 sm:line-clamp-none">
-          نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle
-          Scholar وWeb of Science.
+          نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle Scholar.
         </p>
       </div>
 
@@ -1370,7 +1175,7 @@ export function SourceProfilesClient() {
             </h2>
           </div>
           <p className="text-xs text-slate-500 sm:shrink-0">
-            {overviewSummary.readyCount}/4 مصادر جاهزة
+            {overviewSummary.readyCount}/3 مصادر جاهزة
           </p>
         </div>
 
@@ -1385,12 +1190,9 @@ export function SourceProfilesClient() {
               overviewSummary.hGs != null
                 ? `Scholar ${overviewSummary.hGs}`
                 : null,
-              overviewSummary.hWos != null
-                ? `WoS ${overviewSummary.hWos}`
-                : null,
             ]
               .filter(Boolean)
-              .join(" · ") || "من Scopus / Scholar / WoS"}
+              .join(" · ") || "من Scopus / Scholar"}
             icon={TrendingUp}
             tone="teal"
           />
@@ -1407,7 +1209,6 @@ export function SourceProfilesClient() {
               const cites = [
                 overviewSummary.cScopus,
                 overviewSummary.cGs,
-                overviewSummary.cWos,
               ].filter((v): v is number => v != null);
               return cites.length ? Math.max(...cites) : "—";
             })()}
@@ -1418,9 +1219,6 @@ export function SourceProfilesClient() {
               overviewSummary.cGs != null
                 ? `Scholar ${overviewSummary.cGs}`
                 : null,
-              overviewSummary.cWos != null
-                ? `WoS ${overviewSummary.cWos}`
-                : null,
             ]
               .filter(Boolean)
               .join(" · ") || "حسب كل مصدر"}
@@ -1430,7 +1228,7 @@ export function SourceProfilesClient() {
           <StatCard
             label="بحوث Scopus"
             value={overviewSummary.nScopus || "—"}
-            hint={`ORCID ${overviewSummary.nOrcid} · Scholar ${overviewSummary.nGs} · WoS ${overviewSummary.nWos}`}
+            hint={`ORCID ${overviewSummary.nOrcid} · Scholar ${overviewSummary.nGs}`}
             icon={FileText}
             tone="orange"
           />
@@ -1463,7 +1261,7 @@ export function SourceProfilesClient() {
 
       <Tabs defaultValue="overview" className="w-full min-w-0 gap-3">
         <div className="sticky top-14 z-20 -mx-1 bg-[#F5F7FB]/95 px-1 py-1 backdrop-blur-md supports-[backdrop-filter]:bg-[#F5F7FB]/80 sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <TabsList className="grid h-auto w-full grid-cols-5 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start">
+          <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start">
             <TabsTrigger
               value="overview"
               className={cn(
@@ -1505,17 +1303,6 @@ export function SourceProfilesClient() {
               <GraduationCap className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="sm:hidden">Scholar</span>
               <span className="hidden sm:inline">Google Scholar</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="wos"
-              className={cn(
-                tabTriggerClass,
-                "data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
-              )}
-            >
-              <Layers className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="sm:hidden">WoS</span>
-              <span className="hidden sm:inline">Web of Science</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1730,7 +1517,6 @@ export function SourceProfilesClient() {
                   <option value="ORCID">ORCID</option>
                   <option value="SCOPUS">Scopus</option>
                   <option value="GOOGLE_SCHOLAR">Google Scholar</option>
-                  <option value="WEB_OF_SCIENCE">Web of Science</option>
                 </select>
                 <select
                   className={mobileSelectClass}
@@ -3020,305 +2806,6 @@ export function SourceProfilesClient() {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="wos" className="mt-4 space-y-4 sm:space-y-5 outline-none min-w-0">
-          {wosView ? (
-            <>
-              <SourceToolbar
-                view={wosView}
-                refreshing={refreshing === "WEB_OF_SCIENCE"}
-                onRefresh={() => void onRefresh("WEB_OF_SCIENCE")}
-              />
-              {wosView.status === "MISSING_LINK" ? (
-                <MissingLinkNotice sourceLabel="Web of Science" />
-              ) : wosPayload ? (
-                <>
-                  <section className="rounded-2xl border border-indigo-200/60 bg-gradient-to-br from-[#eef2ff] via-white to-[#f5f3ff] p-4 sm:p-5 shadow-sm space-y-4">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        مؤشرات الملف في Web of Science
-                      </h2>
-                      <div className="min-w-0 text-left sm:text-right" dir="ltr">
-                        {wosPayload.displayName ? (
-                          <p className="text-sm font-medium text-slate-800 truncate">
-                            {wosPayload.displayName}
-                          </p>
-                        ) : null}
-                        {wosPayload.affiliation ? (
-                          <p className="text-xs text-slate-500 truncate">
-                            {wosPayload.affiliation}
-                          </p>
-                        ) : null}
-                        {wosPayload.researcherId ? (
-                          <p className="text-[11px] text-indigo-700 truncate">
-                            ResearcherID: {wosPayload.researcherId}
-                          </p>
-                        ) : null}
-                        {wosPayload.orcid ? (
-                          <p className="text-[11px] text-emerald-700 truncate">
-                            ORCID: {wosPayload.orcid}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                      <StatCard
-                        label="H-Index"
-                        value={metricValue(wosPayload.core?.hIndex) ?? "—"}
-                        hint="مؤشر h من Web of Science"
-                        icon={TrendingUp}
-                        tone="indigo"
-                      />
-                      <StatCard
-                        label="Sum of Times Cited"
-                        value={metricValue(wosPayload.core?.sumTimesCited) ?? "—"}
-                        hint="مجموع الاستشهادات"
-                        icon={Quote}
-                        tone="cyan"
-                      />
-                      <StatCard
-                        label="Total documents"
-                        value={
-                          metricValue(wosPayload.profileSummary?.totalDocuments) ??
-                          "—"
-                        }
-                        hint={`المسترجعة: ${wosPayload.documentsRetrieved}`}
-                        icon={FileText}
-                        tone="slate"
-                      />
-                      <StatCard
-                        label="Publications indexed"
-                        value={
-                          metricValue(
-                            wosPayload.profileSummary?.publicationsIndexedInWos
-                          ) ?? "—"
-                        }
-                        hint="منشورات مفهرسة في WoS"
-                        icon={Layers}
-                        tone="emerald"
-                      />
-                      <StatCard
-                        label="Core Collection pubs"
-                        value={
-                          metricValue(
-                            wosPayload.profileSummary?.coreCollectionPublications
-                          ) ?? "—"
-                        }
-                        hint="Web of Science Core Collection"
-                        icon={Award}
-                        tone="amber"
-                      />
-                      <StatCard
-                        label="Citing Articles"
-                        value={metricValue(wosPayload.core?.citingArticles) ?? "—"}
-                        hint="مقالات مستشهِدة"
-                        icon={Newspaper}
-                        tone="teal"
-                      />
-                    </div>
-                  </section>
-
-                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        قائمة المنشورات
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {wosPayload.documentsRetrieved} منشور
-                        {wosPayload.documentsTruncated ? " · عرض جزئي" : ""}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      <div className="relative flex-1 min-w-0">
-                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <Input
-                          value={wosQ}
-                          onChange={(e) => setWosQ(e.target.value)}
-                          placeholder="بحث في العناوين أو المؤلفين أو المصدر…"
-                          className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
-                        />
-                      </div>
-                      <div className={mobileFilterRowClass}>
-                        <select
-                          className={mobileSelectClass}
-                          value={wosYearFilter}
-                          onChange={(e) => setWosYearFilter(e.target.value)}
-                        >
-                          <option value="all">كل السنوات</option>
-                          <option value="unknown">بدون سنة</option>
-                          {wosYearStats.map(([y, c]) => (
-                            <option key={y} value={String(y)}>
-                              {y} ({c})
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className={mobileSelectClass}
-                          value={wosSortKey}
-                          onChange={(e) =>
-                            setWosSortKey(e.target.value as "year" | "refs")
-                          }
-                        >
-                          <option value="year">ترتيب: السنة</option>
-                          <option value="refs">ترتيب: المراجع</option>
-                        </select>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
-                          onClick={() =>
-                            setWosYearSort((s) => (s === "desc" ? "asc" : "desc"))
-                          }
-                        >
-                          <ArrowDownUp className="h-3.5 w-3.5" />
-                          {wosYearSort === "desc" ? "تنازلي" : "تصاعدي"}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
-                          onClick={exportWosExcel}
-                          disabled={!filteredWosDocs.length}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Excel
-                        </Button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-500">
-                      عرض{" "}
-                      <span className="font-semibold tabular-nums text-slate-800">
-                        {filteredWosDocs.length}
-                      </span>{" "}
-                      من{" "}
-                      <span className="font-semibold tabular-nums text-slate-800">
-                        {wosPayload.documentsRetrieved}
-                      </span>
-                    </p>
-
-                    <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-                      <table className="w-full min-w-[920px] text-sm">
-                        <thead className="bg-indigo-50/70 text-slate-700">
-                          <tr className="border-b border-slate-200">
-                            <th className="px-3 py-2.5 text-right font-medium w-10">
-                              #
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium">
-                              العنوان
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium min-w-[160px]">
-                              المؤلفون
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium min-w-[180px]">
-                              المصدر
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-28">
-                              النوع
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-20">
-                              السنة
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-20">
-                              Refs
-                            </th>
-                            <th className="px-3 py-2.5 text-center font-medium w-14">
-                              رابط
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredWosDocs.map((doc, idx) => (
-                            <tr
-                              key={`${doc.url || doc.title}-${idx}`}
-                              className="border-b border-slate-100 align-top hover:bg-indigo-50/30"
-                            >
-                              <td className="px-3 py-3 tabular-nums text-slate-400">
-                                {idx + 1}
-                              </td>
-                              <td className="px-3 py-3">
-                                <p
-                                  className="font-medium text-slate-900 leading-snug"
-                                  dir="ltr"
-                                >
-                                  {doc.title}
-                                </p>
-                              </td>
-                              <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
-                                <span className="line-clamp-2" dir="ltr">
-                                  {cellText(doc.authors)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-xs text-slate-600 max-w-[220px]">
-                                <span className="line-clamp-2" dir="ltr">
-                                  {cellText(doc.venue)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-xs text-slate-600" dir="ltr">
-                                {cellText(doc.type)}
-                              </td>
-                              <td className="px-3 py-3" dir="ltr">
-                                <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                                  {cellText(doc.year)}
-                                </span>
-                              </td>
-                              <td
-                                className="px-3 py-3 tabular-nums text-slate-800"
-                                dir="ltr"
-                              >
-                                {cellText(doc.referencesCount)}
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                {doc.url ? (
-                                  <a
-                                    href={doc.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-indigo-700 hover:bg-indigo-100"
-                                    aria-label="فتح المنشور"
-                                  >
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-300">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {!filteredWosDocs.length ? (
-                        <p className="text-sm text-slate-500 py-8 text-center">
-                          لا توجد منشورات مطابقة للفلاتر الحالية.
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="md:hidden space-y-3">
-                      {filteredWosDocs.map((doc, idx) => (
-                        <WosDocMobileCard
-                          key={`${doc.url || doc.title}-m-${idx}`}
-                          doc={doc}
-                          index={idx + 1}
-                        />
-                      ))}
-                      {!filteredWosDocs.length ? (
-                        <p className="text-sm text-slate-500 py-6 text-center">
-                          لا توجد منشورات للعرض حالياً.
-                        </p>
-                      ) : null}
-                    </div>
-                  </section>
-                </>
-              ) : (
-                <div className={`${cardShell} p-5 text-sm text-slate-600`}>
-                  لا توجد بيانات Web of Science مخزّنة. اضغط تحديث بعد التأكد من
-                  الرابط.
-                </div>
-              )}
-            </>
-          ) : null}
-        </TabsContent>
       </Tabs>
     </div>
   );

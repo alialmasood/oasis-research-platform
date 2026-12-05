@@ -4,7 +4,6 @@ import {
   extractOrcid,
   extractResearchGateProfileSlug,
   extractScopusAuthorId,
-  extractWebOfScienceResearcherId,
 } from "@/lib/research/externalProfileMetrics";
 import { normalizeDoi } from "@/lib/research/intelligence/normalize";
 import {
@@ -24,7 +23,6 @@ function activeSources(): IndependentSource[] {
     "ORCID",
     "SCOPUS",
     "GOOGLE_SCHOLAR",
-    "WEB_OF_SCIENCE",
   ];
   if (isResearchGateSourceEnabled()) {
     sources.splice(2, 0, "RESEARCHGATE");
@@ -36,8 +34,7 @@ type ActiveSource =
   | "ORCID"
   | "SCOPUS"
   | "RESEARCHGATE"
-  | "GOOGLE_SCHOLAR"
-  | "WEB_OF_SCIENCE";
+  | "GOOGLE_SCHOLAR";
 
 export async function readIndependentSourceProfiles(userId: string): Promise<{
   sources: SourceProfileView[];
@@ -46,7 +43,6 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
     scopus: string | null;
     researchGate: string | null;
     googleScholar: string | null;
-    webOfScience: string | null;
   };
 }> {
   const linksRow = await prisma.researcherLinks.findUnique({
@@ -56,7 +52,6 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
       scopus: true,
       researchGate: true,
       googleScholar: true,
-      webOfScience: true,
     },
   });
   const links = {
@@ -64,14 +59,12 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
     scopus: linksRow?.scopus ?? null,
     researchGate: linksRow?.researchGate ?? null,
     googleScholar: linksRow?.googleScholar ?? null,
-    webOfScience: linksRow?.webOfScience ?? null,
   };
   const currentIds: Record<ActiveSource, string | null> = {
     ORCID: extractOrcid(links.orcid),
     SCOPUS: extractScopusAuthorId(links.scopus),
     RESEARCHGATE: extractResearchGateProfileSlug(links.researchGate),
     GOOGLE_SCHOLAR: extractGoogleScholarUserId(links.googleScholar),
-    WEB_OF_SCIENCE: extractWebOfScienceResearcherId(links.webOfScience),
   };
 
   const rows = await readAllSourceCaches(userId);
