@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -34,6 +34,14 @@ interface HeaderProps {
     extractedResearch?: number;
   } | null;
 }
+
+type OnlineUser = {
+  id: string;
+  fullName: string;
+  entity: string | null;
+  department: string | null;
+  lastActiveAt: string;
+};
 
 const pageTitles: Record<string, string> = {
   "/researcher/dashboard": "لوحة التحكم",
@@ -72,7 +80,9 @@ const pageTitles: Record<string, string> = {
 function getPageTitle(pathname: string): string {
   if (pageTitles[pathname]) return pageTitles[pathname];
   const sortedPaths = Object.keys(pageTitles).sort((a, b) => b.length - a.length);
-  const match = sortedPaths.find((path) => pathname.startsWith(path + "/") || pathname === path);
+  const match = sortedPaths.find(
+    (path) => pathname.startsWith(path + "/") || pathname === path
+  );
   return match ? pageTitles[match] : "واحة الباحث";
 }
 
@@ -86,7 +96,39 @@ export function Header({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState(false);
   const pageTitle = getPageTitle(pathname ?? "");
+  const onlineCount = onlineUsers.length;
+
+  const fetchOnline = useCallback(async () => {
+    try {
+      setOnlineLoading(true);
+      const res = await fetch("/api/researcher/presence/online", {
+        credentials: "include",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { users?: OnlineUser[] };
+      setOnlineUsers(Array.isArray(json.users) ? json.users : []);
+    } catch {
+      // تجاهل أخطاء الشبكة المؤقتة
+    } finally {
+      setOnlineLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchOnline();
+    const id = window.setInterval(() => {
+      void fetchOnline();
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [fetchOnline]);
+
+  useEffect(() => {
+    if (onlineOpen) void fetchOnline();
+  }, [onlineOpen, fetchOnline]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -142,15 +184,71 @@ export function Header({
             />
           </div>
 
-          {/* Online Users Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden md:flex text-gray-600 hover:text-gray-900"
-            aria-label="المتصلون"
-          >
-            <Users className="h-5 w-5" />
-          </Button>
+          {/* Online Users — هاتف + حاسوب */}
+          <DropdownMenu open={onlineOpen} onOpenChange={setOnlineOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative text-gray-600 hover:text-gray-900"
+                aria-label="المتصلون"
+              >
+                <Users className="h-5 w-5" />
+                {onlineCount > 0 ? (
+                  <span className="absolute -top-0.5 -left-0.5 min-w-[1.05rem] h-[1.05rem] px-0.5 rounded-full bg-emerald-500 text-[9px] font-bold text-white leading-[1.05rem] text-center tabular-nums">
+                    {onlineCount > 9 ? "9+" : onlineCount}
+                  </span>
+                ) : (
+                  <span className="absolute top-1.5 left-1.5 h-2 w-2 rounded-full bg-slate-300" />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-[min(100vw-2rem,20rem)] p-0 overflow-hidden"
+            >
+              <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80">
+                <p className="text-sm font-semibold text-slate-900">
+                  المتصلون حالياً
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {onlineLoading && onlineCount === 0
+                    ? "جاري التحديث…"
+                    : onlineCount > 0
+                      ? `${onlineCount} باحث متصل`
+                      : "لا يوجد باحثون متصلون حالياً"}
+                </p>
+              </div>
+              <div className="max-h-72 overflow-y-auto py-1">
+                {onlineUsers.length === 0 && !onlineLoading ? (
+                  <p className="px-3 py-6 text-center text-xs text-slate-500">
+                    لا يوجد باحثون متصلون حالياً
+                  </p>
+                ) : (
+                  onlineUsers.map((u) => (
+                    <div
+                      key={u.id}
+                      className="flex items-start gap-2.5 px-3 py-2.5 hover:bg-slate-50"
+                    >
+                      <span
+                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-100"
+                        aria-hidden
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {u.fullName}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {[u.entity, u.department].filter(Boolean).join(" · ") ||
+                            "—"}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* Notifications */}
           <Button variant="ghost" size="icon" className="relative">
@@ -169,7 +267,10 @@ export function Header({
                       alt={userName}
                       fill
                       className="object-cover"
-                      unoptimized={avatarUrl.startsWith("/api/avatar/") || avatarUrl.startsWith("/avatars/")}
+                      unoptimized={
+                        avatarUrl.startsWith("/api/avatar/") ||
+                        avatarUrl.startsWith("/avatars/")
+                      }
                     />
                   ) : (
                     <User className="h-4 w-4 text-[#2563EB]" />
@@ -191,13 +292,19 @@ export function Header({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/researcher/profile" className="flex items-center gap-2 cursor-pointer">
+                <Link
+                  href="/researcher/profile"
+                  className="flex items-center gap-2 cursor-pointer"
+                >
                   <User className="h-4 w-4" />
                   الملف الشخصي
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/researcher/settings" className="flex items-center gap-2 cursor-pointer">
+                <Link
+                  href="/researcher/settings"
+                  className="flex items-center gap-2 cursor-pointer"
+                >
                   <Settings className="h-4 w-4" />
                   الإعدادات
                 </Link>

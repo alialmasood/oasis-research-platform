@@ -60,6 +60,40 @@ export function ResearcherLayoutClient({
     });
   }, []);
 
+  /** نبضة حضور: عند التركيب، كل 45 ثانية، وعند عودة التركيز للصفحة */
+  useEffect(() => {
+    let cancelled = false;
+
+    const sendHeartbeat = () => {
+      if (cancelled) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      void fetch("/api/researcher/presence/heartbeat", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => undefined);
+    };
+
+    sendHeartbeat();
+    const intervalId = window.setInterval(sendHeartbeat, 45_000);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sendHeartbeat();
+    };
+    const onFocus = () => sendHeartbeat();
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
   const handleActivitiesToggle = () => {
     setIsSubSidebarOpen((prev) => !prev);
   };
