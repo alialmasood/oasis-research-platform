@@ -275,7 +275,7 @@ export function SourceMetricsStrip({
       {/* هاتف فقط: بطاقة واحدة بثلاثة أسطر بعرض الشاشة */}
       <Link
         href="/researcher/research-data"
-        className="md:hidden block w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm active:scale-[0.995] transition-transform"
+        className="md:hidden block w-full overflow-hidden rounded-none border-y border-x-0 border-slate-200/90 bg-white shadow-sm active:scale-[0.995] transition-transform"
       >
         <MobileSourceRow
           brandBar="bg-[#A6CE39]"

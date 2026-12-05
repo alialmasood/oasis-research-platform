@@ -612,7 +612,7 @@ export function DashboardClient({
               </div>
             </div>
           </div>
-          <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
+          <div className="w-full min-w-0 -mx-3 md:mx-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
           </div>
         </div>
