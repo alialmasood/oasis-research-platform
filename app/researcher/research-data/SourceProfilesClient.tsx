@@ -417,11 +417,17 @@ function ScopusDocMobileCard({
             {doc.aggregationType}
           </span>
         ) : null}
-        {doc.citedByCount != null ? (
-          <span className="rounded-md border border-orange-200/70 bg-orange-50 px-1.5 py-0.5 text-orange-900" dir="ltr">
-            Cited by: {doc.citedByCount}
-          </span>
-        ) : null}
+        <span
+          className={cn(
+            "rounded-md border px-1.5 py-0.5",
+            (doc.citedByCount ?? 0) > 0
+              ? "border-orange-200/70 bg-orange-50 text-orange-900"
+              : "border-slate-200 bg-slate-50 text-slate-500"
+          )}
+          dir="ltr"
+        >
+          الاستشهادات: {doc.citedByCount ?? 0}
+        </span>
         {doc.doi ? (
           <span className="rounded-md border border-orange-200/70 bg-orange-50 px-1.5 py-0.5 text-orange-900" dir="ltr">
             DOI: {doc.doi}
@@ -514,6 +520,9 @@ export function SourceProfilesClient() {
   const [scopusQ, setScopusQ] = useState("");
   const [scopusYearSort, setScopusYearSort] = useState<"desc" | "asc">("desc");
   const [scopusYearFilter, setScopusYearFilter] = useState<string>("all");
+  const [scopusSortKey, setScopusSortKey] = useState<"year" | "citedBy">(
+    "citedBy"
+  );
   const [gsQ, setGsQ] = useState("");
   const [gsYearSort, setGsYearSort] = useState<"desc" | "asc">("desc");
   const [gsYearFilter, setGsYearFilter] = useState<string>("all");
@@ -750,10 +759,19 @@ export function SourceProfilesClient() {
   const scopusInsights = useMemo(() => {
     const docs = scopusPayload?.documents ?? [];
     const withDoi = docs.filter((d) => Boolean(d.doi)).length;
+    const withEid = docs.filter((d) => Boolean(d.eid)).length;
+    const withUrl = docs.filter((d) => Boolean(d.url)).length;
+    const withCites = docs.filter((d) => (d.citedByCount ?? 0) > 0).length;
+    const withoutCites = docs.length - withCites;
     const citedSum = docs.reduce((sum, d) => sum + (d.citedByCount ?? 0), 0);
     const journals = new Set(
       docs
         .map((d) => d.publicationName?.trim())
+        .filter((n): n is string => Boolean(n))
+    );
+    const types = new Set(
+      docs
+        .map((d) => d.aggregationType?.trim())
         .filter((n): n is string => Boolean(n))
     );
     const years = docs
@@ -765,16 +783,27 @@ export function SourceProfilesClient() {
       .filter((d) => (d.citedByCount ?? 0) > 0)
       .sort((a, b) => (b.citedByCount ?? 0) - (a.citedByCount ?? 0))
       .slice(0, 3);
+    const avgCites =
+      docs.length > 0 ? Math.round((citedSum / docs.length) * 10) / 10 : null;
+    const reported = scopusPayload?.documentsTotalReported ?? null;
     return {
       total: docs.length,
       withDoi,
+      withEid,
+      withUrl,
+      withCites,
+      withoutCites,
       doiPct: docs.length ? Math.round((withDoi / docs.length) * 100) : 0,
+      citedPct: docs.length ? Math.round((withCites / docs.length) * 100) : 0,
       citedSum,
+      avgCites,
       journalCount: journals.size,
+      typeCount: types.size,
       yearCount: scopusYearStats.length,
       minYear,
       maxYear,
       topCited,
+      reported,
     };
   }, [scopusPayload, scopusYearStats]);
 
@@ -794,14 +823,26 @@ export function SourceProfilesClient() {
       const y = Number(scopusYearFilter);
       docs = docs.filter((d) => d.year === y);
     }
+    const dir = scopusYearSort === "desc" ? -1 : 1;
     docs.sort((a, b) => {
-      const ay = a.year ?? (scopusYearSort === "desc" ? -Infinity : Infinity);
-      const by = b.year ?? (scopusYearSort === "desc" ? -Infinity : Infinity);
-      if (ay !== by) return scopusYearSort === "desc" ? by - ay : ay - by;
+      if (scopusSortKey === "citedBy") {
+        const ca = a.citedByCount ?? -1;
+        const cb = b.citedByCount ?? -1;
+        if (ca !== cb) return (ca - cb) * dir;
+      }
+      const ay = a.year ?? 0;
+      const by = b.year ?? 0;
+      if (ay !== by) return (ay - by) * dir;
       return a.title.localeCompare(b.title, "en");
     });
     return docs;
-  }, [scopusPayload, scopusQ, scopusYearFilter, scopusYearSort]);
+  }, [
+    scopusPayload,
+    scopusQ,
+    scopusYearFilter,
+    scopusYearSort,
+    scopusSortKey,
+  ]);
 
   const overviewSummary = useMemo(() => {
     const hScopus = metricValue(scopusPayload?.hIndex);
@@ -2111,176 +2152,248 @@ export function SourceProfilesClient() {
               ) : scopusPayload ? (
                 <>
                   <section className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-[#fff8f1] via-white to-[#f3f7fb] p-4 sm:p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        مؤشرات الملف في Scopus
-                      </h2>
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">
+                          مؤشرات الملف في Scopus
+                        </h2>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          مؤشرات رسمية على مستوى المؤلف
+                          {scopusPayload.metricsSource === "author_retrieval"
+                            ? " · Author Retrieval"
+                            : scopusPayload.metricsSource === "screenshot_dom" ||
+                                scopusPayload.metricsSource === "screenshot_ocr"
+                              ? " · من صفحة Preview"
+                              : ""}
+                        </p>
+                      </div>
                       {scopusPayload.displayName ? (
-                        <p className="text-xs text-slate-500 truncate max-w-[50%]" dir="ltr">
+                        <p
+                          className="text-sm font-medium text-slate-800 truncate max-w-full sm:max-w-[50%] text-left sm:text-right"
+                          dir="ltr"
+                        >
                           {scopusPayload.displayName}
                         </p>
                       ) : null}
                     </div>
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                      <StatCard
-                        label="Citations"
-                        value={
-                          scopusPayload.citationsCount.available &&
-                          scopusPayload.citationsCount.value != null
-                            ? scopusPayload.citationsCount.value
-                            : "—"
-                        }
-                        hint="إجمالي الاستشهادات"
-                        icon={Quote}
-                        tone="orange"
-                      />
-                      <StatCard
-                        label="Documents"
-                        value={
-                          scopusPayload.documentsCount.available &&
-                          scopusPayload.documentsCount.value != null
-                            ? scopusPayload.documentsCount.value
-                            : "—"
-                        }
-                        hint="عدد الوثائق"
-                        icon={FileText}
-                        tone="amber"
-                      />
-                      <StatCard
-                        label="h-index"
-                        value={
-                          scopusPayload.hIndex.available &&
-                          scopusPayload.hIndex.value != null
-                            ? scopusPayload.hIndex.value
-                            : "—"
-                        }
-                        hint="مؤشر h"
-                        icon={TrendingUp}
-                        tone="orange"
-                      />
-                      <StatCard
-                        label="Citing Documents"
-                        value={
-                          scopusPayload.citingDocumentsCount.available &&
-                          scopusPayload.citingDocumentsCount.value != null
-                            ? scopusPayload.citingDocumentsCount.value
-                            : "—"
-                        }
-                        hint="وثائق مستشهِدة"
-                        icon={BookOpen}
-                        tone="amber"
-                      />
+
+                    <div className="overflow-x-auto rounded-xl border border-orange-100 bg-white/80">
+                      <table className="w-full min-w-[480px] text-sm">
+                        <thead>
+                          <tr className="border-b border-orange-100 bg-orange-50/60 text-slate-600">
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              المؤشر
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                              القيمة
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              الوصف
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-slate-800">
+                          {(
+                            [
+                              {
+                                label: "Citations",
+                                ar: "الاستشهادات",
+                                metric: scopusPayload.citationsCount,
+                                desc: "إجمالي استشهادات المؤلف",
+                              },
+                              {
+                                label: "Documents",
+                                ar: "الوثائق",
+                                metric: scopusPayload.documentsCount,
+                                desc: "عدد وثائق Scopus للمؤلف",
+                              },
+                              {
+                                label: "h-index",
+                                ar: "مؤشر h",
+                                metric: scopusPayload.hIndex,
+                                desc: "h-index الرسمي من Scopus",
+                              },
+                              {
+                                label: "Citing Documents",
+                                ar: "وثائق مستشهِدة",
+                                metric: scopusPayload.citingDocumentsCount,
+                                desc: "وثائق استشهدت بأعمال المؤلف",
+                              },
+                            ] as const
+                          ).map((row) => (
+                            <tr
+                              key={row.label}
+                              className="border-b border-slate-100 last:border-0"
+                            >
+                              <td className="px-3 py-2.5">
+                                <p className="font-medium text-slate-800">
+                                  {row.ar}
+                                </p>
+                                <p className="text-[11px] text-slate-400" dir="ltr">
+                                  {row.label}
+                                </p>
+                              </td>
+                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-orange-950">
+                                {metricValue(row.metric) ?? "—"}
+                              </td>
+                              <td className="px-3 py-2.5 text-xs text-slate-500">
+                                {row.desc}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </section>
 
                   {scopusInsights.total > 0 ? (
-                    <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                       <StatCard
-                        label="سنوات النشر"
-                        value={scopusInsights.yearCount}
+                        label="الوثائق المسترجعة"
+                        value={scopusInsights.total}
                         hint={
+                          scopusInsights.reported != null
+                            ? `المبلّغ في Scopus: ${scopusInsights.reported}${
+                                scopusPayload.documentsTruncated
+                                  ? " · عرض جزئي"
+                                  : ""
+                              }`
+                            : scopusPayload.documentsTruncated
+                              ? "عرض جزئي من القائمة"
+                              : "من قائمة وثائق المؤلف"
+                        }
+                        icon={FileText}
+                        tone="orange"
+                      />
+                      <StatCard
+                        label="وثائق مستشهد بها"
+                        value={scopusInsights.withCites}
+                        hint={`${scopusInsights.citedPct}% من القائمة · بدون استشهاد ${scopusInsights.withoutCites}`}
+                        icon={Quote}
+                        tone="amber"
+                      />
+                      <StatCard
+                        label="متوسط الاستشهادات"
+                        value={scopusInsights.avgCites ?? "—"}
+                        hint={`مجموع Cited by للقائمة: ${scopusInsights.citedSum}`}
+                        icon={TrendingUp}
+                        tone="orange"
+                      />
+                      <StatCard
+                        label="مدى سنوات النشر"
+                        value={
                           scopusInsights.minYear != null &&
                           scopusInsights.maxYear != null
-                            ? `${scopusInsights.minYear} – ${scopusInsights.maxYear}`
-                            : "من الوثائق المجلبة"
+                            ? `${scopusInsights.minYear}–${scopusInsights.maxYear}`
+                            : "—"
                         }
+                        hint={`${scopusInsights.yearCount} سنة نشطة في القائمة`}
                         icon={CalendarDays}
-                        tone="teal"
+                        tone="amber"
                       />
                       <StatCard
                         label="المجلات / المصادر"
                         value={scopusInsights.journalCount}
-                        hint="أوعية نشر مميزة"
+                        hint={
+                          scopusInsights.typeCount > 0
+                            ? `${scopusInsights.typeCount} نوع وثيقة`
+                            : "أوعية نشر مميزة"
+                        }
                         icon={Newspaper}
                         tone="cyan"
                       />
                       <StatCard
-                        label="وثائق بـ DOI"
-                        value={`${scopusInsights.withDoi}`}
-                        hint={`${scopusInsights.doiPct}% من القائمة`}
+                        label="تغطية DOI / EID"
+                        value={`${scopusInsights.withDoi}/${scopusInsights.withEid}`}
+                        hint={`DOI ${scopusInsights.doiPct}% · روابط ${scopusInsights.withUrl}`}
                         icon={Hash}
                         tone="emerald"
-                      />
-                      <StatCard
-                        label="استشهادات الوثائق"
-                        value={scopusInsights.citedSum}
-                        hint="مجموع Cited by للقائمة"
-                        icon={BarChart3}
-                        tone="lime"
                       />
                     </section>
                   ) : null}
 
                   {scopusInsights.topCited.length > 0 ? (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+                    <section className="rounded-2xl border border-orange-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-orange-100 p-1.5 text-orange-700">
                           <Award className="h-3.5 w-3.5" />
                         </span>
-                        <h2 className="text-sm font-semibold text-slate-900">
-                          الأعلى استشهاداً
-                        </h2>
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">
+                            الأعلى استشهاداً
+                          </h2>
+                          <p className="text-[11px] text-slate-500">
+                            أبرز الأعمال حسب Cited by في القائمة
+                          </p>
+                        </div>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-3">
+                      <ol className="space-y-2.5" dir="ltr">
                         {scopusInsights.topCited.map((d, idx) => (
-                          <article
+                          <li
                             key={`${d.eid ?? d.doi ?? d.title}-top-${idx}`}
-                            className="rounded-xl border border-orange-100/90 bg-gradient-to-b from-orange-50/50 to-white p-3 space-y-2"
+                            className="flex gap-3 rounded-xl border border-orange-100/90 bg-gradient-to-l from-white to-orange-50/40 px-3 py-2.5"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-orange-600/80">
-                                #{idx + 1}
-                              </span>
-                              <span
-                                className="rounded-md bg-orange-600 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums"
-                                dir="ltr"
-                              >
-                                Cited by {d.citedByCount}
-                              </span>
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-semibold text-orange-800">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-slate-900 leading-snug">
+                                {d.url ? (
+                                  <a
+                                    href={d.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hover:text-orange-800 hover:underline"
+                                  >
+                                    {d.title}
+                                  </a>
+                                ) : (
+                                  d.title
+                                )}
+                              </p>
+                              <p className="mt-1 text-[11px] text-slate-500">
+                                {[d.year, d.publicationName, d.aggregationType]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
                             </div>
-                            <p className="text-sm font-medium text-slate-900 leading-snug line-clamp-3">
-                              {d.url ? (
-                                <a
-                                  href={d.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="hover:text-orange-800 hover:underline"
-                                >
-                                  {d.title}
-                                </a>
-                              ) : (
-                                d.title
-                              )}
-                            </p>
-                            <p className="text-[11px] text-slate-500 line-clamp-1">
-                              {[d.year, d.publicationName].filter(Boolean).join(" · ")}
-                            </p>
-                          </article>
+                            <span className="shrink-0 self-start rounded-md bg-orange-600 px-2 py-1 text-xs font-semibold tabular-nums text-white">
+                              {d.citedByCount ?? 0}
+                            </span>
+                          </li>
                         ))}
-                      </div>
+                      </ol>
                     </section>
                   ) : null}
 
                   {scopusYearStats.length > 0 ? (
-                    <section className="rounded-2xl border border-orange-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-lg bg-amber-100 p-1.5 text-amber-800">
-                            <Layers className="h-3.5 w-3.5" />
-                          </span>
-                          <h2 className="text-sm font-semibold text-slate-900">
-                            التوزيع حسب السنة
-                          </h2>
-                        </div>
+                    <section className="rounded-2xl border border-orange-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                      <p className="text-xs font-medium text-slate-600">
+                        توزيع الوثائق حسب السنة
+                      </p>
+                      <div className={yearChipScrollClass}>
                         <button
                           type="button"
-                          className="text-xs text-slate-500 hover:text-orange-800"
                           onClick={() => setScopusYearFilter("all")}
+                          className={cn(
+                            "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                            scopusYearFilter === "all"
+                              ? "border-orange-600 bg-orange-600 text-white shadow-sm"
+                              : "border-slate-200 bg-slate-50/80 text-slate-800 hover:border-orange-300 hover:bg-orange-50"
+                          )}
                         >
-                          عرض الكل
+                          الكل
+                          <span
+                            className={cn(
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              scopusYearFilter === "all"
+                                ? "bg-white/20 text-white"
+                                : "bg-white text-slate-700 border border-slate-200"
+                            )}
+                          >
+                            {scopusInsights.total}
+                          </span>
                         </button>
-                      </div>
-                      <div className={yearChipScrollClass}>
                         {scopusYearStats.map(([year, count]) => {
                           const active = scopusYearFilter === String(year);
                           return (
@@ -2288,16 +2401,21 @@ export function SourceProfilesClient() {
                               key={year}
                               type="button"
                               onClick={() =>
-                                setScopusYearFilter(active ? "all" : String(year))
+                                setScopusYearFilter(
+                                  active ? "all" : String(year)
+                                )
                               }
                               className={cn(
-                                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 min-h-10 text-xs transition-colors touch-manipulation",
+                                "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
                                 active
                                   ? "border-orange-600 bg-orange-600 text-white shadow-sm"
                                   : "border-slate-200 bg-slate-50/80 text-slate-800 hover:border-orange-300 hover:bg-orange-50"
                               )}
                             >
-                              <span className="font-semibold tabular-nums" dir="ltr">
+                              <span
+                                className="font-semibold tabular-nums"
+                                dir="ltr"
+                              >
                                 {year}
                               </span>
                               <span
@@ -2326,9 +2444,18 @@ export function SourceProfilesClient() {
                         <p className="text-xs text-slate-500 mt-0.5">
                           {scopusPayload.documentsRetrieved} وثيقة
                           {scopusPayload.documentsTruncated ? " · عرض جزئي" : ""}
+                          {scopusInsights.withCites > 0
+                            ? ` · ${scopusInsights.withCites} مستشهد بها`
+                            : ""}
                         </p>
                       </div>
                     </div>
+
+                    {scopusPayload.documentsError ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        {scopusPayload.documentsError}
+                      </p>
+                    ) : null}
 
                     <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
                       <div className="relative flex-1 min-w-0">
@@ -2353,10 +2480,25 @@ export function SourceProfilesClient() {
                             </option>
                           ))}
                         </select>
+                        <select
+                          className={mobileSelectClass}
+                          value={scopusSortKey}
+                          onChange={(e) =>
+                            setScopusSortKey(
+                              e.target.value as "year" | "citedBy"
+                            )
+                          }
+                        >
+                          <option value="citedBy">ترتيب: الاستشهادات</option>
+                          <option value="year">ترتيب: السنة</option>
+                        </select>
                         <Button
                           variant="outline"
                           size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
+                          className={cn(
+                            "gap-1.5 border-slate-200",
+                            mobileBtnClass
+                          )}
                           onClick={() =>
                             setScopusYearSort((s) =>
                               s === "desc" ? "asc" : "desc"
@@ -2364,12 +2506,15 @@ export function SourceProfilesClient() {
                           }
                         >
                           <ArrowDownUp className="h-3.5 w-3.5" />
-                          {scopusYearSort === "desc" ? "الأحدث أولاً" : "الأقدم أولاً"}
+                          {scopusYearSort === "desc" ? "تنازلي" : "تصاعدي"}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
+                          className={cn(
+                            "gap-1.5 border-slate-200",
+                            mobileBtnClass
+                          )}
                           onClick={exportScopusExcel}
                           disabled={!filteredScopusDocs.length}
                         >
@@ -2391,81 +2536,124 @@ export function SourceProfilesClient() {
                     </p>
 
                     <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-                      <table className="w-full min-w-[860px] text-sm">
-                        <thead className="bg-slate-50 text-slate-700">
+                      <table className="w-full min-w-[960px] text-sm">
+                        <thead className="bg-orange-50/70 text-slate-700">
                           <tr className="border-b border-slate-200">
-                            <th className="px-3 py-2.5 text-right font-medium w-10">#</th>
-                            <th className="px-3 py-2.5 text-right font-medium">العنوان</th>
-                            <th className="px-3 py-2.5 text-right font-medium w-20">السنة</th>
-                            <th className="px-3 py-2.5 text-right font-medium">المجلة / المصدر</th>
-                            <th className="px-3 py-2.5 text-right font-medium w-24">Cited by</th>
-                            <th className="px-3 py-2.5 text-right font-medium">DOI / EID</th>
-                            <th className="px-3 py-2.5 text-center font-medium w-14">رابط</th>
+                            <th className="px-3 py-2.5 text-right font-medium w-10">
+                              #
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium">
+                              العنوان
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium w-20">
+                              السنة
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[160px]">
+                              المجلة / المصدر
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium w-24">
+                              الاستشهادات
+                            </th>
+                            <th className="px-3 py-2.5 text-right font-medium min-w-[140px]">
+                              DOI / EID
+                            </th>
+                            <th className="px-3 py-2.5 text-center font-medium w-14">
+                              رابط
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredScopusDocs.map((d, idx) => (
-                            <tr
-                              key={`${d.eid ?? d.doi ?? d.title}-${idx}`}
-                              className="border-b border-slate-100 align-top hover:bg-orange-50/30"
-                            >
-                              <td className="px-3 py-3 tabular-nums text-slate-400">
-                                {idx + 1}
-                              </td>
-                              <td className="px-3 py-3">
-                                <p className="font-medium text-slate-900 leading-snug">
-                                  {d.title}
-                                </p>
-                                {d.aggregationType ? (
-                                  <p className="mt-1 text-[11px] text-slate-500" dir="ltr">
-                                    {d.aggregationType}
-                                  </p>
-                                ) : null}
-                              </td>
-                              <td className="px-3 py-3" dir="ltr">
-                                <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                                  {cellText(d.year)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-slate-600 max-w-[200px]">
-                                <span className="line-clamp-2">
-                                  {cellText(d.publicationName)}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 tabular-nums text-slate-800" dir="ltr">
-                                {d.citedByCount != null ? d.citedByCount : "—"}
-                              </td>
-                              <td className="px-3 py-3 text-xs space-y-0.5" dir="ltr">
-                                <p className="text-slate-700">
-                                  {d.doi ? `DOI: ${d.doi}` : "DOI: —"}
-                                </p>
-                                {d.eid ? (
-                                  <p className="text-slate-500">EID: {d.eid}</p>
-                                ) : null}
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                {d.url ? (
-                                  <a
-                                    href={d.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-orange-700 hover:bg-orange-100"
-                                    aria-label="فتح الوثيقة"
+                          {filteredScopusDocs.map((d, idx) => {
+                            const cites = d.citedByCount ?? 0;
+                            return (
+                              <tr
+                                key={`${d.eid ?? d.doi ?? d.title}-${idx}`}
+                                className="border-b border-slate-100 align-top hover:bg-orange-50/30"
+                              >
+                                <td className="px-3 py-3 tabular-nums text-slate-400">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-3 py-3">
+                                  <p
+                                    className="font-medium text-slate-900 leading-snug"
+                                    dir="ltr"
                                   >
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-300">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
+                                    {d.url ? (
+                                      <a
+                                        href={d.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="hover:text-orange-800 hover:underline"
+                                      >
+                                        {d.title}
+                                      </a>
+                                    ) : (
+                                      d.title
+                                    )}
+                                  </p>
+                                  {d.aggregationType ? (
+                                    <p
+                                      className="mt-1 text-[11px] text-slate-500"
+                                      dir="ltr"
+                                    >
+                                      {d.aggregationType}
+                                    </p>
+                                  ) : null}
+                                </td>
+                                <td className="px-3 py-3" dir="ltr">
+                                  <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
+                                    {cellText(d.year)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3 text-xs text-slate-600 max-w-[200px]">
+                                  <span className="line-clamp-2" dir="ltr">
+                                    {cellText(d.publicationName)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3" dir="ltr">
+                                  <span
+                                    className={cn(
+                                      "inline-flex min-w-[2rem] justify-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums",
+                                      cites > 0
+                                        ? "bg-orange-50 text-orange-900 border border-orange-100"
+                                        : "bg-slate-50 text-slate-500 border border-slate-100"
+                                    )}
+                                  >
+                                    {cites}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3 text-xs space-y-0.5" dir="ltr">
+                                  <p className="text-slate-700">
+                                    {d.doi ? `DOI: ${d.doi}` : "DOI: —"}
+                                  </p>
+                                  {d.eid ? (
+                                    <p className="text-slate-500">EID: {d.eid}</p>
+                                  ) : null}
+                                </td>
+                                <td className="px-3 py-3 text-center">
+                                  {d.url ? (
+                                    <a
+                                      href={d.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-orange-700 hover:bg-orange-100"
+                                      aria-label="فتح الوثيقة"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-slate-300">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                       {!filteredScopusDocs.length ? (
                         <p className="text-sm text-slate-500 py-8 text-center">
                           {scopusPayload.documentsError ||
-                            "لا توجد وثائق للعرض حالياً."}
+                            "لا توجد وثائق مطابقة للفلاتر الحالية."}
                         </p>
                       ) : null}
                     </div>
