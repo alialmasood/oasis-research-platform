@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import {
+  isResearchGateSourceEnabled,
   isSourceProfilesEnabled,
   syncIndependentSource,
   type IndependentSource,
@@ -40,6 +41,15 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "source must be ORCID | SCOPUS | RESEARCHGATE | GOOGLE_SCHOLAR" },
       { status: 400 }
+    );
+  }
+  if (source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
+    return NextResponse.json(
+      {
+        error: "مصدر ResearchGate معطّل مؤقتاً بسبب حظر التحقق الآلي.",
+        code: "RESEARCHGATE_DISABLED",
+      },
+      { status: 404 }
     );
   }
 

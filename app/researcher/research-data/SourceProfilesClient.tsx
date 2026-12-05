@@ -948,15 +948,11 @@ export function SourceProfilesClient() {
 
   const overviewSummary = useMemo(() => {
     const hScopus = metricValue(scopusPayload?.hIndex);
-    const hRg = metricValue(rgPayload?.hIndex);
     const hGs = metricValue(gsPayload?.hIndexAll);
-    const hValues = [hScopus, hRg, hGs].filter(
-      (v): v is number => v != null
-    );
+    const hValues = [hScopus, hGs].filter((v): v is number => v != null);
     const hBest = hValues.length ? Math.max(...hValues) : null;
 
     const cScopus = metricValue(scopusPayload?.citationsCount);
-    const cRg = metricValue(rgPayload?.citations);
     const cGs = metricValue(gsPayload?.citationsAll);
 
     const nOrcid = orcidPayload?.works.length ?? 0;
@@ -965,45 +961,31 @@ export function SourceProfilesClient() {
       scopusPayload?.documentsRetrieved ??
       scopusPayload?.documents.length ??
       0;
-    const nRg =
-      metricValue(rgPayload?.researchItemsCount) ??
-      rgPayload?.itemsRetrieved ??
-      rgPayload?.items.length ??
-      0;
     const nGs =
       gsPayload?.publicationsRetrieved ??
       gsPayload?.publications.length ??
       0;
 
-    const readyCount = [orcidView, scopusView, rgView, gsView].filter(
+    const readyCount = [orcidView, scopusView, gsView].filter(
       (v) => v?.status === "READY"
     ).length;
 
     return {
       hScopus,
-      hRg,
+      hRg: null as number | null,
       hGs,
       hBest,
       cScopus,
-      cRg,
+      cRg: null as number | null,
       cGs,
       nOrcid,
       nScopus,
-      nRg,
+      nRg: 0,
       nGs,
-      nTotalListed: nOrcid + nScopus + nRg + nGs,
+      nTotalListed: nOrcid + nScopus + nGs,
       readyCount,
     };
-  }, [
-    orcidPayload,
-    scopusPayload,
-    rgPayload,
-    gsPayload,
-    orcidView,
-    scopusView,
-    rgView,
-    gsView,
-  ]);
+  }, [orcidPayload, scopusPayload, gsPayload, orcidView, scopusView, gsView]);
 
   const unifiedPublications = useMemo(() => {
     const map = new Map<string, UnifiedPublication>();
@@ -1077,20 +1059,6 @@ export function SourceProfilesClient() {
         key: "",
       });
     }
-    for (const it of rgPayload?.items ?? []) {
-      upsert({
-        source: "RESEARCHGATE",
-        title: it.title,
-        year: it.year,
-        authors: it.authors.length ? it.authors.join(", ") : null,
-        venue: null,
-        citedBy: it.citations,
-        url: it.url,
-        type: it.type,
-        doi: null,
-        key: "",
-      });
-    }
     for (const p of gsPayload?.publications ?? []) {
       upsert({
         source: "GOOGLE_SCHOLAR",
@@ -1107,7 +1075,7 @@ export function SourceProfilesClient() {
     }
 
     return Array.from(map.values());
-  }, [orcidPayload, scopusPayload, rgPayload, gsPayload]);
+  }, [orcidPayload, scopusPayload, gsPayload]);
 
   const overviewCharts = useMemo(() => {
     const byYear = new Map<number, number>();
@@ -1389,8 +1357,8 @@ export function SourceProfilesClient() {
           البيانات البحثية
         </h1>
         <p className="text-sm text-slate-500 line-clamp-2 sm:line-clamp-none">
-          نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وResearchGate
-          وGoogle Scholar.
+          نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle
+          Scholar.
         </p>
       </div>
 
@@ -1411,7 +1379,7 @@ export function SourceProfilesClient() {
             </h2>
           </div>
           <p className="text-xs text-slate-500 sm:shrink-0">
-            {overviewSummary.readyCount}/4 مصادر جاهزة
+            {overviewSummary.readyCount}/3 مصادر جاهزة
           </p>
         </div>
 
@@ -1423,13 +1391,12 @@ export function SourceProfilesClient() {
               overviewSummary.hScopus != null
                 ? `Scopus ${overviewSummary.hScopus}`
                 : null,
-              overviewSummary.hRg != null ? `RG ${overviewSummary.hRg}` : null,
               overviewSummary.hGs != null
                 ? `Scholar ${overviewSummary.hGs}`
                 : null,
             ]
               .filter(Boolean)
-              .join(" · ") || "من Scopus / RG / Scholar"}
+              .join(" · ") || "من Scopus / Scholar"}
             icon={TrendingUp}
             tone="teal"
           />
@@ -1445,7 +1412,6 @@ export function SourceProfilesClient() {
             value={(() => {
               const cites = [
                 overviewSummary.cScopus,
-                overviewSummary.cRg,
                 overviewSummary.cGs,
               ].filter((v): v is number => v != null);
               return cites.length ? Math.max(...cites) : "—";
@@ -1454,7 +1420,6 @@ export function SourceProfilesClient() {
               overviewSummary.cScopus != null
                 ? `Scopus ${overviewSummary.cScopus}`
                 : null,
-              overviewSummary.cRg != null ? `RG ${overviewSummary.cRg}` : null,
               overviewSummary.cGs != null
                 ? `Scholar ${overviewSummary.cGs}`
                 : null,
@@ -1467,26 +1432,19 @@ export function SourceProfilesClient() {
           <StatCard
             label="بحوث Scopus"
             value={overviewSummary.nScopus || "—"}
-            hint={`ORCID ${overviewSummary.nOrcid} · RG ${overviewSummary.nRg} · Scholar ${overviewSummary.nGs}`}
+            hint={`ORCID ${overviewSummary.nOrcid} · Scholar ${overviewSummary.nGs}`}
             icon={FileText}
             tone="orange"
           />
         </div>
 
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           <StatCard
             label="h-index Scopus"
             value={overviewSummary.hScopus ?? "—"}
             hint="Author Retrieval / Preview text"
             icon={Award}
             tone="orange"
-          />
-          <StatCard
-            label="h-index ResearchGate"
-            value={overviewSummary.hRg ?? "—"}
-            hint="من ترويسة الملف"
-            icon={Sparkles}
-            tone="teal"
           />
           <StatCard
             label="h-index Scholar"
@@ -1507,7 +1465,7 @@ export function SourceProfilesClient() {
 
       <Tabs defaultValue="overview" className="w-full min-w-0 gap-3">
         <div className="sticky top-14 z-20 -mx-1 bg-[#F5F7FB]/95 px-1 py-1 backdrop-blur-md supports-[backdrop-filter]:bg-[#F5F7FB]/80 sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <TabsList className="grid h-auto w-full grid-cols-5 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start">
+          <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start">
             <TabsTrigger
               value="overview"
               className={cn(
@@ -1538,17 +1496,6 @@ export function SourceProfilesClient() {
             >
               <FileText className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span>Scopus</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="researchgate"
-              className={cn(
-                tabTriggerClass,
-                "data-[state=active]:bg-teal-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
-              )}
-            >
-              <Sparkles className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="sm:hidden">RG</span>
-              <span className="hidden sm:inline">ResearchGate</span>
             </TabsTrigger>
             <TabsTrigger
               value="scholar"
@@ -1773,7 +1720,6 @@ export function SourceProfilesClient() {
                   <option value="all">كل المصادر</option>
                   <option value="ORCID">ORCID</option>
                   <option value="SCOPUS">Scopus</option>
-                  <option value="RESEARCHGATE">ResearchGate</option>
                   <option value="GOOGLE_SCHOLAR">Google Scholar</option>
                 </select>
                 <select
@@ -2712,479 +2658,6 @@ export function SourceProfilesClient() {
               ) : (
                 <div className={`${cardShell} p-5 text-sm text-slate-600`}>
                   لا توجد بيانات Scopus مخزّنة. اضغط تحديث بعد التأكد من الرابط.
-                </div>
-              )}
-            </>
-          ) : null}
-        </TabsContent>
-
-        <TabsContent value="researchgate" className="mt-4 space-y-4 sm:space-y-5 outline-none min-w-0">
-          {rgView ? (
-            <>
-              <SourceToolbar
-                view={rgView}
-                refreshing={refreshing === "RESEARCHGATE"}
-                onRefresh={() => void onRefresh("RESEARCHGATE")}
-              />
-              {rgView.status === "MISSING_LINK" ? (
-                <MissingLinkNotice sourceLabel="ResearchGate" />
-              ) : rgPayload ? (
-                <>
-                  <section className="rounded-2xl border border-teal-200/60 bg-gradient-to-br from-[#f0fdfa] via-white to-[#f0f9ff] p-4 sm:p-5 shadow-sm space-y-4">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                      <h2 className="text-sm font-semibold text-slate-900">
-                        مؤشرات الملف في ResearchGate
-                      </h2>
-                      <div className="min-w-0 text-left sm:text-right" dir="ltr">
-                        {rgPayload.displayName ? (
-                          <p
-                            className="text-xs text-slate-700 truncate font-medium"
-                            title={rgPayload.displayName}
-                          >
-                            {rgPayload.displayName}
-                            {rgPayload.verified ? " · Verified" : ""}
-                          </p>
-                        ) : null}
-                        {rgPayload.position || rgPayload.affiliation ? (
-                          <p
-                            className="text-[11px] text-slate-500 truncate"
-                            title={
-                              [rgPayload.position, rgPayload.affiliation]
-                                .filter(Boolean)
-                                .join(" · ") || undefined
-                            }
-                          >
-                            {[rgPayload.position, rgPayload.affiliation]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
-                      <StatCard
-                        label="Research Interest"
-                        value={
-                          rgPayload.researchInterestScore.available &&
-                          rgPayload.researchInterestScore.value != null
-                            ? rgPayload.researchInterestScore.value.toFixed(1)
-                            : "—"
-                        }
-                        hint="درجة الاهتمام البحثي"
-                        icon={Sparkles}
-                        tone="teal"
-                      />
-                      <StatCard
-                        label="Citations"
-                        value={
-                          rgPayload.citations.available &&
-                          rgPayload.citations.value != null
-                            ? rgPayload.citations.value
-                            : "—"
-                        }
-                        hint="إجمالي الاستشهادات"
-                        icon={Quote}
-                        tone="emerald"
-                      />
-                      <StatCard
-                        label="h-index"
-                        value={
-                          rgPayload.hIndex.available &&
-                          rgPayload.hIndex.value != null
-                            ? rgPayload.hIndex.value
-                            : "—"
-                        }
-                        hint="مؤشر h"
-                        icon={TrendingUp}
-                        tone="cyan"
-                      />
-                      <StatCard
-                        label="Reads"
-                        value={
-                          rgPayload.reads.available &&
-                          rgPayload.reads.value != null
-                            ? rgPayload.reads.value
-                            : "—"
-                        }
-                        hint="قراءات الملف"
-                        icon={Eye}
-                        tone="cyan"
-                      />
-                      <StatCard
-                        label="Research items"
-                        value={
-                          rgPayload.researchItemsCount.available &&
-                          rgPayload.researchItemsCount.value != null
-                            ? rgPayload.researchItemsCount.value
-                            : rgPayload.itemsRetrieved || "—"
-                        }
-                        hint="عدد البحوث"
-                        icon={FileText}
-                        tone="teal"
-                      />
-                    </div>
-                  </section>
-
-                  {rgInsights.total > 0 ? (
-                    <section className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                      <StatCard
-                        label="سنوات النشر"
-                        value={rgInsights.yearCount}
-                        hint={
-                          rgInsights.minYear != null &&
-                          rgInsights.maxYear != null
-                            ? `${rgInsights.minYear} – ${rgInsights.maxYear}`
-                            : "من القائمة المجلبة"
-                        }
-                        icon={CalendarDays}
-                        tone="cyan"
-                      />
-                      <StatCard
-                        label="مجموع Reads"
-                        value={rgInsights.readsSum}
-                        hint="لكل البحوث المعروضة"
-                        icon={Eye}
-                        tone="teal"
-                      />
-                      <StatCard
-                        label="استشهادات القائمة"
-                        value={rgInsights.citesSum}
-                        hint="مجموع Citations للبحوث"
-                        icon={BarChart3}
-                        tone="emerald"
-                      />
-                      <StatCard
-                        label="أنواع البحوث"
-                        value={rgInsights.typeCount}
-                        hint={`${rgInsights.withUrl} بروابط مباشرة`}
-                        icon={Layers}
-                        tone="lime"
-                      />
-                    </section>
-                  ) : null}
-
-                  {rgInsights.yearEntries.length > 0 ? (
-                    <section className="rounded-2xl border border-teal-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-lg bg-teal-100 p-1.5 text-teal-800">
-                            <Layers className="h-3.5 w-3.5" />
-                          </span>
-                          <h2 className="text-sm font-semibold text-slate-900">
-                            التوزيع حسب السنة
-                          </h2>
-                        </div>
-                        <button
-                          type="button"
-                          className="text-xs text-slate-500 hover:text-teal-800"
-                          onClick={() => setRgYearFilter("all")}
-                        >
-                          عرض الكل
-                        </button>
-                      </div>
-                      <div className={yearChipScrollClass}>
-                        {rgInsights.yearEntries.map(([year, count]) => {
-                          const active = rgYearFilter === String(year);
-                          return (
-                            <button
-                              key={year}
-                              type="button"
-                              onClick={() =>
-                                setRgYearFilter(active ? "all" : String(year))
-                              }
-                              className={cn(
-                                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 min-h-10 text-xs transition-colors touch-manipulation",
-                                active
-                                  ? "border-teal-600 bg-teal-600 text-white shadow-sm"
-                                  : "border-slate-200 bg-slate-50/80 text-slate-800 hover:border-teal-300 hover:bg-teal-50"
-                              )}
-                            >
-                              <span
-                                className="font-semibold tabular-nums"
-                                dir="ltr"
-                              >
-                                {year}
-                              </span>
-                              <span
-                                className={cn(
-                                  "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
-                                  active
-                                    ? "bg-white/20 text-white"
-                                    : "bg-white text-slate-700 border border-slate-200"
-                                )}
-                              >
-                                {count}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  ) : null}
-
-                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                      <div>
-                        <h2 className="text-sm font-semibold text-slate-900">
-                          قائمة البحوث
-                        </h2>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {rgPayload.itemsRetrieved} بحث
-                          {rgPayload.itemsTruncated ? " · عرض جزئي" : ""}
-                          {rgPayload.metricsSource === "screenshot_dom"
-                            ? " · من ملف ResearchGate"
-                            : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      <div className="relative flex-1 min-w-0">
-                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <Input
-                          value={rgQ}
-                          onChange={(e) => setRgQ(e.target.value)}
-                          placeholder="بحث في العناوين أو النوع أو المؤلفين…"
-                          className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
-                        />
-                      </div>
-                      <div className={mobileFilterRowClass}>
-                        <select
-                          className={mobileSelectClass}
-                          value={rgYearFilter}
-                          onChange={(e) => setRgYearFilter(e.target.value)}
-                        >
-                          <option value="all">كل السنوات</option>
-                          <option value="unknown">بدون سنة</option>
-                          {rgInsights.yearEntries.map(([y, c]) => (
-                            <option key={y} value={String(y)}>
-                              {y} ({c})
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className={mobileSelectClass}
-                          value={rgSortKey}
-                          onChange={(e) =>
-                            setRgSortKey(
-                              e.target.value as "year" | "citations" | "reads"
-                            )
-                          }
-                        >
-                          <option value="year">ترتيب: السنة</option>
-                          <option value="citations">ترتيب: Citations</option>
-                          <option value="reads">ترتيب: Reads</option>
-                        </select>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
-                          onClick={() =>
-                            setRgYearSort((s) => (s === "desc" ? "asc" : "desc"))
-                          }
-                        >
-                          <ArrowDownUp className="h-3.5 w-3.5" />
-                          {rgYearSort === "desc" ? "تنازلي" : "تصاعدي"}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={cn("gap-1.5 border-slate-200", mobileBtnClass)}
-                          onClick={exportRgExcel}
-                          disabled={!filteredRgItems.length}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Excel
-                        </Button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-500">
-                      عرض{" "}
-                      <span className="font-semibold tabular-nums text-slate-800">
-                        {filteredRgItems.length}
-                      </span>{" "}
-                      من{" "}
-                      <span className="font-semibold tabular-nums text-slate-800">
-                        {rgPayload.itemsRetrieved}
-                      </span>
-                    </p>
-
-                    <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
-                      <table className="w-full min-w-[980px] text-sm">
-                        <thead className="bg-teal-50/70 text-slate-700">
-                          <tr className="border-b border-slate-200">
-                            <th className="px-3 py-2.5 text-right font-medium w-10">
-                              #
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium">
-                              العنوان والتفاصيل
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-28">
-                              النوع
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-32">
-                              التاريخ
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-24">
-                              Reads
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium w-24">
-                              Citations
-                            </th>
-                            <th className="px-3 py-2.5 text-right font-medium min-w-[160px]">
-                              المؤلفون
-                            </th>
-                            <th className="px-3 py-2.5 text-center font-medium w-14">
-                              رابط
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredRgItems.map((item, idx) => {
-                            const rowKey = `${item.url || item.title}-${idx}`;
-                            const expanded = Boolean(rgExpanded[rowKey]);
-                            const hasExtra =
-                              Boolean(item.description) ||
-                              item.authors.length > 2;
-                            return (
-                              <tr
-                                key={rowKey}
-                                className="border-b border-slate-100 align-top hover:bg-teal-50/30"
-                              >
-                                <td className="px-3 py-3 tabular-nums text-slate-400">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-3 py-3">
-                                  <p
-                                    className="font-medium text-slate-900 leading-snug"
-                                    dir="ltr"
-                                  >
-                                    {item.title}
-                                  </p>
-                                  {item.description ? (
-                                    <p
-                                      className={cn(
-                                        "mt-1.5 text-xs text-slate-600 leading-relaxed",
-                                        expanded ? "" : "line-clamp-2"
-                                      )}
-                                      dir="ltr"
-                                    >
-                                      {item.description}
-                                    </p>
-                                  ) : null}
-                                  {hasExtra ? (
-                                    <button
-                                      type="button"
-                                      className="mt-1.5 text-[11px] text-teal-700 hover:underline"
-                                      onClick={() =>
-                                        setRgExpanded((prev) => ({
-                                          ...prev,
-                                          [rowKey]: !prev[rowKey],
-                                        }))
-                                      }
-                                    >
-                                      {expanded
-                                        ? "إخفاء التفاصيل"
-                                        : "عرض التفاصيل"}
-                                    </button>
-                                  ) : null}
-                                </td>
-                                <td className="px-3 py-3">
-                                  {item.type ? (
-                                    <span
-                                      className="inline-flex rounded-md border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-900"
-                                      dir="ltr"
-                                    >
-                                      {item.type}
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-300">—</span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-3" dir="ltr">
-                                  <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                                    {item.publicationDate ||
-                                      cellText(item.year)}
-                                  </span>
-                                </td>
-                                <td
-                                  className="px-3 py-3 tabular-nums text-slate-800"
-                                  dir="ltr"
-                                >
-                                  {item.reads != null ? item.reads : "—"}
-                                </td>
-                                <td
-                                  className="px-3 py-3 tabular-nums text-slate-800"
-                                  dir="ltr"
-                                >
-                                  {item.citations != null
-                                    ? item.citations
-                                    : "—"}
-                                </td>
-                                <td className="px-3 py-3 text-slate-600 max-w-[200px]">
-                                  {item.authors.length ? (
-                                    <span
-                                      className={cn(
-                                        "text-xs leading-relaxed",
-                                        expanded ? "" : "line-clamp-2"
-                                      )}
-                                      dir="ltr"
-                                      title={item.authors.join(", ")}
-                                    >
-                                      {item.authors.join(", ")}
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-300">—</span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-3 text-center">
-                                  {item.url ? (
-                                    <a
-                                      href={item.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-teal-700 hover:bg-teal-100"
-                                      aria-label="فتح البحث"
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5" />
-                                    </a>
-                                  ) : (
-                                    <span className="text-slate-300">—</span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                      {!filteredRgItems.length ? (
-                        <p className="text-sm text-slate-500 py-8 text-center">
-                          لا توجد بحوث مطابقة للفلاتر الحالية.
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="md:hidden space-y-3">
-                      {filteredRgItems.map((item, idx) => (
-                        <RgItemMobileCard
-                          key={`${item.url || item.title}-m-${idx}`}
-                          item={item}
-                          index={idx + 1}
-                        />
-                      ))}
-                      {!filteredRgItems.length ? (
-                        <p className="text-sm text-slate-500 py-6 text-center">
-                          لا توجد بحوث للعرض حالياً.
-                        </p>
-                      ) : null}
-                    </div>
-                  </section>
-                </>
-              ) : (
-                <div className={`${cardShell} p-5 text-sm text-slate-600`}>
-                  لا توجد بيانات ResearchGate مخزّنة. اضغط تحديث بعد التأكد من
-                  الرابط.
                 </div>
               )}
             </>

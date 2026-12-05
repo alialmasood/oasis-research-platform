@@ -10,6 +10,7 @@ import {
   filterExtractedOnly,
   type ExtractedPublication,
 } from "@/lib/research/extractedPublicationsShared";
+import { isResearchGateSourceEnabled } from "./flags";
 import { readAllSourceCaches, toSourceView } from "./cache";
 import type {
   IndependentSource,
@@ -17,12 +18,17 @@ import type {
   SourceProfileView,
 } from "./types";
 
-const ALL_SOURCES: IndependentSource[] = [
-  "ORCID",
-  "SCOPUS",
-  "RESEARCHGATE",
-  "GOOGLE_SCHOLAR",
-];
+function activeSources(): IndependentSource[] {
+  const sources: IndependentSource[] = [
+    "ORCID",
+    "SCOPUS",
+    "GOOGLE_SCHOLAR",
+  ];
+  if (isResearchGateSourceEnabled()) {
+    sources.splice(2, 0, "RESEARCHGATE");
+  }
+  return sources;
+}
 
 type ActiveSource = "ORCID" | "SCOPUS" | "RESEARCHGATE" | "GOOGLE_SCHOLAR";
 
@@ -60,7 +66,7 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
   const rows = await readAllSourceCaches(userId);
   const freshMap = new Map(rows.map((r) => [r.source, r]));
 
-  const sources: SourceProfileView[] = ALL_SOURCES.map((source) => {
+  const sources: SourceProfileView[] = activeSources().map((source) => {
     const key = source as ActiveSource;
     const row = freshMap.get(source) ?? null;
     const view = toSourceView(row, currentIds[key]);

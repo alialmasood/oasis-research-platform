@@ -15,6 +15,7 @@ import {
   getGoogleScholarScreenshotTtlMs,
   getWosScreenshotOcrTtlMs,
   isScopusScreenshotOcrEnabled,
+  isResearchGateSourceEnabled,
   isResearchGateScreenshotEnabled,
   isGoogleScholarScreenshotEnabled,
   isWosScreenshotOcrEnabled,
@@ -190,6 +191,25 @@ export async function syncIndependentSource(args: {
   reason?: string;
   view: SourceProfileView;
 }> {
+  if (args.source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
+    return {
+      ok: false,
+      reason: "feature_disabled",
+      view: {
+        source: "RESEARCHGATE",
+        externalId: null,
+        profileUrl: null,
+        status: "UNAVAILABLE",
+        syncing: false,
+        fetchedAt: null,
+        expiresAt: null,
+        errorCode: "RESEARCHGATE_DISABLED",
+        errorMessage: "مصدر ResearchGate معطّل مؤقتاً.",
+        payload: null,
+      },
+    };
+  }
+
   const links = await prisma.researcherLinks.findUnique({
     where: { userId: args.userId },
     select: {
@@ -929,6 +949,9 @@ export async function syncChangedSourceLinks(args: {
   ];
 
   for (const { source, before, after, rawChanged } of pairs) {
+    if (source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
+      continue;
+    }
     const idChanged = (before || null) !== (after || null);
     if (!idChanged && !rawChanged) continue;
     changed.push(source);

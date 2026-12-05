@@ -90,10 +90,23 @@ export function getWosScreenshotOcrTtlMs(
   return 10 * dayMs;
 }
 
-/** ResearchGate profile header capture (DOM / screenshot). */
+/**
+ * ResearchGate as an independent source (UI + sync).
+ * Default OFF — RG blocks automated capture with Verification/CAPTCHA.
+ * Re-enable only with an explicit RESEARCHGATE_SOURCE_ENABLED=true.
+ */
+export function isResearchGateSourceEnabled(
+  env: SourceProfilesEnv = process.env
+): boolean {
+  const raw = (env.RESEARCHGATE_SOURCE_ENABLED || "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+/** ResearchGate profile header capture (DOM / screenshot). Requires source enabled. */
 export function isResearchGateScreenshotEnabled(
   env: SourceProfilesEnv = process.env
 ): boolean {
+  if (!isResearchGateSourceEnabled(env)) return false;
   const raw = (env.RESEARCHGATE_SCREENSHOT_ENABLED || "").trim().toLowerCase();
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }

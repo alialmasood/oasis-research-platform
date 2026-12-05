@@ -4,6 +4,7 @@ export {
   getSourceProfileManualCooldownMs,
   isScopusScreenshotOcrEnabled,
   getScopusScreenshotOcrTtlMs,
+  isResearchGateSourceEnabled,
   isResearchGateScreenshotEnabled,
   getResearchGateScreenshotTtlMs,
   isGoogleScholarScreenshotEnabled,

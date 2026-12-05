@@ -110,14 +110,16 @@ describe("identity isolation in cache views", () => {
 });
 
 describe("source independence contract", () => {
-  it("defines four independent source keys only", () => {
+  it("defines independent source keys without OpenAlex/S2", () => {
     const sources = [
       "ORCID",
       "SCOPUS",
       "RESEARCHGATE",
       "GOOGLE_SCHOLAR",
     ] as const;
-    assert.equal(sources.length, 4);
+    assert.ok(sources.includes("ORCID"));
+    assert.ok(sources.includes("SCOPUS"));
+    assert.ok(sources.includes("GOOGLE_SCHOLAR"));
     assert.ok(!sources.includes("OPENALEX" as never));
     assert.ok(!sources.includes("SEMANTIC_SCHOLAR" as never));
   });

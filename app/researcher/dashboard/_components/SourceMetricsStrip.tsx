@@ -43,16 +43,6 @@ const SOURCES = [
     pubsLabel: "Documents",
   },
   {
-    key: "researchGate" as const,
-    label: "ResearchGate",
-    shortLabel: "RG",
-    accent: "border-teal-200 bg-teal-50/70",
-    badge: "bg-teal-600 text-white",
-    value: "text-teal-950",
-    muted: "text-teal-800/70",
-    pubsLabel: "Research",
-  },
-  {
     key: "googleScholar" as const,
     label: "Google Scholar",
     shortLabel: "Scholar",
