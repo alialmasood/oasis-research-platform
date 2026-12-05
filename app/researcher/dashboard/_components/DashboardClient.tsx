@@ -53,8 +53,28 @@ function asMetric(value: unknown): NullableMetricLike {
   return value as NullableMetricLike;
 }
 
+function statusLabelOf(status: unknown): string | null {
+  switch (status) {
+    case "READY":
+      return "جاهز";
+    case "MISSING_LINK":
+      return "بلا رابط";
+    case "SYNCING":
+      return "تحديث";
+    case "STALE":
+      return "يحتاج تحديثاً";
+    case "UNAVAILABLE":
+      return "غير متاح";
+    case "ERROR":
+      return "خطأ";
+    default:
+      return null;
+  }
+}
+
 function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
   const next: DashboardSourceMetrics = {
+    orcid: { ...EMPTY_SOURCE_METRICS.orcid },
     scopus: { ...EMPTY_SOURCE_METRICS.scopus },
     googleScholar: { ...EMPTY_SOURCE_METRICS.googleScholar },
   };
@@ -63,24 +83,53 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
     if (!raw || typeof raw !== "object") continue;
     const view = raw as {
       source?: string;
+      status?: string;
       payload?: Record<string, unknown> | null;
     };
+    const statusLabel = statusLabelOf(view.status);
     const payload = view.payload;
+
+    if (view.source === "ORCID") {
+      next.orcid.statusLabel = statusLabel;
+      if (payload && typeof payload === "object" && payload.source === "ORCID") {
+        const works = Array.isArray(payload.works) ? payload.works : [];
+        const totalWorks =
+          typeof payload.totalWorks === "number" &&
+          Number.isFinite(payload.totalWorks)
+            ? payload.totalWorks
+            : works.length;
+        const withDoi = works.filter((w) => {
+          if (!w || typeof w !== "object") return false;
+          const doi = (w as { doi?: unknown }).doi;
+          return typeof doi === "string" && doi.trim().length > 0;
+        }).length;
+        next.orcid = {
+          works: totalWorks > 0 ? totalWorks : works.length || null,
+          withDoi: withDoi > 0 ? withDoi : works.length ? 0 : null,
+          statusLabel,
+        };
+      }
+      continue;
+    }
+
     if (!payload || typeof payload !== "object") continue;
 
     if (view.source === "SCOPUS" && payload.source === "SCOPUS") {
-      next.scopus = {
-        hIndex: metricNum(asMetric(payload.hIndex)),
-        citations: metricNum(asMetric(payload.citationsCount)),
-        publications: metricNum(asMetric(payload.documentsCount)),
-      };
-      if (next.scopus.publications == null) {
+      let publications = metricNum(asMetric(payload.documentsCount));
+      if (publications == null) {
         const retrieved = payload.documentsRetrieved;
-        next.scopus.publications =
+        publications =
           typeof retrieved === "number" && Number.isFinite(retrieved)
             ? retrieved
             : null;
       }
+      next.scopus = {
+        hIndex: metricNum(asMetric(payload.hIndex)),
+        citations: metricNum(asMetric(payload.citationsCount)),
+        publications,
+        citingDocuments: metricNum(asMetric(payload.citingDocumentsCount)),
+        statusLabel,
+      };
     }
 
     if (view.source === "GOOGLE_SCHOLAR" && payload.source === "GOOGLE_SCHOLAR") {
@@ -91,7 +140,11 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
           typeof payload.publicationsRetrieved === "number" &&
           Number.isFinite(payload.publicationsRetrieved)
             ? payload.publicationsRetrieved
-            : null,
+            : Array.isArray(payload.publications)
+              ? payload.publications.length
+              : null,
+        i10: metricNum(asMetric(payload.i10IndexAll)),
+        statusLabel,
       };
     }
   }
@@ -243,12 +296,22 @@ export function DashboardClient({
       if (fromProfiles) {
         setSourceMetrics({
           ...fromProfiles,
-          scopus: fallbackScopus ?? fromProfiles.scopus,
+          scopus: fallbackScopus
+            ? {
+                ...fromProfiles.scopus,
+                ...fallbackScopus,
+                citingDocuments: fromProfiles.scopus.citingDocuments,
+                statusLabel: fromProfiles.scopus.statusLabel,
+              }
+            : fromProfiles.scopus,
         });
       } else if (fallbackScopus) {
         setSourceMetrics({
           ...EMPTY_SOURCE_METRICS,
-          scopus: fallbackScopus,
+          scopus: {
+            ...EMPTY_SOURCE_METRICS.scopus,
+            ...fallbackScopus,
+          },
         });
       }
     })();
