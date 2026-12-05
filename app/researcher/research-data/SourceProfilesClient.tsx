@@ -1298,7 +1298,8 @@ export function SourceProfilesClient() {
 
   const tabTriggerClass = cn(
     "min-h-11 flex-1 flex-col gap-0.5 rounded-lg px-0.5 py-2 text-[10px] font-medium touch-manipulation",
-    "sm:min-h-0 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm"
+    "sm:min-h-0 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm",
+    "sm:border-0 sm:bg-transparent sm:text-muted-foreground sm:shadow-none"
   );
 
   return (
@@ -1311,7 +1312,11 @@ export function SourceProfilesClient() {
           البيانات البحثية
         </h1>
         <p className="text-sm text-slate-500 line-clamp-2 sm:line-clamp-none">
-          نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle Scholar.
+          <span className="sm:hidden">ملخص موحّد من ORCID وScopus وScholar.</span>
+          <span className="hidden sm:inline">
+            نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle
+            Scholar.
+          </span>
         </p>
       </div>
 
@@ -1332,12 +1337,20 @@ export function SourceProfilesClient() {
                 ملخص سريع عبر المصادر
               </h2>
               <p className="text-[11px] text-slate-500">
-                مقارنة مؤشرات ORCID وScopus وGoogle Scholar
+                <span className="sm:hidden">مقارنة مؤشرات المصادر</span>
+                <span className="hidden sm:inline">
+                  مقارنة مؤشرات ORCID وScopus وGoogle Scholar
+                </span>
               </p>
             </div>
           </div>
           <p className="text-xs text-slate-500 sm:shrink-0">
-            {overviewSummary.readyCount}/3 مصادر جاهزة
+            <span className="sm:hidden">
+              {overviewSummary.readyCount}/3 جاهزة
+            </span>
+            <span className="hidden sm:inline">
+              {overviewSummary.readyCount}/3 مصادر جاهزة
+            </span>
           </p>
         </div>
 
@@ -1501,7 +1514,9 @@ export function SourceProfilesClient() {
               value="overview"
               className={cn(
                 tabTriggerClass,
-                "data-[state=active]:bg-slate-900 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                "border border-slate-300/80 bg-slate-200/60 text-slate-700",
+                "data-[state=active]:border-slate-900 data-[state=active]:bg-slate-900 data-[state=active]:text-white data-[state=active]:shadow-sm",
+                "sm:data-[state=active]:bg-slate-900 sm:data-[state=active]:text-white"
               )}
             >
               <LayoutDashboard className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -1512,7 +1527,9 @@ export function SourceProfilesClient() {
               value="orcid"
               className={cn(
                 tabTriggerClass,
-                "data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                "border border-[#A6CE39]/50 bg-[#A6CE39]/15 text-[#5f7a1a]",
+                "data-[state=active]:border-[#A6CE39] data-[state=active]:bg-[#A6CE39] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                "sm:data-[state=active]:bg-emerald-600 sm:data-[state=active]:text-white sm:data-[state=active]:border-transparent"
               )}
             >
               <BookOpen className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -1522,7 +1539,9 @@ export function SourceProfilesClient() {
               value="scopus"
               className={cn(
                 tabTriggerClass,
-                "data-[state=active]:bg-orange-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                "border border-[#E9711C]/45 bg-[#E9711C]/12 text-[#b85a14]",
+                "data-[state=active]:border-[#E9711C] data-[state=active]:bg-[#E9711C] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                "sm:data-[state=active]:bg-orange-600 sm:data-[state=active]:text-white sm:data-[state=active]:border-transparent"
               )}
             >
               <FileText className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -1532,7 +1551,9 @@ export function SourceProfilesClient() {
               value="scholar"
               className={cn(
                 tabTriggerClass,
-                "data-[state=active]:bg-sky-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                "border border-[#4285F4]/45 bg-[#4285F4]/12 text-[#2b5bb8]",
+                "data-[state=active]:border-[#4285F4] data-[state=active]:bg-[#4285F4] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                "sm:data-[state=active]:bg-sky-600 sm:data-[state=active]:text-white sm:data-[state=active]:border-transparent"
               )}
             >
               <GraduationCap className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
