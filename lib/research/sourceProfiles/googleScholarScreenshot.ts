@@ -542,7 +542,13 @@ export async function runGoogleScholarScreenshotDomAttempt(
   ) {
     return fromText;
   }
-  if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
+  // fetch()-level 403/429 must NOT abort Playwright (headed session may work).
+  if (
+    fromText &&
+    !fromText.ok &&
+    fromText.failure.kind !== "access_denied" &&
+    !isRetryableCaptureFailure(fromText.failure)
+  ) {
     return fromText;
   }
   const textFallback = fromText?.ok ? fromText : null;

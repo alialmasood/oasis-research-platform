@@ -680,7 +680,15 @@ async function main() {
       .click({ timeout: 2500 })
       .catch(() => undefined);
 
+    // Soft retry: reload once and dismiss cookies — some RG 403s clear after
+    // the persistent Chrome profile warms up.
     let ready = await hasProfileMetrics(page);
+    if (!ready) {
+      await page.waitForTimeout(2500);
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => undefined);
+      await page.waitForTimeout(3000);
+      ready = await hasProfileMetrics(page);
+    }
     if (!ready) {
       if (args.waitHuman && !args.headless) {
         ready = await waitForHuman(page, {
@@ -689,6 +697,8 @@ async function main() {
         });
       } else {
         const gate = await detectGate(page, status);
+        // Keep body text even on soft failures — wrapper may still parse pubs.
+        const blockedBody = await pageBodyText(page);
         if (!textOnly) {
           screenshotPath = path.join(
             OUT_DIR,
@@ -707,6 +717,7 @@ async function main() {
           finalUrl: page.url(),
           gate: gate || { kind: "metrics_missing", detail: "header metrics not found" },
           screenshot: screenshotPath,
+          bodyText: String(blockedBody || "").slice(0, 120_000),
           reason:
             "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once.",
           elapsedMs: Date.now() - started,

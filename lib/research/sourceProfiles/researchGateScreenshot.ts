@@ -468,7 +468,14 @@ export async function runResearchGateScreenshotDomAttempt(
   if (fromText?.ok && (fromText.metrics.items?.length || 0) > 0) {
     return fromText;
   }
-  if (fromText && !fromText.ok && !isRetryableCaptureFailure(fromText.failure)) {
+  // fetch()-level 403/429 must NOT abort Playwright: a headed persistent
+  // browser profile may still open the page after a prior human unlock.
+  if (
+    fromText &&
+    !fromText.ok &&
+    fromText.failure.kind !== "access_denied" &&
+    !isRetryableCaptureFailure(fromText.failure)
+  ) {
     return fromText;
   }
   const textFallback = fromText?.ok ? fromText : null;

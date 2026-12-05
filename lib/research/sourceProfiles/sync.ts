@@ -234,9 +234,18 @@ export async function syncIndependentSource(args: {
   }
 
   const existing = await readSourceCache(args.userId, args.source);
+  // Cooldown only after a successful READY capture — failed/unavailable rows
+  // must remain immediately retriable (otherwise 429 blocks recovery forever).
+  const lastCaptureOk =
+    existing?.status === "READY" &&
+    existing.payload &&
+    typeof existing.payload === "object" &&
+    (existing.payload as { metricsSource?: string }).metricsSource ===
+      "screenshot_dom";
   if (
     !args.force &&
     args.trigger === "MANUAL" &&
+    lastCaptureOk &&
     existing?.externalId === externalId &&
     existing.fetchedAt &&
     Date.now() - existing.fetchedAt.getTime() < getSourceProfileManualCooldownMs()

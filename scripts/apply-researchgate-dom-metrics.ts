@@ -27,11 +27,13 @@ function parseArgs(argv: string[]) {
     profile: null as string | null,
     userId: null as string | null,
     fromPipeline: false,
+    fromTxt: null as string | null,
   };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === "--profile") out.profile = argv[++i] ?? null;
     if (argv[i] === "--userId") out.userId = argv[++i] ?? null;
     if (argv[i] === "--from-pipeline") out.fromPipeline = true;
+    if (argv[i] === "--from-txt") out.fromTxt = argv[++i] ?? null;
   }
   return out;
 }
@@ -63,12 +65,37 @@ async function loadFromPipeline(): Promise<{
   }
 }
 
+async function loadFromTxt(txtPath: string): Promise<ResearchGateDomMetrics | null> {
+  const { parseResearchGateProfileText } = await import(
+    "@/lib/research/sourceProfiles/researchGateTextParse"
+  );
+  const raw = await readFile(path.resolve(txtPath), "utf8");
+  const parsed = parseResearchGateProfileText(raw);
+  if (!parsed) return null;
+  return {
+    displayName: parsed.displayName,
+    affiliation: parsed.affiliation,
+    position: parsed.position,
+    verified: parsed.verified,
+    researchInterestScore: parsed.researchInterestScore,
+    citations: parsed.citations,
+    hIndex: parsed.hIndex,
+    reads: parsed.reads,
+    researchItemsCount: parsed.researchItemsCount,
+    items: parsed.items,
+    itemsTruncated: parsed.itemsTruncated,
+  };
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   let metrics: ResearchGateDomMetrics | null = null;
   let pipelineProfile: string | null = null;
 
-  if (args.fromPipeline) {
+  if (args.fromTxt) {
+    console.error("[apply-rg] parsing TXT…", args.fromTxt);
+    metrics = await loadFromTxt(args.fromTxt);
+  } else if (args.fromPipeline) {
     const loaded = await loadFromPipeline();
     metrics = loaded?.metrics ?? null;
     pipelineProfile = loaded?.profile ?? null;
