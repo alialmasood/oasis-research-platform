@@ -141,25 +141,69 @@ function SourceToolbar({
   refreshing: boolean;
   onRefresh: () => void;
 }) {
+  const lastOk =
+    view.fetchedAt && view.status === "READY"
+      ? new Date(view.fetchedAt)
+      : null;
+  const lastOkMobile = lastOk
+    ? lastOk.toLocaleDateString("ar-IQ")
+    : "—";
+  const lastOkDesktop = lastOk
+    ? lastOk.toLocaleString("ar-IQ")
+    : "—";
+  const profileHref =
+    view.profileUrl ||
+    (view.payload && "profileUrl" in view.payload
+      ? view.payload.profileUrl
+      : null);
+
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-      <div className="space-y-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700">
+    <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+      <div className="space-y-1.5 min-w-0 flex-1">
+        {/* هاتف: حالة + آخر تحديث + المعرف في سطر واحد */}
+        <div className="flex sm:hidden items-center gap-1.5 min-w-0 text-[11px]">
+          <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700">
             {statusLabel(view)}
           </span>
+          <span className="text-slate-300 shrink-0" aria-hidden>
+            ·
+          </span>
+          <span className="text-slate-500 shrink-0 whitespace-nowrap">
+            {lastOkMobile}
+          </span>
           {view.externalId ? (
-            <span className="text-xs text-slate-500 font-mono" dir="ltr">
-              {view.externalId}
-            </span>
+            <>
+              <span className="text-slate-300 shrink-0" aria-hidden>
+                ·
+              </span>
+              <span
+                className="min-w-0 truncate font-mono text-[10px] text-slate-500"
+                dir="ltr"
+                title={view.externalId}
+              >
+                {view.externalId}
+              </span>
+            </>
           ) : null}
         </div>
-        <p className="text-xs text-slate-500">
-          آخر تحديث ناجح:{" "}
-          {view.fetchedAt && view.status === "READY"
-            ? new Date(view.fetchedAt).toLocaleString("ar-IQ")
-            : "—"}
-        </p>
+
+        {/* حاسوب: التخطيط السابق */}
+        <div className="hidden sm:block space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700">
+              {statusLabel(view)}
+            </span>
+            {view.externalId ? (
+              <span className="text-xs text-slate-500 font-mono" dir="ltr">
+                {view.externalId}
+              </span>
+            ) : null}
+          </div>
+          <p className="text-xs text-slate-500">
+            آخر تحديث ناجح: {lastOkDesktop}
+          </p>
+        </div>
+
         {view.errorMessage ? (
           <p className="text-xs text-amber-800 flex items-start gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -167,34 +211,36 @@ function SourceToolbar({
           </p>
         ) : null}
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:shrink-0 w-full sm:w-auto">
-        {view.profileUrl || (view.payload && "profileUrl" in view.payload) ? (
+
+      {/* هاتف: تحديث + الملف الأصلي في سطر واحد | حاسوب: كما كان */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:shrink-0 sm:w-auto w-full">
+        {profileHref ? (
           <Button
             asChild
             variant="outline"
             size="sm"
-            className={cn("gap-1.5", mobileBtnClass)}
+            className={cn(
+              "gap-1.5 h-10 touch-manipulation sm:h-9",
+              "w-full sm:w-auto"
+            )}
           >
-            <a
-              href={
-                view.profileUrl ||
-                (view.payload && "profileUrl" in view.payload
-                  ? view.payload.profileUrl
-                  : "#")
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={profileHref} target="_blank" rel="noreferrer">
               الملف الأصلي
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </Button>
-        ) : null}
+        ) : (
+          <span className="sm:hidden" />
+        )}
         <Button
           size="sm"
           onClick={onRefresh}
           disabled={refreshing || view.syncing}
-          className={cn("gap-1.5", mobileBtnClass)}
+          className={cn(
+            "gap-1.5 h-10 touch-manipulation sm:h-9",
+            "w-full sm:w-auto",
+            !profileHref && "col-span-2 sm:col-span-1"
+          )}
         >
           {refreshing || view.syncing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -3282,18 +3328,22 @@ export function SourceProfilesClient() {
                       </div>
                     ) : null}
 
-                    <div className="overflow-x-auto rounded-xl border border-sky-100 bg-white/80">
-                      <table className="w-full min-w-[420px] text-sm" dir="ltr">
+                    <div className="rounded-xl border border-sky-100 bg-white/80 overflow-hidden sm:overflow-x-auto">
+                      <table
+                        className="w-full table-fixed sm:table-auto sm:min-w-[420px] text-sm"
+                        dir="ltr"
+                      >
                         <thead>
                           <tr className="border-b border-sky-100 bg-sky-50/60 text-slate-600">
-                            <th className="px-3 py-2.5 text-start font-medium">
+                            <th className="px-2 sm:px-3 py-2 sm:py-2.5 text-start font-medium w-[36%]">
                               المؤشر
                             </th>
-                            <th className="px-3 py-2.5 text-center font-medium w-28">
+                            <th className="px-2 sm:px-3 py-2 sm:py-2.5 text-center font-medium w-[32%] sm:w-28">
                               All
                             </th>
-                            <th className="px-3 py-2.5 text-center font-medium w-28">
-                              Since recent
+                            <th className="px-2 sm:px-3 py-2 sm:py-2.5 text-center font-medium w-[32%] sm:w-28">
+                              <span className="sm:hidden">Recent</span>
+                              <span className="hidden sm:inline">Since recent</span>
                             </th>
                           </tr>
                         </thead>
@@ -3321,13 +3371,13 @@ export function SourceProfilesClient() {
                               key={row.label}
                               className="border-b border-slate-100 last:border-0"
                             >
-                              <td className="px-3 py-2.5 font-medium text-slate-700">
+                              <td className="px-2 sm:px-3 py-2 sm:py-2.5 font-medium text-slate-700">
                                 {row.label}
                               </td>
-                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-sky-950">
+                              <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center text-base sm:text-lg font-semibold tabular-nums text-sky-950">
                                 {metricValue(row.all) ?? "—"}
                               </td>
-                              <td className="px-3 py-2.5 text-center text-lg font-semibold tabular-nums text-slate-700">
+                              <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center text-base sm:text-lg font-semibold tabular-nums text-slate-700">
                                 {metricValue(row.recent) ?? "—"}
                               </td>
                             </tr>
@@ -3583,8 +3633,9 @@ export function SourceProfilesClient() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      <div className="relative flex-1 min-w-0">
+                    {/* هاتف: بحث / فلاتر / أزرار بأسطر منفصلة | حاسوب: صف مدمج */}
+                    <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
+                      <div className="relative w-full min-w-0 lg:flex-1">
                         <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
                           value={gsQ}
@@ -3593,7 +3644,58 @@ export function SourceProfilesClient() {
                           className="h-11 sm:h-10 pr-9 border-slate-200 touch-manipulation"
                         />
                       </div>
-                      <div className={mobileFilterRowClass}>
+
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
+                        <select
+                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs touch-manipulation"
+                          value={gsYearFilter}
+                          onChange={(e) => setGsYearFilter(e.target.value)}
+                        >
+                          <option value="all">كل السنوات</option>
+                          <option value="unknown">بدون سنة</option>
+                          {gsYearStats.map(([y, c]) => (
+                            <option key={y} value={String(y)}>
+                              {y} ({c})
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs touch-manipulation"
+                          value={gsSortKey}
+                          onChange={(e) =>
+                            setGsSortKey(e.target.value as "year" | "citedBy")
+                          }
+                        >
+                          <option value="citedBy">الاستشهادات</option>
+                          <option value="year">السنة</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 sm:hidden">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-slate-200 rounded-lg touch-manipulation"
+                          onClick={() =>
+                            setGsYearSort((s) => (s === "desc" ? "asc" : "desc"))
+                          }
+                        >
+                          <ArrowDownUp className="h-3.5 w-3.5" />
+                          {gsYearSort === "desc" ? "تنازلي" : "تصاعدي"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-10 gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:bg-emerald-50 rounded-lg touch-manipulation"
+                          onClick={exportGsExcel}
+                          disabled={!filteredGsPubs.length}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Excel
+                        </Button>
+                      </div>
+
+                      <div className={cn("hidden sm:flex", mobileFilterRowClass)}>
                         <select
                           className={mobileSelectClass}
                           value={gsYearFilter}
