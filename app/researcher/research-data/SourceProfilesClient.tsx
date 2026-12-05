@@ -3695,7 +3695,7 @@ export function SourceProfilesClient() {
                         </Button>
                       </div>
 
-                      <div className={cn("hidden sm:flex", mobileFilterRowClass)}>
+                      <div className="hidden sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                         <select
                           className={mobileSelectClass}
                           value={gsYearFilter}
