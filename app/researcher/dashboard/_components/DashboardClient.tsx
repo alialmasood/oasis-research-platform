@@ -734,8 +734,6 @@ export function DashboardClient({
           </CardHeader>
           <CardContent className="space-y-3 md:space-y-4 px-0 pb-0 pt-0 gap-0">
             <KpiRow
-              currentScore={kpiData.currentScore}
-              previousScore={kpiData.previousScore}
               topIndexing={kpiData.topIndexing}
               topActivity={kpiData.topActivity}
               lastUpdate={kpiData.lastUpdate}
