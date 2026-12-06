@@ -153,8 +153,8 @@ export function ResearcherLayoutClient({
 
         {/* Page Content - Container with max-width */}
         {/* لوحة التحكم على الموبايل فقط: بدون حشو أفقي لضمان امتداد الأقسام من الجهتين */}
-        {/* pt للهيدر (3.5rem) + الشريط الإخباري (2.25rem) على الهاتف */}
-        <main className="flex-1 overflow-y-auto pt-[5.75rem] md:pt-0">
+        {/* pt للهيدر (3.5rem) + الشريط الإخباري (2.25rem) + safe-area أعلى iOS/PWA */}
+        <main className="flex-1 overflow-y-auto pt-[calc(5.75rem+env(safe-area-inset-top,0px))] md:pt-0">
           <div
             className={cn(
               "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] mx-auto py-4 lg:py-5",

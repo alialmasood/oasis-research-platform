@@ -41,7 +41,7 @@ export function AdminHeader({ userName, avatarUrl }: AdminHeaderProps) {
   };
 
   return (
-    <header className="w-full flex-shrink-0 border-b border-gray-200/60 bg-white/95 shadow-sm backdrop-blur-md md:bg-white/80">
+    <header className="w-full flex-shrink-0 border-b border-gray-200/60 bg-white/95 shadow-sm backdrop-blur-md pt-[env(safe-area-inset-top,0px)] md:bg-white/80 md:pt-0">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 w-full">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>

@@ -136,7 +136,7 @@ export function Header({
   };
 
   return (
-    <header className="border-b border-gray-200/60 bg-white/95 backdrop-blur-md shadow-sm w-full flex-shrink-0 md:bg-white/80">
+    <header className="border-b border-gray-200/60 bg-white/95 backdrop-blur-md shadow-sm w-full flex-shrink-0 pt-[env(safe-area-inset-top,0px)] md:bg-white/80 md:pt-0">
       <div className="flex h-14 md:h-16 items-center justify-between gap-2 md:gap-4 px-3 md:px-6 w-full">
         {/* موبايل: زر القائمة + عنوان الصفحة بجانب بعض. حاسوب: العنوان فقط (القائمة مخفية) */}
         <div className="flex items-center gap-1.5 md:gap-4 min-w-0">
@@ -153,7 +153,7 @@ export function Header({
             </SheetTrigger>
             <SheetContent
               side="right"
-              className="w-[min(100vw-2.5rem,20rem)] max-w-[20rem] p-0 gap-0 border-l border-slate-200 [&>button]:left-3 [&>button]:right-auto [&>button]:top-3.5 [&>button]:rounded-lg [&>button]:p-1.5 [&>button]:bg-slate-50 [&>button]:opacity-100"
+              className="w-[min(100vw-2.5rem,20rem)] max-w-[20rem] p-0 gap-0 border-l border-slate-200 pt-[env(safe-area-inset-top,0px)] [&>button]:left-3 [&>button]:right-auto [&>button]:top-[calc(0.875rem+env(safe-area-inset-top,0px))] [&>button]:rounded-lg [&>button]:p-1.5 [&>button]:bg-slate-50 [&>button]:opacity-100"
             >
               <MobileSidebar
                 user={{

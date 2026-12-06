@@ -44,7 +44,7 @@ export function AdminLayoutClient({ user, children }: AdminLayoutClientProps) {
           <AdminHeader userName={user.fullName} avatarUrl={user.avatarUrl} />
         </div>
 
-        <main className="flex-1 overflow-y-auto overflow-x-visible pt-16 md:pt-0">
+        <main className="flex-1 overflow-y-auto overflow-x-visible pt-[calc(4rem+env(safe-area-inset-top,0px))] md:pt-0">
           <div
             className={cn(
               "mx-auto py-4 lg:py-5",
