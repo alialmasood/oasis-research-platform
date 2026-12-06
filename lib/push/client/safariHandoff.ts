@@ -8,7 +8,10 @@ function isBlockedHandoffPath(pathname: string): boolean {
     pathname.startsWith("/_next/") ||
     pathname === "/sw.js" ||
     pathname === "/firebase-messaging-sw.js" ||
-    pathname.startsWith("/super-admin")
+    pathname.startsWith("/super-admin") ||
+    // Keep password-reset / auth recovery flows unintercepted by handoff targets
+    pathname === "/reset-password" ||
+    pathname.startsWith("/reset-password/")
   );
 }
 

@@ -14,6 +14,7 @@ describe("safariHandoff helpers", () => {
     );
     assert.equal(resolveSafariHandoffPath("/ios"), "/ios");
     assert.equal(resolveSafariHandoffPath("/api/push/status"), "/");
+    assert.equal(resolveSafariHandoffPath("/reset-password"), "/");
     assert.equal(resolveSafariHandoffPath("//evil.test"), "/");
     assert.equal(resolveSafariHandoffPath("https://evil.test"), "/");
   });

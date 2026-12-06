@@ -32,7 +32,7 @@ export type RuntimeCapabilitySnapshot = {
 };
 
 const IN_APP_BROWSER_RE =
-  /FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|Twitter|LinkedInApp|Snapchat|GSA\/|MicroMessenger|WKWebView/i;
+  /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|WhatsApp|Telegram|Twitter|LinkedInApp|Snapchat|GSA\/|MicroMessenger|Messenger|TikTok|BytedanceWebview|musical_ly|; wv\)/i;
 
 export function isAppleDeviceFromSnapshot(snap: Pick<
   RuntimeCapabilitySnapshot,
@@ -69,16 +69,26 @@ export function isStandaloneFromSnapshot(
   return false;
 }
 
-/** Safari on iOS/iPadOS (not Chrome/Firefox/Edge wrappers). */
+/**
+ * Real Safari on iOS/iPadOS.
+ * Many In-App WKWebViews include a bare "Safari/604.1" token without Version/
+ * and must NOT be treated as Safari.
+ */
 export function isSafariFromUa(userAgent: string): boolean {
   const ua = userAgent || "";
   if (!/Safari/i.test(ua)) return false;
-  // iOS alternative browsers
+  // Explicit alternate browsers / in-app shells
   if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//i.test(ua)) return false;
+  if (isLikelyInAppBrowserFromUa(ua)) return false;
   // Desktop Chromium also contains the Safari token
   if (/Chrome\//i.test(ua) && !/CriOS/i.test(ua)) return false;
   if (/Firefox\//i.test(ua) && !/FxiOS/i.test(ua)) return false;
   if (/Edg\//i.test(ua) && !/EdgiOS/i.test(ua)) return false;
+  // Genuine mobile Safari includes Version/N
+  const appleMobile =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (/Macintosh/i.test(ua) && /Mobile/i.test(ua));
+  if (appleMobile && !/Version\/\d+/i.test(ua)) return false;
   return true;
 }
 

@@ -1,33 +1,61 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { detectPushSupport } from "@/lib/push/client/support";
 import { PushActivationScreen } from "./PushActivationScreen";
 
+type Mode = "checking" | "pass" | "handoff" | "install";
+
+async function fetchGateActive(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/push/public-config", {
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { gateActive?: boolean };
+    return Boolean(data.gateActive);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Public entry wrapper: only intercepts Apple in-app / non-Safari browsers
- * so users arriving from WhatsApp/Telegram can open Safari before login.
- * Safari and non-Apple devices pass through unchanged.
+ * Public entry wrapper for Apple devices:
+ * 1) In-App / non-Safari → Safari handoff (before login)
+ * 2) Safari + mandatory push → install guide (before login)
+ * 3) Standalone / non-Apple / gate off → pass through
+ *
+ * Does not wrap password-reset routes (those pages are separate).
  */
 export function AppleEntryHandoff({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<"checking" | "pass" | "handoff">("checking");
+  const [mode, setMode] = useState<Mode>("checking");
 
-  const recheck = () => {
+  const recheck = useCallback(async () => {
     const support = detectPushSupport();
-    if (
-      support.isAppleDevice &&
-      !support.isStandalone &&
-      support.kind === "ios_open_in_safari"
-    ) {
+
+    if (!support.isAppleDevice || support.isStandalone) {
+      setMode("pass");
+      return;
+    }
+
+    if (support.kind === "ios_open_in_safari") {
       setMode("handoff");
       return;
     }
+
+    if (support.kind === "ios_requires_pwa") {
+      const gateActive = await fetchGateActive();
+      setMode(gateActive ? "install" : "pass");
+      return;
+    }
+
     setMode("pass");
-  };
+  }, []);
 
   useEffect(() => {
-    recheck();
-  }, []);
+    void recheck();
+  }, [recheck]);
 
   if (mode === "checking") {
     return (
@@ -37,7 +65,7 @@ export function AppleEntryHandoff({ children }: { children: ReactNode }) {
     );
   }
 
-  if (mode === "handoff") {
+  if (mode === "handoff" || mode === "install") {
     return (
       <Suspense
         fallback={
@@ -49,11 +77,13 @@ export function AppleEntryHandoff({ children }: { children: ReactNode }) {
         <PushActivationScreen
           busy={false}
           error={null}
-          supportKind="ios_open_in_safari"
+          supportKind={
+            mode === "handoff" ? "ios_open_in_safari" : "ios_requires_pwa"
+          }
           permissionDenied={false}
           hideLogout
-          onActivate={recheck}
-          onRecheck={recheck}
+          onActivate={() => void recheck()}
+          onRecheck={() => void recheck()}
           onLogout={() => undefined}
         />
       </Suspense>

@@ -14,6 +14,10 @@ const IPHONE_CHROME =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/123.0.6312.52 Mobile/15E148 Safari/604.1";
 const IPHONE_WHATSAPP =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/24.0.0";
+const IPHONE_WKWEBVIEW_FAKE_SAFARI =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari/604.1";
+const IPHONE_TELEGRAM =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari/604.1 Telegram";
 const ANDROID_CHROME =
   "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36";
 const DESKTOP_CHROME =
@@ -41,7 +45,25 @@ describe("Apple / Safari detection", () => {
     assert.equal(isSafariFromUa(IPHONE_SAFARI), true);
     assert.equal(isSafariFromUa(IPHONE_CHROME), false);
     assert.equal(isLikelyInAppBrowserFromUa(IPHONE_WHATSAPP), true);
+    assert.equal(isSafariFromUa(IPHONE_WHATSAPP), false);
     assert.equal(isSafariFromUa(DESKTOP_CHROME), false);
+  });
+
+  it("does not treat WKWebView Safari token without Version/ as Safari", () => {
+    assert.equal(isSafariFromUa(IPHONE_WKWEBVIEW_FAKE_SAFARI), false);
+    assert.equal(
+      classifyPushSupport(snap({ userAgent: IPHONE_WKWEBVIEW_FAKE_SAFARI })).kind,
+      "ios_open_in_safari"
+    );
+  });
+
+  it("classifies Telegram in-app as Safari handoff", () => {
+    assert.equal(isLikelyInAppBrowserFromUa(IPHONE_TELEGRAM), true);
+    assert.equal(isSafariFromUa(IPHONE_TELEGRAM), false);
+    assert.equal(
+      classifyPushSupport(snap({ userAgent: IPHONE_TELEGRAM })).kind,
+      "ios_open_in_safari"
+    );
   });
 
   it("detects iPadOS desktop UA as Apple", () => {

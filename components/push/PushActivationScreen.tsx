@@ -12,7 +12,6 @@ import {
   LogOut,
   RefreshCw,
   Share,
-  Smartphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PushSupportKind } from "@/lib/push/client/support";
@@ -31,9 +30,7 @@ type Props = {
   onActivate: () => void;
   onRecheck: () => void;
   onLogout: () => void;
-  /** When true, hide logout (public /ios guide). */
   hideLogout?: boolean;
-  /** Optional one-shot auto Safari handoff for in-app browsers. */
   enableAutoSafariHandoff?: boolean;
 };
 
@@ -44,32 +41,42 @@ const BENEFITS = [
   "استلام الإشعارات حتى عند إغلاق المنصة.",
 ];
 
-const INSTALL_STEPS = [
-  {
-    icon: Smartphone,
-    text: "افتح المنصة باستخدام Safari.",
-  },
+/** Three install steps — only shown when already inside Safari. */
+const SAFARI_INSTALL_STEPS = [
   {
     icon: Share,
-    text: "اضغط على زر المشاركة في أسفل الشاشة.",
+    title: "اضغط المشاركة",
+    text: "من شريط Safari اضغط زر المشاركة (المربع والسهم للأعلى).",
   },
   {
     icon: Home,
-    text: "اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).",
-  },
-  {
-    icon: CheckCircle2,
-    text: "فعّل خيار Open as Web App إذا ظهر.",
-  },
-  {
-    icon: Smartphone,
-    text: "افتح المنصة من الأيقونة الجديدة على الشاشة الرئيسية.",
+    title: "أضف إلى الشاشة الرئيسية",
+    text: "اختر «إضافة إلى الشاشة الرئيسية»، ثم «إضافة»، وفعّل Open as Web App إذا ظهر.",
   },
   {
     icon: BellRing,
-    text: "فعّل الإشعارات عند فتح المنصة من الأيقونة.",
+    title: "افتح الأيقونة وفعّل الإشعارات",
+    text: "افتح «واحة الباحث» من الأيقونة الجديدة، ثم فعّل الإشعارات للمتابعة.",
   },
 ];
+
+function IosShareGlyph({ className }: { className?: string }) {
+  return (
+    <span
+      className={
+        className ??
+        "inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2563EB]/10 text-[#2563EB] ring-1 ring-[#2563EB]/20"
+      }
+      aria-hidden
+    >
+      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M12 16V4" strokeLinecap="round" />
+        <path d="M8 7.5 12 3.5 16 7.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
 
 export function PushActivationScreen({
   busy,
@@ -87,8 +94,8 @@ export function PushActivationScreen({
   const [copied, setCopied] = useState(false);
 
   const showSafariHandoff = supportKind === "ios_open_in_safari";
-  const showIosInstall =
-    supportKind === "ios_requires_pwa" || supportKind === "ios_open_in_safari";
+  /** Install guide only inside Safari — never inside external/in-app browsers. */
+  const showIosInstall = supportKind === "ios_requires_pwa";
   const showIosUnsupported = supportKind === "ios_unsupported";
   const showUnsupported = supportKind === "unsupported";
   const canActivate =
@@ -98,7 +105,10 @@ export function PushActivationScreen({
     const search = searchParams?.toString()
       ? `?${searchParams.toString()}`
       : "";
-    return resolveSafariHandoffPath(pathname, search, "");
+    // Prefer landing on install-friendly entry after Safari opens.
+    const path =
+      pathname === "/login" || pathname === "/register" ? "/" : pathname;
+    return resolveSafariHandoffPath(path, path === "/" ? "" : search, "");
   }, [pathname, searchParams]);
 
   const httpsUrl = useMemo(() => buildHttpsAppUrl(handoffPath), [handoffPath]);
@@ -106,7 +116,6 @@ export function PushActivationScreen({
   useEffect(() => {
     if (!enableAutoSafariHandoff || !showSafariHandoff) return;
     if (hasAttemptedSafariHandoff()) return;
-    // One automatic best-effort attempt only; UI remains if scheme fails.
     openInSafariBestEffort(httpsUrl);
   }, [enableAutoSafariHandoff, showSafariHandoff, httpsUrl]);
 
@@ -120,18 +129,20 @@ export function PushActivationScreen({
     }
   };
 
-  const title = showIosInstall
-    ? "تثبيت المنصة على جهازك"
-    : showIosUnsupported
-      ? "الجهاز لا يدعم إشعارات الويب بعد"
-      : "تفعيل الإشعارات";
+  const title = showSafariHandoff
+    ? "افتح المنصة في Safari"
+    : showIosInstall
+      ? "أضف واحة الباحث إلى هاتفك"
+      : showIosUnsupported
+        ? "الجهاز لا يدعم إشعارات الويب بعد"
+        : "تفعيل الإشعارات";
 
   const description = showSafariHandoff
-    ? "يُفضّل فتح المنصة في Safari ثم إضافتها إلى الشاشة الرئيسية لضمان وصول الإشعارات الجامعية."
+    ? "تم فتح الرابط من تطبيق آخر. اضغط الزر أدناه لفتح المنصة في Safari بأقل خطوات ممكنة."
     : showIosInstall
-      ? "لضمان وصول الإشعارات والتوجيهات الجامعية على جهاز iPhone، يرجى إضافة المنصة إلى الشاشة الرئيسية."
+      ? "ثبّت المنصة بخطوات بسيطة ولمرة واحدة فقط."
       : showIosUnsupported
-        ? "إشعارات الويب على أجهزة Apple تتطلب بيئة PWA مدعومة (عادةً iOS/iPadOS 16.4 أو أحدث)، وتوافر الإصدار وحده لا يضمن الدعم."
+        ? "إشعارات الويب على أجهزة Apple تتطلب بيئة مدعومة (عادةً iOS/iPadOS 16.4 أو أحدث)."
         : "حرصاً على تعزيز التواصل الأكاديمي وضمان وصول التوجيهات والمستجدات العلمية، يتطلب استخدام منصة واحة الباحث تفعيل الإشعارات على جهازك.";
 
   return (
@@ -171,12 +182,20 @@ export function PushActivationScreen({
             >
               {title}
             </h1>
+
+            {showIosInstall ? (
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                أنت الآن في المتصفح المناسب
+              </p>
+            ) : null}
+
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               {description}
             </p>
           </div>
 
-          {!showIosInstall && !showIosUnsupported ? (
+          {!showIosInstall && !showIosUnsupported && !showSafariHandoff ? (
             <ul className="mt-5 space-y-2">
               {BENEFITS.map((item) => (
                 <li
@@ -191,59 +210,69 @@ export function PushActivationScreen({
           ) : null}
 
           {showSafariHandoff ? (
-            <div className="mt-5 space-y-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-sm leading-relaxed text-sky-950">
-              <p className="font-semibold">افتح المنصة في Safari أولًا</p>
-              <p className="text-xs sm:text-sm">
-                إذا فتحت الرابط من واتساب أو تيليجرام أو تطبيق آخر، استخدم أحد
-                الخيارين أدناه، أو من قائمة التطبيق اختر «Open in Browser /
-                فتح في المتصفح».
+            <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+              <p className="text-center text-sm leading-relaxed text-slate-700">
+                لا تُعرض تعليمات التثبيت هنا. أولًا افتح المنصة في Safari، ثم
+                ستظهر خطوات الإضافة إلى الشاشة الرئيسية تلقائيًا.
               </p>
-              <div className="flex flex-col gap-2 pt-1">
-                <Button
-                  type="button"
-                  className="h-11 w-full rounded-2xl bg-[#0ea5e9] text-sm font-bold hover:bg-[#0284c7]"
-                  disabled={busy}
-                  onClick={() => openInSafariBestEffort(httpsUrl)}
-                >
-                  <Share className="h-4 w-4 ms-1" />
-                  فتح المنصة في Safari
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-full rounded-2xl border-sky-300 bg-white text-sm"
-                  disabled={busy}
-                  onClick={() => void handleCopy()}
-                >
-                  <Copy className="h-4 w-4 ms-1" />
-                  {copied ? "تم نسخ الرابط" : "نسخ رابط المنصة"}
-                </Button>
-              </div>
+              <Button
+                type="button"
+                className="h-14 w-full rounded-2xl bg-[#2563EB] text-base font-bold hover:bg-[#1d4ed8]"
+                disabled={busy}
+                onClick={() => openInSafariBestEffort(httpsUrl)}
+              >
+                <Share className="h-5 w-5 ms-1" />
+                فتح المنصة في Safari
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full rounded-2xl bg-white text-sm"
+                disabled={busy}
+                onClick={() => void handleCopy()}
+              >
+                <Copy className="h-4 w-4 ms-1" />
+                {copied ? "تم نسخ الرابط" : "نسخ رابط المنصة"}
+              </Button>
+              <p className="text-center text-[11px] leading-relaxed text-slate-500">
+                إن لم يفتح Safari تلقائيًا، استخدم الزر أعلاه أو اختر «Open in
+                Browser» من قائمة التطبيق.
+              </p>
             </div>
           ) : null}
 
           {showIosInstall ? (
-            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-950">
-              <p className="font-semibold">خطوات التثبيت على الشاشة الرئيسية</p>
-              <ol className="mt-3 space-y-2.5">
-                {INSTALL_STEPS.map((step, index) => {
+            <div className="mt-5 space-y-4">
+              <div className="flex justify-center">
+                <IosShareGlyph />
+              </div>
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-4">
+                {SAFARI_INSTALL_STEPS.map((step, index) => {
                   const Icon = step.icon;
                   return (
-                    <li key={step.text} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200/80 text-xs font-bold text-amber-950">
+                    <div
+                      key={step.title}
+                      className="flex items-start gap-3 rounded-xl bg-white px-3 py-3 shadow-sm ring-1 ring-slate-100"
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">
                         {index + 1}
                       </span>
-                      <span className="flex-1 text-xs sm:text-sm">
-                        <Icon className="ml-1 inline h-3.5 w-3.5 align-text-bottom" />
-                        {step.text}
-                      </span>
-                    </li>
+                      <div className="min-w-0 flex-1 text-right">
+                        <p className="flex items-center justify-start gap-1.5 text-sm font-bold text-slate-900">
+                          <Icon className="h-4 w-4 text-[#2563EB]" />
+                          {step.title}
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                          {step.text}
+                        </p>
+                      </div>
+                    </div>
                   );
                 })}
-              </ol>
-              <p className="mt-3 text-[11px] leading-relaxed text-amber-800/90">
-                تنويه: تتطلب الخاصية عادةً iOS/iPadOS 16.4 أو أحدث، ولا يكفي توفر
-                الإصدار وحده دون فتح المنصة من أيقونة الشاشة الرئيسية.
+              </div>
+              <p className="text-center text-[11px] leading-relaxed text-slate-500">
+                يتطلب iOS/iPadOS 16.4 أو أحدث في العادة، وفتح المنصة من أيقونة
+                الشاشة الرئيسية.
               </p>
             </div>
           ) : null}
@@ -251,8 +280,8 @@ export function PushActivationScreen({
           {showIosUnsupported ? (
             <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm leading-relaxed text-red-900">
               لم يتم اكتشاف واجهات الإشعارات المطلوبة في وضع التطبيق. حدّث النظام
-              إن أمكن، أو افتح المنصة من أيقونة الشاشة الرئيسية على جهاز مدعوم، ثم
-              اضغط إعادة التحقق.
+              إن أمكن، ثم افتح المنصة من أيقونة الشاشة الرئيسية واضغط إعادة
+              التحقق.
             </div>
           ) : null}
 
@@ -265,7 +294,7 @@ export function PushActivationScreen({
           ) : null}
 
           {permissionDenied ? (
-            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-950">
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm leading-relaxed text-slate-800">
               <p className="font-semibold">تم حظر الإشعارات على هذا الجهاز</p>
               <p className="mt-1 text-xs sm:text-sm">
                 على أجهزة Apple: الإعدادات ← الإشعارات ← واحة الباحث ← السماح
@@ -281,10 +310,10 @@ export function PushActivationScreen({
           ) : null}
 
           <div className="mt-6 space-y-2">
-            {permissionDenied ||
-            showIosInstall ||
-            showIosUnsupported ||
-            showUnsupported ? (
+            {showSafariHandoff ? null : permissionDenied ||
+              showIosInstall ||
+              showIosUnsupported ||
+              showUnsupported ? (
               <Button
                 type="button"
                 className="h-12 w-full rounded-2xl bg-[#2563EB] text-base font-bold hover:bg-[#1d4ed8]"
@@ -314,7 +343,7 @@ export function PushActivationScreen({
               </Button>
             )}
 
-            {!hideLogout ? (
+            {!hideLogout && !showSafariHandoff ? (
               <Button
                 type="button"
                 variant="outline"
@@ -329,9 +358,11 @@ export function PushActivationScreen({
           </div>
 
           <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-500">
-            {showIosInstall
-              ? "بعد التثبيت من الشاشة الرئيسية يمكنك تفعيل الإشعارات والمتابعة."
-              : "يتطلب الدخول إلى المنصة تفعيل الإشعارات بنجاح."}
+            {showSafariHandoff
+              ? "بعد الفتح في Safari ستظهر خطوات التثبيت مباشرة."
+              : showIosInstall
+                ? "بعد فتح الأيقونة من الشاشة الرئيسية سجّل الدخول إن طُلب منك، ثم فعّل الإشعارات."
+                : "يتطلب الدخول إلى المنصة تفعيل الإشعارات بنجاح."}
           </p>
         </div>
       </div>

@@ -10,17 +10,15 @@ import {
  */
 export async function GET() {
   const runtime = getPushRuntimeStatus();
-  if (!runtime.enabled) {
-    return pushJson(
-      { enabled: false, configured: false, config: null },
-      { status: 200 }
-    );
-  }
-
-  const config = getFirebasePublicClientConfig();
-  return pushJson({
-    enabled: runtime.enabled,
-    configured: Boolean(config),
-    config,
-  });
+  const config = runtime.enabled ? getFirebasePublicClientConfig() : null;
+  return pushJson(
+    {
+      enabled: runtime.enabled,
+      required: runtime.required,
+      configured: Boolean(config),
+      gateActive: runtime.gateActive,
+      config,
+    },
+    { status: 200 }
+  );
 }
