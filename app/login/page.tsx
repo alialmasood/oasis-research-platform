@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { OasisLoginExperience } from "@/components/auth/OasisLoginExperience";
+import { AppleEntryHandoff } from "@/components/push/AppleEntryHandoff";
 import { resolvePostLoginPath } from "@/lib/auth/postLoginRedirect";
 import { getSessionUser } from "@/lib/middleware";
 
@@ -17,5 +18,9 @@ export default async function LoginPage({
     redirect(resolvePostLoginPath(user.roles, params.next));
   }
 
-  return <OasisLoginExperience />;
+  return (
+    <AppleEntryHandoff>
+      <OasisLoginExperience />
+    </AppleEntryHandoff>
+  );
 }

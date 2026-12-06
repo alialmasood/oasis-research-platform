@@ -31,7 +31,8 @@ export async function GET() {
     });
   }
 
-  const body = `/* Oasis Research Platform — Firebase Messaging SW */
+  // Keep CDN compat SDK aligned with package.json firebase@11.10.0 (IDB schema v2).
+  const body = `/* Oasis Research Platform — Firebase Messaging SW (sdk=11.10.0) */
 importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js");
 
@@ -44,6 +45,14 @@ firebase.initializeApp(${JSON.stringify({
   })});
 
 const messaging = firebase.messaging();
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
 
 self.addEventListener("message", (event) => {
   if (event && event.data && event.data.type === "SKIP_WAITING") {

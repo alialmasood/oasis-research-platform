@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   activatePushNotifications,
   recheckPushActivation,
@@ -120,18 +120,31 @@ export function MandatoryPushGate({ children }: { children: React.ReactNode }) {
         return;
       }
       const support = detectPushSupport();
+      const mappedKind: PushSupportKind =
+        result.reason === "ios_requires_pwa" ||
+        result.reason === "ios_open_in_safari" ||
+        result.reason === "ios_unsupported" ||
+        result.reason === "unsupported"
+          ? result.reason
+          : support.kind;
       setState({
         phase: "blocked",
-        supportKind:
-          result.reason === "ios_requires_pwa"
-            ? "ios_requires_pwa"
-            : result.reason === "unsupported"
-              ? "unsupported"
-              : support.kind,
+        supportKind: mappedKind,
         permissionDenied:
           result.reason === "permission_denied" ||
           result.reason === "permission_blocked",
-        error: result.message,
+        // Temporary Firebase/network failures stay as actionable errors — not "unsupported".
+        error:
+          result.reason === "token_failed" ||
+          result.reason === "register_failed" ||
+          result.reason === "verify_failed"
+            ? result.message
+            : result.reason === "ios_requires_pwa" ||
+                result.reason === "ios_open_in_safari" ||
+                result.reason === "ios_unsupported" ||
+                result.reason === "unsupported"
+              ? null
+              : result.message,
       });
     } finally {
       if (mountedRef.current) setBusy(false);
@@ -162,15 +175,23 @@ export function MandatoryPushGate({ children }: { children: React.ReactNode }) {
 
   if (state.phase === "blocked") {
     return (
-      <PushActivationScreen
-        busy={busy}
-        error={state.error}
-        supportKind={state.supportKind}
-        permissionDenied={state.permissionDenied}
-        onActivate={() => void handleActivate()}
-        onRecheck={() => void handleRecheck()}
-        onLogout={() => void handleLogout()}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-dvh flex items-center justify-center bg-[#F5F7FB] text-sm text-slate-600">
+            جاري التحقق من تفعيل الإشعارات…
+          </div>
+        }
+      >
+        <PushActivationScreen
+          busy={busy}
+          error={state.error}
+          supportKind={state.supportKind}
+          permissionDenied={state.permissionDenied}
+          onActivate={() => void handleActivate()}
+          onRecheck={() => void handleRecheck()}
+          onLogout={() => void handleLogout()}
+        />
+      </Suspense>
     );
   }
 

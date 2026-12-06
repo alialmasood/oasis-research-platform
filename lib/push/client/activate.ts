@@ -11,6 +11,8 @@ export type ActivationOutcome =
       reason:
         | "unsupported"
         | "ios_requires_pwa"
+        | "ios_open_in_safari"
+        | "ios_unsupported"
         | "permission_denied"
         | "permission_blocked"
         | "token_failed"
@@ -68,6 +70,14 @@ export async function activatePushNotifications(): Promise<ActivationOutcome> {
         "متصفحك لا يدعم إشعارات الويب. استخدم Chrome أو Edge أو Firefox على سطح المكتب/أندرويد، أو تطبيق الشاشة الرئيسية على آيفون المدعوم.",
     };
   }
+  if (support.kind === "ios_open_in_safari") {
+    return {
+      ok: false,
+      reason: "ios_open_in_safari",
+      message:
+        "افتح المنصة في Safari ثم أضفها إلى الشاشة الرئيسية قبل تفعيل الإشعارات.",
+    };
+  }
   if (support.kind === "ios_requires_pwa") {
     return {
       ok: false,
@@ -76,13 +86,22 @@ export async function activatePushNotifications(): Promise<ActivationOutcome> {
         "على iPhone/iPad يجب إضافة المنصة إلى الشاشة الرئيسية ثم فتحها من الأيقونة قبل تفعيل الإشعارات.",
     };
   }
+  if (support.kind === "ios_unsupported") {
+    return {
+      ok: false,
+      reason: "ios_unsupported",
+      message:
+        "بيئة التطبيق الحالية لا توفر واجهات الإشعارات المطلوبة. قد تحتاج إلى iOS/iPadOS 16.4 أو أحدث مع فتح المنصة من الشاشة الرئيسية.",
+    };
+  }
 
   if (support.permission === "denied") {
     return {
       ok: false,
       reason: "permission_blocked",
-      message:
-        "تم حظر الإشعارات على هذا الجهاز. يرجى السماح بالإشعارات من إعدادات المتصفح، ثم الضغط على إعادة التحقق للمتابعة.",
+      message: support.isAppleDevice
+        ? "تم حظر الإشعارات. من إعدادات الجهاز: الإشعارات ← واحة الباحث ← السماح، ثم أعد التحقق."
+        : "تم حظر الإشعارات على هذا الجهاز. يرجى السماح بالإشعارات من إعدادات المتصفح، ثم الضغط على إعادة التحقق للمتابعة.",
     };
   }
 
@@ -94,8 +113,9 @@ export async function activatePushNotifications(): Promise<ActivationOutcome> {
     return {
       ok: false,
       reason: "permission_denied",
-      message:
-        "تم حظر الإشعارات على هذا الجهاز. يرجى السماح بالإشعارات من إعدادات المتصفح، ثم الضغط على إعادة التحقق للمتابعة.",
+      message: support.isAppleDevice
+        ? "تم حظر الإشعارات. من إعدادات الجهاز: الإشعارات ← واحة الباحث ← السماح، ثم أعد التحقق."
+        : "تم حظر الإشعارات على هذا الجهاز. يرجى السماح بالإشعارات من إعدادات المتصفح، ثم الضغط على إعادة التحقق للمتابعة.",
     };
   }
 

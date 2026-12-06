@@ -12,6 +12,86 @@ let cachedConfig: FirebasePublicClientConfig | null = null;
 const FCM_SW_URL = "/firebase-messaging-sw.js";
 const FCM_SW_SCOPE = "/firebase-cloud-messaging-push-scope/";
 
+/** Origin-scoped Firebase IDB names that can conflict across SDK upgrades. */
+const FIREBASE_IDB_NAMES = [
+  "firebase-heartbeat-database",
+  "firebase-installations-database",
+  "firebase-messaging-database",
+  "firebase-app-check-database",
+] as const;
+
+export function isFirebaseIndexedDbVersionError(error: unknown): boolean {
+  if (typeof DOMException !== "undefined" && error instanceof DOMException) {
+    if (error.name === "VersionError") return true;
+  }
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "";
+  return /requested version\s*\(\d+\)\s*is less than the existing version\s*\(\d+\)/i.test(
+    message
+  );
+}
+
+function deleteIndexedDatabase(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(name);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+/**
+ * Clears stale FCM SW + Firebase IndexedDB after a schema version clash
+ * (common when an older cached worker/SDK requested IDB v1 while v2 exists).
+ */
+async function recoverFirebasePushClientState(): Promise<void> {
+  pushDiag("recover:start");
+
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(
+      registrations.map(async (registration) => {
+        const scriptUrl =
+          registration.active?.scriptURL ||
+          registration.waiting?.scriptURL ||
+          registration.installing?.scriptURL ||
+          "";
+        const isFcmWorker =
+          registration.scope.includes("firebase-cloud-messaging-push-scope") ||
+          scriptUrl.includes("firebase-messaging-sw.js");
+        if (!isFcmWorker) return;
+        pushDiag("recover:unregister-sw", { scope: registration.scope });
+        await registration.unregister().catch(() => undefined);
+      })
+    );
+  } catch (error) {
+    pushDiag("recover:unregister-fail", describeUnknownError(error));
+  }
+
+  for (const name of FIREBASE_IDB_NAMES) {
+    await deleteIndexedDatabase(name);
+  }
+
+  try {
+    const { getApps, deleteApp } = await import("firebase/app");
+    await Promise.all(getApps().map((app) => deleteApp(app).catch(() => undefined)));
+  } catch {
+    // ignore
+  }
+
+  appInitialized = false;
+  messagingInstance = null;
+  pushDiag("recover:done");
+}
+
 async function loadPublicConfig(): Promise<FirebasePublicClientConfig | null> {
   pushDiag("loadPublicConfig:start");
   const res = await fetch("/api/push/public-config", {
@@ -169,6 +249,37 @@ export async function getFirebaseMessaging(): Promise<{
   return { messaging: messagingInstance, vapidKey: config.vapidKey };
 }
 
+async function requestFcmTokenOnce(): Promise<string> {
+  const ready = await getFirebaseMessaging();
+  if (!ready) {
+    throw new Error("تعذر تهيئة خدمة الإشعارات على هذا المتصفح");
+  }
+
+  const registration = await ensureMessagingServiceWorker();
+  const { getToken } = await import("firebase/messaging");
+
+  pushDiag("obtainFcmToken:getToken:call", {
+    hasVapid: Boolean(ready.vapidKey),
+    swScope: registration.scope,
+    swState: registration.active?.state ?? null,
+  });
+
+  const token = await getToken(ready.messaging, {
+    vapidKey: ready.vapidKey,
+    serviceWorkerRegistration: registration,
+  });
+
+  if (!token) {
+    pushDiag("obtainFcmToken:empty-token");
+    throw new Error("تعذر الحصول على رمز الإشعارات من Firebase");
+  }
+
+  pushDiag("obtainFcmToken:success", {
+    tokenLength: token.length,
+  });
+  return token;
+}
+
 export async function obtainFcmToken(): Promise<string> {
   pushDiag("obtainFcmToken:start", {
     permission:
@@ -177,34 +288,23 @@ export async function obtainFcmToken(): Promise<string> {
     protocol: typeof window !== "undefined" ? window.location.protocol : null,
   });
 
-  const ready = await getFirebaseMessaging();
-  if (!ready) {
-    throw new Error("تعذر تهيئة خدمة الإشعارات على هذا المتصفح");
-  }
-
-  const registration = await ensureMessagingServiceWorker();
-
-  const { getToken } = await import("firebase/messaging");
   try {
-    pushDiag("obtainFcmToken:getToken:call", {
-      hasVapid: Boolean(ready.vapidKey),
-      swScope: registration.scope,
-      swState: registration.active?.state ?? null,
-    });
-    const token = await getToken(ready.messaging, {
-      vapidKey: ready.vapidKey,
-      serviceWorkerRegistration: registration,
-    });
-
-    if (!token) {
-      pushDiag("obtainFcmToken:empty-token");
-      throw new Error("تعذر الحصول على رمز الإشعارات من Firebase");
-    }
-    pushDiag("obtainFcmToken:success", {
-      tokenLength: token.length,
-    });
-    return token;
+    return await requestFcmTokenOnce();
   } catch (error) {
+    if (isFirebaseIndexedDbVersionError(error)) {
+      pushDiag("obtainFcmToken:idb-version-clash", describeUnknownError(error));
+      try {
+        await recoverFirebasePushClientState();
+        return await requestFcmTokenOnce();
+      } catch (retryError) {
+        const described = describeUnknownError(retryError);
+        pushDiag("obtainFcmToken:recover-fail", described);
+        throw new Error(
+          "تعذر إنشاء رمز الإشعارات بسبب تعارض بيانات محلية قديمة. أغلق نوافذ/تطبيقات المنصة الأخرى ثم اضغط إعادة التحقق."
+        );
+      }
+    }
+
     const described = describeUnknownError(error);
     pushDiag("obtainFcmToken:fail", described);
     const suffix = described.code
@@ -214,6 +314,8 @@ export async function obtainFcmToken(): Promise<string> {
     if (process.env.NODE_ENV !== "production") {
       throw new Error(`تعذر إنشاء رمز الإشعارات حاليًا.${suffix}`);
     }
-    throw new Error("تعذر إنشاء رمز الإشعارات حاليًا. تحقق من الاتصال ثم أعد المحاولة.");
+    throw new Error(
+      "تعذر إنشاء رمز الإشعارات حاليًا. تحقق من الاتصال ثم أعد المحاولة."
+    );
   }
 }

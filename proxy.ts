@@ -11,6 +11,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const PUBLIC_EXACT = new Set([
   "/",
   "/login",
+  "/ios",
   "/register",
   "/reset-password",
   "/robots.txt",
