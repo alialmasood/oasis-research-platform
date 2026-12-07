@@ -56,63 +56,26 @@ function fmt(v: number | null | undefined): string {
   return new Intl.NumberFormat("en-US").format(v);
 }
 
-const DESKTOP_SOURCES = [
-  {
-    key: "scopus" as const,
-    label: "Scopus",
-    shortLabel: "Scopus",
-    accent: "border-orange-200 bg-orange-50/70",
-    badge: "bg-orange-600 text-white",
-    value: "text-orange-950",
-    muted: "text-orange-800/70",
-    pubsLabel: "Documents",
-  },
-  {
-    key: "googleScholar" as const,
-    label: "Google Scholar",
-    shortLabel: "Scholar",
-    accent: "border-sky-200 bg-sky-50/70",
-    badge: "bg-sky-600 text-white",
-    value: "text-sky-950",
-    muted: "text-sky-800/70",
-    pubsLabel: "Publications",
-  },
-] as const;
+type DesktopMetric = { label: string; value: string };
 
-function MetricCell({
+function DesktopMetricCell({
   label,
   value,
-  valueClass,
-  mutedClass,
-  compact,
+  accentText,
 }: {
   label: string;
   value: string;
-  valueClass: string;
-  mutedClass: string;
-  compact?: boolean;
+  accentText: string;
 }) {
   return (
-    <div
-      className={cn(
-        "min-w-0",
-        compact ? "text-center" : "text-center md:text-start"
-      )}
-    >
-      <p
-        className={cn(
-          "leading-none",
-          compact ? "text-[9px]" : "text-[10px] md:text-[11px]",
-          mutedClass
-        )}
-      >
+    <div className="min-w-0 text-center px-1">
+      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
         {label}
       </p>
       <p
         className={cn(
-          "mt-0.5 font-black tabular-nums leading-none",
-          compact ? "text-xs" : "text-sm md:text-base mt-1",
-          valueClass
+          "mt-1.5 text-lg font-semibold tabular-nums leading-none tracking-tight",
+          accentText
         )}
       >
         {value}
@@ -121,59 +84,67 @@ function MetricCell({
   );
 }
 
-function SourceCard({
-  src,
-  data,
-  compact,
+function DesktopSourceCard({
+  title,
+  subtitle,
+  statusLabel,
+  accentBar,
+  accentBadge,
+  accentText,
+  metrics,
 }: {
-  src: (typeof DESKTOP_SOURCES)[number];
-  data: SourceMetricTriplet;
-  compact?: boolean;
+  title: string;
+  subtitle: string;
+  statusLabel: string | null;
+  accentBar: string;
+  accentBadge: string;
+  accentText: string;
+  metrics: DesktopMetric[];
 }) {
   return (
-    <article
-      className={cn(
-        "rounded-xl border shadow-sm min-w-0 h-full",
-        compact ? "px-2 py-2" : "px-2.5 py-2.5 md:px-3 md:py-3",
-        src.accent
-      )}
-    >
-      <div
-        className={cn("flex items-center gap-2", compact ? "mb-1.5" : "mb-2.5")}
-      >
-        <span
+    <article className="group relative min-w-0 h-full overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_4px_14px_rgba(15,23,42,0.06)]">
+      <span
+        className={cn("absolute inset-y-0 start-0 w-[3px]", accentBar)}
+        aria-hidden
+      />
+      <div className="flex h-full flex-col gap-3 px-3.5 py-3.5 ps-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white",
+                  accentBadge
+                )}
+              >
+                {title}
+              </span>
+              {statusLabel ? (
+                <span className="truncate text-[10px] font-medium text-slate-400">
+                  {statusLabel}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+        <div
           className={cn(
-            "inline-flex items-center rounded-md px-1.5 py-0.5 font-semibold tracking-wide",
-            compact ? "text-[10px]" : "text-[10px] md:text-[11px] px-2",
-            src.badge
+            "mt-auto grid gap-2 border-t border-slate-100 pt-3",
+            metrics.length >= 4 ? "grid-cols-4" : "grid-cols-3"
           )}
         >
-          <span className="md:hidden">{src.shortLabel}</span>
-          <span className="hidden md:inline">{src.label}</span>
-        </span>
-      </div>
-      <div className={cn("grid grid-cols-3", compact ? "gap-1" : "gap-2")}>
-        <MetricCell
-          label="H-Index"
-          value={fmt(data.hIndex)}
-          valueClass={src.value}
-          mutedClass={src.muted}
-          compact={compact}
-        />
-        <MetricCell
-          label="Citations"
-          value={fmt(data.citations)}
-          valueClass={src.value}
-          mutedClass={src.muted}
-          compact={compact}
-        />
-        <MetricCell
-          label={src.pubsLabel}
-          value={fmt(data.publications)}
-          valueClass={src.value}
-          mutedClass={src.muted}
-          compact={compact}
-        />
+          {metrics.map((m) => (
+            <DesktopMetricCell
+              key={m.label}
+              label={m.label}
+              value={m.value}
+              accentText={accentText}
+            />
+          ))}
+        </div>
       </div>
     </article>
   );
@@ -322,11 +293,83 @@ export function SourceMetricsStrip({
         />
       </Link>
 
-      {/* حاسوب: كما كان — Scopus + Scholar فقط */}
-      <div className="hidden md:grid md:grid-cols-3 md:gap-2.5">
-        {DESKTOP_SOURCES.map((src) => (
-          <SourceCard key={src.key} src={src} data={metrics[src.key]} />
-        ))}
+      {/* حاسوب فقط: ORCID + Scopus + Scholar بمظهر رسمي */}
+      <div className="hidden md:block">
+        <div className="mb-2 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+              Research Profiles
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-slate-800">
+              المؤشرات البحثية
+            </p>
+          </div>
+          <Link
+            href="/researcher/research-data"
+            className="shrink-0 text-[11px] font-medium text-[#1556a0] hover:text-[#0b3a6e] hover:underline underline-offset-2"
+          >
+            عرض التفاصيل
+          </Link>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <DesktopSourceCard
+            title="ORCID"
+            subtitle="الهوية البحثية المعتمدة"
+            statusLabel={metrics.orcid.statusLabel}
+            accentBar="bg-[#A6CE39]"
+            accentBadge="bg-[#A6CE39]"
+            accentText="text-[#4d6414]"
+            metrics={[
+              { label: "Works", value: fmt(metrics.orcid.works) },
+              { label: "With DOI", value: fmt(metrics.orcid.withDoi) },
+              {
+                label: "Coverage",
+                value:
+                  metrics.orcid.works != null &&
+                  metrics.orcid.works > 0 &&
+                  metrics.orcid.withDoi != null
+                    ? `${Math.round(
+                        (metrics.orcid.withDoi / metrics.orcid.works) * 100
+                      )}%`
+                    : "—",
+              },
+            ]}
+          />
+          <DesktopSourceCard
+            title="Scopus"
+            subtitle="مؤشرات Elsevier الرسمية"
+            statusLabel={metrics.scopus.statusLabel}
+            accentBar="bg-[#E9711C]"
+            accentBadge="bg-[#E9711C]"
+            accentText="text-[#9a4a10]"
+            metrics={[
+              { label: "h-index", value: fmt(metrics.scopus.hIndex) },
+              { label: "Citations", value: fmt(metrics.scopus.citations) },
+              { label: "Documents", value: fmt(metrics.scopus.publications) },
+              { label: "Citing", value: fmt(metrics.scopus.citingDocuments) },
+            ]}
+          />
+          <DesktopSourceCard
+            title="Scholar"
+            subtitle="Google Scholar metrics"
+            statusLabel={metrics.googleScholar.statusLabel}
+            accentBar="bg-[#4285F4]"
+            accentBadge="bg-[#4285F4]"
+            accentText="text-[#1f4fb8]"
+            metrics={[
+              { label: "h-index", value: fmt(metrics.googleScholar.hIndex) },
+              {
+                label: "Citations",
+                value: fmt(metrics.googleScholar.citations),
+              },
+              {
+                label: "Pubs",
+                value: fmt(metrics.googleScholar.publications),
+              },
+              { label: "i10", value: fmt(metrics.googleScholar.i10) },
+            ]}
+          />
+        </div>
       </div>
     </div>
   );

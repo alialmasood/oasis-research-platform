@@ -4,12 +4,43 @@ import Image from "next/image";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ComparisonFaculty } from "@/lib/comparisonRepo";
+import { cn } from "@/lib/utils";
 
 type LeaderboardTopProps = {
   entries: ComparisonFaculty[];
 };
 
 const medals = ["🥇", "🥈", "🥉"];
+
+const podiumStyles = [
+  {
+    // الأول
+    card: "bg-gradient-to-b from-amber-50 to-amber-100/80 border-amber-200/80",
+    rank: "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950",
+    pointsWrap: "bg-amber-200/40 border-amber-200/70",
+    points: "text-amber-950",
+    muted: "text-amber-900/60",
+    name: "text-amber-950",
+  },
+  {
+    // الثاني
+    card: "bg-gradient-to-b from-slate-50 to-slate-100/90 border-slate-200",
+    rank: "bg-gradient-to-b from-slate-300 to-slate-500 text-white",
+    pointsWrap: "bg-slate-200/50 border-slate-200",
+    points: "text-slate-900",
+    muted: "text-slate-500",
+    name: "text-slate-900",
+  },
+  {
+    // الثالث
+    card: "bg-gradient-to-b from-orange-50 to-orange-100/70 border-orange-200/80",
+    rank: "bg-gradient-to-b from-orange-300 to-orange-600 text-orange-950",
+    pointsWrap: "bg-orange-200/35 border-orange-200/70",
+    points: "text-orange-950",
+    muted: "text-orange-900/55",
+    name: "text-orange-950",
+  },
+] as const;
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -21,25 +52,30 @@ function getInitials(name: string) {
 function FacultyAvatar({
   name,
   src,
-  compact,
+  size,
 }: {
   name: string;
   src?: string | null;
-  compact?: boolean;
+  size: "sm" | "lg";
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(src) && !failed;
-  const box = compact ? "h-9 w-9 md:h-14 md:w-14" : "h-14 w-14";
+  const box = size === "lg" ? "h-20 w-20" : "h-9 w-9";
 
   if (showImage && src) {
     return (
-      <div className={`relative ${box} rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0`}>
+      <div
+        className={cn(
+          "relative rounded-full overflow-hidden border border-white/80 bg-white/70 shadow-sm shrink-0",
+          box
+        )}
+      >
         <Image
           src={src}
           alt={name}
           fill
           className="object-cover"
-          sizes={compact ? "36px" : "56px"}
+          sizes={size === "lg" ? "80px" : "36px"}
           unoptimized={src.startsWith("/avatars/") || src.startsWith("/api/avatar/")}
           onError={() => setFailed(true)}
         />
@@ -49,7 +85,11 @@ function FacultyAvatar({
 
   return (
     <div
-      className={`${box} rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-[10px] md:text-sm font-semibold border border-slate-200 shrink-0`}
+      className={cn(
+        "rounded-full bg-white/80 text-slate-700 flex items-center justify-center font-semibold border border-white/80 shadow-sm shrink-0",
+        box,
+        size === "lg" ? "text-base" : "text-[10px]"
+      )}
     >
       {getInitials(name)}
     </div>
@@ -58,64 +98,155 @@ function FacultyAvatar({
 
 export function LeaderboardTop({ entries }: LeaderboardTopProps) {
   const visible = entries.filter((entry) => entry.totalPoints > 0).slice(0, 3);
-  // ترتيب العرض: الثاني، الأول، الثالث (الأول في المنتصف)
-  const ordered = visible.length === 3 ? [visible[1], visible[0], visible[2]] : visible;
+  // موبايل: الثاني، الأول، الثالث (الأول في المنتصف)
+  const mobileOrdered =
+    visible.length === 3 ? [visible[1], visible[0], visible[2]] : visible;
 
   return (
-    <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
-      <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
-        <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
-          أعلى 3 تدريسيين في الجامعة
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-1.5 md:gap-3 px-3 md:px-6 pb-3 md:pb-6 md:grid-cols-3">
+    <>
+      {/* موبايل — كما هو */}
+      <Card className="md:hidden border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
+        <CardHeader className="pb-2 px-3 pt-3">
+          <CardTitle className="text-sm font-semibold text-slate-900">
+            أعلى 3 تدريسيين في الجامعة
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-3 gap-1.5 px-3 pb-3">
+          {visible.length === 0 ? (
+            <div className="col-span-3 text-[10px] text-slate-500">
+              لا توجد بيانات كافية للترتيب حالياً.
+            </div>
+          ) : (
+            mobileOrdered.map((entry, index) => {
+              const medalIndex = index === 1 ? 0 : index === 0 ? 1 : 2;
+              return (
+                <div
+                  key={entry.id}
+                  className={`rounded-xl border px-2 py-2 flex flex-col gap-1.5 min-h-[96px] h-full ${
+                    index === 1
+                      ? "border-amber-200 bg-amber-50"
+                      : "border-slate-100 bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <FacultyAvatar name={entry.fullName} src={entry.avatarUrl} size="sm" />
+                    <div className="text-sm" aria-hidden>
+                      {medals[medalIndex] ?? "⭐"}
+                    </div>
+                  </div>
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold text-slate-900 leading-snug line-clamp-2">
+                      {[entry.academicTitle, entry.fullName]
+                        .filter(Boolean)
+                        .join(" ")}
+                    </p>
+                  </div>
+                  <div className="mt-auto pt-1 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-[9px] text-slate-500">النقاط</span>
+                    <span className="text-xs font-bold tabular-nums text-slate-900">
+                      {entry.totalPoints}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
+
+      {/* حاسوب — 3 بطاقات عمودية متلاصقة بعرض كامل */}
+      <section className="hidden md:block space-y-3">
+        <div className="px-0.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+            University Podium
+          </p>
+          <h2 className="mt-0.5 text-[15px] font-semibold text-slate-900">
+            أعلى 3 تدريسيين في الجامعة
+          </h2>
+        </div>
+
         {visible.length === 0 ? (
-          <div className="col-span-3 text-[10px] md:text-sm text-slate-500">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500">
             لا توجد بيانات كافية للترتيب حالياً.
           </div>
         ) : (
-          ordered.map((entry, index) => {
-            const medalIndex = index === 1 ? 0 : index === 0 ? 1 : 2;
-            return (
-              <div
-                key={entry.id}
-                className={`rounded-xl md:rounded-2xl border px-2 py-2 md:px-4 md:py-4 flex flex-col gap-1.5 md:gap-3 min-h-[96px] md:min-h-0 h-full ${
-                  index === 1
-                    ? "border-amber-200 bg-amber-50 md:scale-105"
-                    : "border-slate-100 bg-white"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 md:gap-2">
-                  <FacultyAvatar name={entry.fullName} src={entry.avatarUrl} compact />
-                  <div className="text-sm md:text-lg" aria-hidden>
-                    {medals[medalIndex] ?? "⭐"}
+          <div className="flex w-full overflow-hidden rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            {visible.map((entry, index) => {
+              const style = podiumStyles[index] ?? podiumStyles[2];
+              const rank = index + 1;
+              const isLast = index === visible.length - 1;
+              const meta = [
+                entry.collegeName,
+                entry.departmentName,
+                entry.specificSpecialization || null,
+              ]
+                .filter(Boolean)
+                .join(" — ");
+
+              return (
+                <div
+                  key={entry.id}
+                  className={cn(
+                    "relative flex min-h-[17rem] flex-1 flex-col items-center gap-3.5 px-5 py-5 text-center border-slate-200/80",
+                    !isLast && "border-l",
+                    style.card
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-bold tabular-nums shadow-sm",
+                      style.rank
+                    )}
+                  >
+                    {rank}
+                  </span>
+
+                  <FacultyAvatar
+                    name={entry.fullName}
+                    src={entry.avatarUrl}
+                    size="lg"
+                  />
+
+                  <div className="min-w-0 w-full space-y-1.5 flex-1">
+                    <p
+                      className={cn(
+                        "text-[15px] font-semibold leading-snug line-clamp-2",
+                        style.name
+                      )}
+                    >
+                      {[entry.academicTitle, entry.fullName]
+                        .filter(Boolean)
+                        .join(" ")}
+                    </p>
+                    <p className={cn("text-[12px] leading-relaxed line-clamp-3", style.muted)}>
+                      {meta || "—"}
+                    </p>
+                  </div>
+
+                  <div
+                    className={cn(
+                      "mt-auto w-full rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2",
+                      style.pointsWrap
+                    )}
+                  >
+                    <span className={cn("text-[10px] font-medium uppercase tracking-[0.06em]", style.muted)}>
+                      النقاط
+                    </span>
+                    <span
+                      className={cn(
+                        "text-lg font-semibold tabular-nums leading-none",
+                        style.points
+                      )}
+                    >
+                      {entry.totalPoints}
+                    </span>
                   </div>
                 </div>
-                <div className="space-y-0.5 md:space-y-1 min-w-0 flex-1">
-                  <p className="text-[10px] md:text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
-                    {[entry.academicTitle, entry.fullName].filter(Boolean).join(" ")}
-                  </p>
-                  <p className="hidden md:block text-xs text-slate-500 leading-snug">
-                    {[
-                      entry.collegeName,
-                      entry.departmentName,
-                      entry.specificSpecialization || null,
-                    ]
-                      .filter(Boolean)
-                      .join(" — ")}
-                  </p>
-                </div>
-                <div className="mt-auto pt-1 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[9px] md:text-xs text-slate-500">النقاط</span>
-                  <span className="text-xs md:text-base font-bold tabular-nums text-slate-900">
-                    {entry.totalPoints}
-                  </span>
-                </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </section>
+    </>
   );
 }

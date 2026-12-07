@@ -347,17 +347,14 @@ export function EvaluationPageClient({
         <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
       )}
 
-      {/* رأس الصفحة */}
-      <div className="flex items-start justify-between gap-2">
+      {/* رأس الصفحة — موبايل (بدون تغيير جوهري) */}
+      <div className="md:hidden flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-xl font-semibold text-gray-900 leading-snug truncate">
+          <h1 className="text-base font-semibold text-gray-900 leading-snug truncate">
             التقييم والنقاط
-            <span className="hidden md:inline font-normal text-slate-500 text-sm md:text-base mr-2">
-              — إجمالي أو لفترة محددة · مقارنة بالخطة والمعايير
-            </span>
           </h1>
           <p
-            className="text-[11px] md:text-sm text-slate-600 md:text-slate-700 leading-snug mt-0.5 md:mt-1 line-clamp-2 md:line-clamp-none"
+            className="text-[11px] text-slate-600 leading-snug mt-0.5 line-clamp-2"
             aria-live="polite"
           >
             <span className="font-semibold text-slate-900">{totalScore}</span>
@@ -380,12 +377,12 @@ export function EvaluationPageClient({
             )}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Select
             value={exportScope}
             onValueChange={(v) => setExportScope(v as "current" | "overall")}
           >
-            <SelectTrigger className="h-8 md:h-9 w-[112px] md:w-[180px] border-slate-200 text-slate-700 text-[10px] md:text-sm px-1.5 md:px-3">
+            <SelectTrigger className="h-8 w-[112px] border-slate-200 text-slate-700 text-[10px] px-1.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -396,7 +393,7 @@ export function EvaluationPageClient({
           <Button
             variant="outline"
             size="sm"
-            className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-9 px-2.5 md:px-3 text-[11px] md:text-sm"
+            className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 text-[11px]"
             onClick={() => {
               const url = `/researcher/evaluation/print?year=${printYear}${
                 printMonth ? `&month=${printMonth}` : ""
@@ -404,10 +401,82 @@ export function EvaluationPageClient({
               window.open(url, "_blank", "noopener,noreferrer");
             }}
           >
-            <FileDown className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
-            <span className="md:hidden">PDF</span>
-            <span className="hidden md:inline">تصدير PDF</span>
+            <FileDown className="h-3.5 w-3.5 ml-1" />
+            PDF
           </Button>
+        </div>
+      </div>
+
+      {/* رأس الصفحة — حاسوب فقط: عنوان + ملخص مضغوط + إجراءات */}
+      <div className="hidden md:block">
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+              Evaluation
+            </p>
+            <h1 className="mt-0.5 text-xl font-semibold text-slate-900 leading-snug">
+              التقييم والنقاط
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 leading-snug">
+              مقارنة الأداء بالخطة والمعايير — إجمالي أو لفترة محددة
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2"
+              aria-live="polite"
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                  النتيجة الحالية
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-800 leading-none">
+                  <span className="tabular-nums text-[#1e3a5f]">{totalScore}</span>
+                  <span className="text-slate-400"> / 100</span>
+                  <span className="mx-1.5 text-slate-300">·</span>
+                  <span>{performanceLevel.label}</span>
+                  {previousScore != null && scoreDelta != null ? (
+                    <span
+                      className={`mr-1.5 text-xs font-medium ${
+                        scoreDelta >= 0 ? "text-emerald-700" : "text-rose-700"
+                      }`}
+                    >
+                      ({scoreDelta >= 0 ? "+" : ""}
+                      {scoreDelta})
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            </div>
+
+            <Select
+              value={exportScope}
+              onValueChange={(v) => setExportScope(v as "current" | "overall")}
+            >
+              <SelectTrigger className="h-9 w-[11.5rem] border-slate-200 text-slate-700 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="current">تصدير الفترة المعروضة</SelectItem>
+                <SelectItem value="overall">تصدير الإجمالي</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 border-slate-200 text-slate-700 hover:bg-slate-50 px-3 text-xs"
+              onClick={() => {
+                const url = `/researcher/evaluation/print?year=${printYear}${
+                  printMonth ? `&month=${printMonth}` : ""
+                }`;
+                window.open(url, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <FileDown className="h-3.5 w-3.5 ml-1.5" />
+              تصدير PDF
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -477,45 +546,77 @@ export function EvaluationPageClient({
         </div>
       </div>
 
-      {/* فلترة سطح المكتب (بدون تغيير) */}
-      <Card className="hidden md:block border-slate-100 bg-white shadow-lg">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            فلترة فترة التقييم
-            <span
-              className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 text-slate-500 cursor-help"
-              title="اختر «الإجمالي» لعرض كل البيانات، أو «فترة محددة» ثم السنة (والشهر اختياري) ثم اضغط تطبيق لتحديث كل الكروت والرسوم."
-            >
-              <Info className="h-3 w-3" />
+      {/* فلترة سطح المكتب فقط — شريط أدوات مضغوط */}
+      <div className="hidden md:block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
+          <div className="min-w-0 flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Calendar className="h-3.5 w-3.5" />
             </span>
-          </CardTitle>
-          <p className="text-sm text-slate-500 pt-1">
-            عند تغيير الفلترة واضغط «تطبيق» يتم تحديث جميع الكروت والرسوم تلقائياً.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-3">
-            <Button
-              variant={filterMode === "overall" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterMode("overall")}
-              className={filterMode === "overall" ? "bg-[#2563EB] hover:bg-[#1D4ED8]" : ""}
-            >
-              الإجمالي (كل البيانات)
-            </Button>
-            <Button
-              variant={filterMode === "period" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterMode("period")}
-              className={filterMode === "period" ? "bg-[#2563EB] hover:bg-[#1D4ED8]" : ""}
-            >
-              فترة محددة
-            </Button>
-            {filterMode === "period" && (
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-semibold text-slate-900 leading-none">
+                  فترة التقييم
+                </p>
+                <span
+                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-slate-400 cursor-help"
+                  title="اختر الإجمالي أو فترة محددة ثم اضغط تطبيق لتحديث النتائج."
+                >
+                  <Info className="h-2.5 w-2.5" />
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 leading-none truncate">
+                {filterMode === "overall"
+                  ? "عرض كل البيانات"
+                  : selectedYear
+                    ? `الفترة: ${selectedYear}${
+                        selectedMonth && selectedMonth !== "all"
+                          ? ` / ${
+                              MONTHS.find((m) => m.value === selectedMonth)?.label ??
+                              selectedMonth
+                            }`
+                          : ""
+                      }`
+                    : "اختر السنة لتطبيق الفترة"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilterMode("overall")}
+                className={`h-8 px-3 text-xs rounded-md ${
+                  filterMode === "overall"
+                    ? "bg-white text-slate-900 shadow-sm hover:bg-white"
+                    : "text-slate-600 hover:bg-transparent hover:text-slate-900"
+                }`}
+              >
+                الإجمالي
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilterMode("period")}
+                className={`h-8 px-3 text-xs rounded-md ${
+                  filterMode === "period"
+                    ? "bg-white text-slate-900 shadow-sm hover:bg-white"
+                    : "text-slate-600 hover:bg-transparent hover:text-slate-900"
+                }`}
+              >
+                فترة محددة
+              </Button>
+            </div>
+
+            {filterMode === "period" ? (
               <>
                 <Select
                   value={selectedYear || "__none__"}
                   onValueChange={(v) => setSelectedYear(v === "__none__" ? "" : v)}
                 >
-                  <SelectTrigger className="h-8 w-[110px]">
+                  <SelectTrigger className="h-8 w-[6.5rem] text-xs border-slate-200">
                     <SelectValue placeholder="السنة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -528,7 +629,7 @@ export function EvaluationPageClient({
                   </SelectContent>
                 </Select>
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="h-8 w-[130px]">
+                  <SelectTrigger className="h-8 w-[7.5rem] text-xs border-slate-200">
                     <SelectValue placeholder="الشهر" />
                   </SelectTrigger>
                   <SelectContent>
@@ -539,22 +640,20 @@ export function EvaluationPageClient({
                     ))}
                   </SelectContent>
                 </Select>
-                {!selectedYear && (
-                  <span className="text-amber-700 text-xs font-medium">اختر السنة أولاً</span>
-                )}
               </>
-            )}
+            ) : null}
+
             <Button
               onClick={handleApplyFilter}
               disabled={isPending || (filterMode === "period" && !selectedYear)}
               size="sm"
-              className="bg-[#2563EB] hover:bg-[#1D4ED8]"
+              className="h-8 px-3 text-xs bg-[#1e3a5f] hover:bg-[#163056]"
             >
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "تطبيق"}
+              {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "تطبيق"}
             </Button>
           </div>
-        </CardHeader>
-      </Card>
+        </div>
+      </div>
 
       {/* أنواع التقييم — موبايل مضغوط */}
       <div className="md:hidden grid grid-cols-3 gap-1.5">
@@ -673,98 +772,123 @@ export function EvaluationPageClient({
         </CardContent>
       </Card>
 
-      {/* Hero — سطح المكتب */}
-      <Card className="hidden md:block border-slate-100 bg-white shadow-lg border-r-4 border-r-blue-500">
-        <CardContent className="p-4 md:p-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="flex items-center gap-4">
+      {/* Hero — حاسوب فقط: بطاقة تقييم كلي مضغوطة ورسمية */}
+      <Card className="hidden md:block relative overflow-hidden border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <span
+          className="pointer-events-none absolute inset-y-0 start-0 w-[3px] bg-[#1e3a5f]"
+          aria-hidden
+        />
+        <CardContent className="p-4 ps-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
               <div
-                className={`rounded-full p-4 md:p-6 ${
+                className={`flex h-[4.75rem] w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-2xl border ${
                   totalScore >= 80
-                    ? "bg-green-50"
+                    ? "border-emerald-100 bg-emerald-50/80"
                     : totalScore >= 60
-                      ? "bg-blue-50"
-                      : "bg-amber-50"
+                      ? "border-blue-100 bg-blue-50/80"
+                      : "border-amber-100 bg-amber-50/80"
                 }`}
               >
                 <span
-                  className={`text-3xl md:text-4xl font-black ${
+                  className={`text-2xl font-semibold tabular-nums leading-none ${
                     totalScore >= 80
-                      ? "text-green-600"
+                      ? "text-emerald-700"
                       : totalScore >= 60
-                        ? "text-blue-600"
-                        : "text-amber-600"
+                        ? "text-blue-700"
+                        : "text-amber-700"
                   }`}
                 >
                   {totalScore}
                 </span>
-                <span className="text-slate-500 text-sm mr-1">/ 100</span>
-                <div
-                  className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700"
-                  title="تصنيف حرفي تقريبي مبني على التقييم من 100."
-                >
-                  Grade: {gradeLetter}
-                  <Info className="h-3 w-3 text-slate-400" />
-                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-500 leading-none">
+                  / 100
+                </span>
               </div>
-              <div>
-                <p className="text-sm text-slate-500 mb-1">التقييم الكلي</p>
-                <p className="text-xs text-slate-500 mb-1">
-                  مجموع النقاط المرجّحة لجميع الفئات حتى سقف 100.
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  Overall Score
                 </p>
-                <Badge className={performanceLevel.className} variant="outline">
-                  {performanceLevel.label}
-                </Badge>
-                {scoreDelta != null && (
-                  <div className="flex items-center gap-1 mt-2 text-sm">
-                    {scoreDelta >= 0 ? (
-                      <TrendingUp className="h-4 w-4 text-green-600" />
-                    ) : (
-                      <TrendingDown className="h-4 w-4 text-red-600" />
-                    )}
-                    <span className={scoreDelta >= 0 ? "text-green-700" : "text-red-700"}>
-                      {scoreDelta >= 0 ? "+" : ""}
-                      {scoreDelta} عن الفترة السابقة
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h2 className="text-[15px] font-semibold text-slate-900 leading-none">
+                    التقييم الكلي
+                  </h2>
+                  <Badge
+                    className={`${performanceLevel.className} h-6 px-2 text-[10px]`}
+                    variant="outline"
+                  >
+                    {performanceLevel.label}
+                  </Badge>
+                  <span
+                    className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                    title="تصنيف حرفي تقريبي مبني على التقييم من 100."
+                  >
+                    {gradeLetter}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                  {scoreDelta != null ? (
+                    <span className="inline-flex items-center gap-1">
+                      {scoreDelta >= 0 ? (
+                        <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <TrendingDown className="h-3.5 w-3.5 text-rose-600" />
+                      )}
+                      <span
+                        className={
+                          scoreDelta >= 0 ? "text-emerald-700" : "text-rose-700"
+                        }
+                      >
+                        {scoreDelta >= 0 ? "+" : ""}
+                        {scoreDelta} عن الفترة السابقة
+                      </span>
                     </span>
-                  </div>
-                )}
-                <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
-                  <span>مؤشر تقريبي بين الزملاء:</span>
-                  <span className={`font-medium ${peerIndicator.className}`}>{peerIndicator.label}</span>
+                  ) : (
+                    <span>مجموع النقاط المرجّحة حتى سقف 100</span>
+                  )}
+                  <span className="text-slate-300">·</span>
+                  <span>
+                    بين الزملاء:{" "}
+                    <span className={`font-medium ${peerIndicator.className}`}>
+                      {peerIndicator.label}
+                    </span>
+                  </span>
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 md:flex md:gap-8">
-              <div
-                className="p-3 rounded-lg bg-slate-50 border border-slate-100"
-                title={
-                  achievementPercent == null
-                    ? "لم تُحدد أهداف في الخطة العلمية لهذه الفئات، لذلك لا تُحسب نسبة الإنجاز."
-                    : undefined
-                }
-              >
-                <p className="text-xs text-slate-500 mb-0.5">مقارنة مع الخطة العلمية</p>
-                <p className="text-xl font-bold text-slate-900">
-                  {achievementPercent != null ? `${achievementPercent}%` : "غير محدد بالخطة"}
-                </p>
-              </div>
-              <div
-                className="p-3 rounded-lg bg-slate-50 border border-slate-100"
-                title="المطابقة تعني استيفاء الحد الأدنى لكل معيار دولي (بحوث، مؤتمرات، إشراف)."
-              >
-                <p className="text-xs text-slate-500 mb-0.5">
-                  {internationalPercent === 100 ? "مستوفٍ للمعايير الدولية" : "مقارنة مع المعايير الدولية"}
-                </p>
-                <p className="text-xl font-bold text-slate-900">{internationalPercent}%</p>
+
+            <div className="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70">
+              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-slate-200">
+                <div
+                  className="min-w-[8.5rem] px-3.5 py-2.5"
+                  title={
+                    achievementPercent == null
+                      ? "لم تُحدد أهداف في الخطة العلمية لهذه الفئات، لذلك لا تُحسب نسبة الإنجاز."
+                      : undefined
+                  }
+                >
+                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                    الخطة العلمية
+                  </p>
+                  <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
+                    {achievementPercent != null ? `${achievementPercent}%` : "—"}
+                  </p>
+                </div>
+                <div
+                  className="min-w-[8.5rem] px-3.5 py-2.5"
+                  title="المطابقة تعني استيفاء الحد الأدنى لكل معيار دولي (بحوث، مؤتمرات، إشراف)."
+                >
+                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                    المعايير الدولية
+                  </p>
+                  <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
+                    {internationalPercent}%
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="mt-4 pt-4 border-t border-slate-100 flex items-start gap-2 text-xs text-slate-500">
-            <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
-            <span>
-              <strong className="text-slate-700">النقاط:</strong> مجموع مساهمات كل فئة (مرجّحة بسقف لكل فئة حتى 100).
-              <strong className="text-slate-700 mr-1"> التقييم الكلي:</strong> نفس القيمة معبّر عنها من 100 مع مستوى أداء (امتياز / جيد جداً / جيد / يحتاج تحسين).
-            </span>
           </div>
         </CardContent>
       </Card>

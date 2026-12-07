@@ -189,6 +189,7 @@ type DashboardClientProps = {
     topActivity: string;
     lastUpdate: string;
   };
+  initialExtractedCount?: number;
   initialAds?: DashboardAdSlide[];
 };
 
@@ -212,10 +213,12 @@ export function DashboardClient({
   initialPointsScore,
   initialRanks,
   initialKpiData,
+  initialExtractedCount = 0,
   initialAds,
 }: DashboardClientProps) {
   const router = useRouter();
   const [selectedYear, setSelectedYear] = useState(initialYear);
+  const [extractedCount, setExtractedCount] = useState(initialExtractedCount);
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
   const [selectedType, setSelectedType] = useState(initialType);
   const [availableYears, setAvailableYears] = useState(initialAvailableYears);
@@ -541,6 +544,18 @@ export function DashboardClient({
     return () => controller.abort();
   }, [selectedYear]);
 
+  const refreshExtractedCount = useCallback(async () => {
+    const res = await fetch("/api/researcher/extracted-publications", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { items?: unknown[] };
+    if (Array.isArray(data.items)) {
+      setExtractedCount(data.items.length);
+    }
+  }, []);
+
   const silentRefreshDashboard = useCallback(async () => {
     await Promise.allSettled([
       refreshLifetimeResearch(),
@@ -555,8 +570,16 @@ export function DashboardClient({
       refreshAvailableYears(),
       refreshAvailableMonths(),
       refreshSourceMetrics(),
+      refreshExtractedCount(),
     ]);
-  }, [selectedYear, selectedMonth, selectedType, availableYears, refreshSourceMetrics]);
+  }, [
+    selectedYear,
+    selectedMonth,
+    selectedType,
+    availableYears,
+    refreshSourceMetrics,
+    refreshExtractedCount,
+  ]);
 
   useEffect(() => {
     return onDashboardUpdate(() => {
@@ -675,7 +698,7 @@ export function DashboardClient({
               {`العام الدراسي ${getAcademicYearLabel()}`}
             </p>
           </div>
-          <div className="w-full min-w-0 md:max-w-xl lg:max-w-2xl md:shrink-0">
+          <div className="w-full min-w-0 md:max-w-3xl lg:max-w-4xl md:shrink-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
             <DashboardAdsCarousel initialSlides={initialAds} />
           </div>
@@ -700,48 +723,86 @@ export function DashboardClient({
                 </CardDescription>
               </div>
 
-              {/* حاسوب: العنوان + النقاط + الترتيب في صف واحد */}
-              <div className="hidden md:block">
-                <div className="flex flex-row items-center justify-between gap-2 mb-1">
-                  <CardTitle className="text-xl font-semibold text-gray-900 min-w-0">
-                    الإحصائيات العامة
-                  </CardTitle>
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <div className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-2.5 py-1">
-                      <span className="text-sm text-slate-500 whitespace-nowrap">
-                        نقاطك هي
-                      </span>
-                      <span className="text-lg font-black tabular-nums text-[#2563EB] leading-none">
-                        {pointsScore}
-                      </span>
+              {/* حاسوب فقط: رأس رسمي مضغوط — العنوان + النقاط + الترتيب */}
+              <div className="hidden md:block space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                      Overview
+                    </p>
+                    <CardTitle className="mt-0.5 text-xl font-semibold text-slate-900">
+                      الإحصائيات العامة
+                    </CardTitle>
+                    <CardDescription className="mt-1 max-w-2xl text-sm leading-snug text-slate-500">
+                      ملخص كامل لمسيرتك البحثية والأكاديمية منذ بداية مسيرتك
+                      الأكاديمية والعلمية
+                    </CardDescription>
+                  </div>
+
+                  <div className="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80">
+                    <div className="flex items-stretch">
+                      <div className="flex items-center gap-2.5 border-e border-slate-200 bg-white px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400">
+                            النقاط
+                          </p>
+                          <p className="mt-0.5 text-xl font-semibold tabular-nums leading-none text-[#1e3a5f]">
+                            {pointsScore}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-0 px-1.5 py-1.5">
+                        {(
+                          [
+                            {
+                              key: "university",
+                              label: "الجامعة",
+                              value: ranks.universityRank,
+                              icon: <Trophy className="h-3.5 w-3.5" />,
+                              tone: "text-amber-700 bg-amber-50",
+                            },
+                            {
+                              key: "college",
+                              label: "الكلية",
+                              value: ranks.collegeRank,
+                              icon: <Award className="h-3.5 w-3.5" />,
+                              tone: "text-blue-700 bg-blue-50",
+                            },
+                            {
+                              key: "department",
+                              label: "القسم",
+                              value: ranks.departmentRank,
+                              icon: <Medal className="h-3.5 w-3.5" />,
+                              tone: "text-violet-700 bg-violet-50",
+                            },
+                          ] as const
+                        ).map((item, index) => (
+                          <div
+                            key={item.key}
+                            className={`flex items-center gap-2 px-2.5 py-1 ${
+                              index > 0 ? "border-s border-slate-200/80" : ""
+                            }`}
+                          >
+                            <span
+                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${item.tone}`}
+                            >
+                              {item.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-medium text-slate-500 leading-none">
+                                {item.label}
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold tabular-nums leading-none text-slate-800">
+                                {item.value > 0 ? `#${item.value}` : "—"}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <span className="h-4 w-px bg-slate-200 shrink-0" aria-hidden />
-                    <RankStatInline
-                      label="ترتيبك في الجامعة"
-                      shortLabel="الجامعة"
-                      value={ranks.universityRank}
-                      icon={<Trophy className="h-3.5 w-3.5" />}
-                      tone="amber"
-                    />
-                    <RankStatInline
-                      label="ترتيبك في الكلية"
-                      shortLabel="الكلية"
-                      value={ranks.collegeRank}
-                      icon={<Award className="h-3.5 w-3.5" />}
-                      tone="blue"
-                    />
-                    <RankStatInline
-                      label="ترتيبك في القسم"
-                      shortLabel="القسم"
-                      value={ranks.departmentRank}
-                      icon={<Medal className="h-3.5 w-3.5" />}
-                      tone="purple"
-                    />
                   </div>
                 </div>
-                <CardDescription className="text-sm text-slate-500 leading-snug">
-                  ملخص كامل لمسيرتك البحثية والأكاديمية منذ بداية مسيرتك الاكاديمية والعلمية
-                </CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -750,6 +811,7 @@ export function DashboardClient({
               topIndexing={kpiData.topIndexing}
               topActivity={kpiData.topActivity}
               lastUpdate={kpiData.lastUpdate}
+              extractedCount={extractedCount}
             />
             <div>
               <h3 className="text-sm md:text-base font-semibold text-gray-800 mb-2 md:mb-3">

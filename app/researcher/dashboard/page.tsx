@@ -18,7 +18,10 @@ import {
   degreesIncludePhd,
   resolveCvNameHonorific,
 } from "@/lib/cv/cvNameHonorific";
-import { getIntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
+import {
+  getExtractedPublicationsForPlatform,
+  getIntelligenceDashboardSummary,
+} from "@/lib/research/intelligence/read/approvedExtracted";
 import { listDashboardAds } from "@/lib/announcements/repo";
 import { DashboardClient } from "./_components/DashboardClient";
 
@@ -99,8 +102,12 @@ export default async function ResearcherDashboardPage() {
 
   const lastUpdateDate = await getLastActivityUpdate(user.id);
   const lastUpdateLabel = lastUpdateDate ? formatRelativeTime(lastUpdateDate) : "—";
-  const intelligenceSummary = await getIntelligenceDashboardSummary(user.id);
-  const dashboardAds = await listDashboardAds({ activeOnly: true }).catch(() => []);
+  const [intelligenceSummary, extractedPublications, dashboardAds] =
+    await Promise.all([
+      getIntelligenceDashboardSummary(user.id),
+      getExtractedPublicationsForPlatform(user.id).catch(() => []),
+      listDashboardAds({ activeOnly: true }).catch(() => []),
+    ]);
 
   return (
     <DashboardClient
@@ -129,6 +136,7 @@ export default async function ResearcherDashboardPage() {
       initialPointsScore={evaluationScore}
       initialWeeklyPlan={weeklyPlan}
       initialRanks={ranks}
+      initialExtractedCount={extractedPublications.length}
       initialKpiData={{
         currentScore: evaluationScore,
         previousScore,

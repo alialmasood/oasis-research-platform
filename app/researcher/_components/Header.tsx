@@ -175,12 +175,12 @@ export function Header({
         {/* Right Section */}
         <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
           {/* Search (Desktop) */}
-          <div className="hidden md:flex relative max-w-xs">
+          <div className="hidden md:flex relative max-w-[14rem] lg:max-w-xs min-w-0">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <Input
               type="search"
               placeholder="بحث..."
-              className="pr-10 h-9 w-64 border-gray-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
+              className="pr-10 h-9 w-full lg:w-64 border-gray-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
             />
           </div>
 

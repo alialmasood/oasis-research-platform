@@ -136,8 +136,9 @@ export function ResearcherLayoutClient({
 
       {/* Main Content Area - عرض ثابت؛ بالموبايل بدون إزاحة (السايدبار في Drawer) */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
-        {/* هاتف: هيدر + شريط إخباري ثابتان | حاسوب: sticky */}
-        <div className="fixed inset-x-0 top-0 z-40 w-full flex-shrink-0 print:hidden dashboard-print-hide md:sticky md:z-30">
+        {/* هاتف + حاسوب: هيدر وشريط إخباري ثابتان فوق المحتوى */}
+        {/* حاسوب: right-64 يترك السايدبار؛ بدون width:100% حتى لا يغطي الأزرار */}
+        <div className="fixed top-0 left-0 right-0 z-50 flex-shrink-0 print:hidden dashboard-print-hide md:right-64 bg-white/95 backdrop-blur-md shadow-sm">
           <Header
             userName={user.fullName}
             nameHonorific={user.nameHonorific}
@@ -153,8 +154,8 @@ export function ResearcherLayoutClient({
 
         {/* Page Content - Container with max-width */}
         {/* لوحة التحكم على الموبايل فقط: بدون حشو أفقي لضمان امتداد الأقسام من الجهتين */}
-        {/* pt للهيدر (3.5rem) + الشريط الإخباري (2.25rem) + safe-area أعلى iOS/PWA */}
-        <main className="flex-1 overflow-y-auto pt-[calc(5.75rem+env(safe-area-inset-top,0px))] md:pt-0">
+        {/* pt: هاتف = هيدر 3.5rem + شريط 2.25rem | حاسوب = هيدر 4rem + شريط 2.25rem */}
+        <main className="flex-1 overflow-y-auto pt-[calc(5.75rem+env(safe-area-inset-top,0px))] md:pt-[6.25rem]">
           <div
             className={cn(
               "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] mx-auto py-4 lg:py-5",
