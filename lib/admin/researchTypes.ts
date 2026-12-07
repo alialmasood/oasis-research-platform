@@ -195,7 +195,9 @@ export type AdminResearchPageData = {
   years: number[];
   pagination: AdminResearchPagination;
   filters: AdminResearchListFilters;
-};
+  /** إحصاءات البحوث المستخرجة الموحّدة (ORCID/Scopus/Scholar) — نظرة عامة فقط */
+  extractedStats?: import("./extractedResearchUniversityStats").UniversityExtractedResearchStats;
+}
 
 export type AdminResearchEvaluationEntry = {
   id: string;

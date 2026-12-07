@@ -9,7 +9,10 @@ import {
   type FacultyListFilters,
   type FacultyMember,
   type FacultyMemberDetail,
+  type EntityUnitOverview,
+  type EntityUnitMemberPreview,
   type FacultyPageData,
+  type FacultyShowcaseItem,
   type FacultyStats,
 } from "./facultyTypes";
 
@@ -342,6 +345,77 @@ async function getPaginatedFaculty(
   return { faculty: users.map(mapUserToFacultyMember), totalCount };
 }
 
+/** شريط جمالي: يفضّل من لديهم صورة شخصية، حتى 36 باحثاً */
+async function getFacultyShowcaseStrip(limit = 36): Promise<FacultyShowcaseItem[]> {
+  const withPhoto = await prisma.user.findMany({
+    where: {
+      ...BASE_WHERE,
+      isActive: true,
+      researcherProfile: {
+        OR: [
+          { avatarData: { not: null } },
+          {
+            AND: [
+              { avatarUrl: { not: null } },
+              { NOT: { avatarUrl: "" } },
+            ],
+          },
+        ],
+      },
+    },
+    select: {
+      id: true,
+      fullNameAr: true,
+      fullNameEn: true,
+      entity: true,
+      researcherProfile: {
+        select: { avatarUrl: true, avatarData: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+  });
+
+  let rows = withPhoto;
+
+  if (rows.length < 8) {
+    const needed = limit - rows.length;
+    const seen = new Set(rows.map((r) => r.id));
+    const fillers = await prisma.user.findMany({
+      where: {
+        ...BASE_WHERE,
+        isActive: true,
+        id: { notIn: [...seen] },
+      },
+      select: {
+        id: true,
+        fullNameAr: true,
+        fullNameEn: true,
+        entity: true,
+        researcherProfile: {
+          select: { avatarUrl: true, avatarData: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: needed,
+    });
+    rows = [...rows, ...fillers];
+  }
+
+  return rows.map((user) => {
+    const avatarUrl = user.researcherProfile?.avatarData
+      ? `/api/avatar/${user.id}`
+      : resolvePublicUrl(user.researcherProfile?.avatarUrl);
+
+    return {
+      id: user.id,
+      displayName: getDisplayName(user.fullNameAr, user.fullNameEn),
+      entity: user.entity,
+      avatarUrl,
+    };
+  });
+}
+
 export async function getFacultyPageData(filters: FacultyListFilters): Promise<FacultyPageData> {
   const pageSize = filters.pageSize || FACULTY_PAGE_SIZE;
   let page = Math.max(1, filters.page);
@@ -363,14 +437,16 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
     ({ faculty, totalCount } = await getPaginatedFaculty(where, normalizedFilters));
   }
 
-  const [stats, filterOptions] = await Promise.all([
+  const [stats, filterOptions, showcase] = await Promise.all([
     getFacultyStats(),
     getFilterOptions(normalizedFilters.entity),
+    getFacultyShowcaseStrip(),
   ]);
 
   return {
     faculty,
     stats,
+    showcase,
     entities: filterOptions.entities,
     departments: filterOptions.departments,
     pagination: {
@@ -470,6 +546,94 @@ export async function getFacultyMemberById(userId: string): Promise<FacultyMembe
       university: d.university,
       country: d.country,
     })),
+  };
+}
+
+export async function getEntityUnitOverview(params: {
+  entity: string;
+  unitName: string;
+  unitKind: "department" | "branch";
+}): Promise<EntityUnitOverview> {
+  const entity = params.entity.trim();
+  const unitName = params.unitName.trim();
+
+  const users = await prisma.user.findMany({
+    where: {
+      ...BASE_WHERE,
+      isActive: true,
+      entity,
+      department: unitName,
+    },
+    select: {
+      id: true,
+      fullNameAr: true,
+      fullNameEn: true,
+      academicTitle: true,
+      phone: true,
+      entity: true,
+      department: true,
+      generalSpecialization: true,
+      specificSpecialization: true,
+      employeeNumber: true,
+      appointmentYear: true,
+      researcherProfile: {
+        select: { avatarUrl: true, avatarData: true },
+      },
+      _count: {
+        select: { research: true },
+      },
+    },
+    orderBy: [{ fullNameAr: "asc" }, { fullNameEn: "asc" }],
+  });
+
+  const titleMap = new Map<string, number>();
+  let completionSum = 0;
+
+  const researchers: EntityUnitMemberPreview[] = users.map((user) => {
+    const title = user.academicTitle?.trim() || "بدون لقب";
+    titleMap.set(title, (titleMap.get(title) ?? 0) + 1);
+
+    const completion = calcProfileCompletePercent(user);
+    completionSum += completion;
+
+    const avatarUrl = user.researcherProfile?.avatarData
+      ? `/api/avatar/${user.id}`
+      : resolvePublicUrl(user.researcherProfile?.avatarUrl);
+
+    return {
+      id: user.id,
+      displayName: getDisplayName(user.fullNameAr, user.fullNameEn),
+      academicTitle: user.academicTitle,
+      avatarUrl,
+      generalSpecialization: user.generalSpecialization,
+      specificSpecialization: user.specificSpecialization,
+      profileCompletePercent: completion,
+      researchCount: user._count.research,
+    };
+  });
+
+  const titleStats = [...titleMap.entries()]
+    .map(([title, count]) => ({ title, count }))
+    .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, "ar"));
+
+  const ranked = [...researchers].sort((a, b) => {
+    if (b.researchCount !== a.researchCount) return b.researchCount - a.researchCount;
+    return b.profileCompletePercent - a.profileCompletePercent;
+  });
+
+  return {
+    entity,
+    unitName,
+    unitKind: params.unitKind,
+    professorsCount: researchers.length,
+    distinctTitlesCount: titleStats.filter((t) => t.title !== "بدون لقب").length,
+    titleStats,
+    averageCompletionPercent:
+      researchers.length === 0
+        ? 0
+        : Math.round(completionSum / researchers.length),
+    topResearcher: ranked[0] ?? null,
+    researchers: ranked.slice(0, 24),
   };
 }
 

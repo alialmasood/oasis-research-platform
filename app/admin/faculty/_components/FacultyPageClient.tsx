@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { FacultyStatsCards } from "./FacultyStatsCards";
+import { FacultyShowcaseStrip } from "./FacultyShowcaseStrip";
 import { FacultyTable } from "./FacultyTable";
 import { DEGREE_LABELS, type FacultyPageData } from "@/lib/admin/facultyTypes";
 import { buildFacultyListUrl } from "@/lib/admin/facultyListUrl";
@@ -76,6 +77,8 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
       <AdminPageHeader title="التدريسيون" description="سجل رسمي لأعضاء هيئة التدريس" />
 
       <FacultyStatsCards stats={data.stats} />
+
+      <FacultyShowcaseStrip items={data.showcase} />
 
       <Card className="border-slate-100 bg-white shadow-lg">
         <CardContent className="py-3 px-4">

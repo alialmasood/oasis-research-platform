@@ -56,14 +56,23 @@ export function ResearcherLayoutClient({
     setCounts(activityCounts);
   }, [activityCounts]);
 
+  const refreshCounts = () => {
+    fetch("/api/researcher/activity-counts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { counts?: ResearcherActivityCounts } | null) => {
+        if (data?.counts) setCounts(data.counts);
+      })
+      .catch(() => undefined);
+  };
+
+  // تحميل العدّادات بعد الرسم حتى لا يُحجب التنقل بين الصفحات
+  useEffect(() => {
+    refreshCounts();
+  }, []);
+
   useEffect(() => {
     return onDashboardUpdate(() => {
-      fetch("/api/researcher/activity-counts")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { counts?: ResearcherActivityCounts } | null) => {
-          if (data?.counts) setCounts(data.counts);
-        })
-        .catch(() => undefined);
+      refreshCounts();
     });
   }, []);
 

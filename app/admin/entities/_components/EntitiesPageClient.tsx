@@ -1,17 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { AdminPageHeader } from "../../_components/AdminPageHeader";
+import {
+  EntityUnitOverviewDialog,
+  type EntityUnitTarget,
+} from "./EntityUnitOverviewDialog";
+import { cn, formatNumber } from "@/lib/utils";
 import {
   Building2,
-  ChevronDown,
+  Eye,
   GitBranch,
   Network,
   School,
   Search,
-  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,267 +37,299 @@ export type EntitiesPageData = {
   others: string[];
 };
 
-function formatCount(value: number) {
-  return value.toLocaleString("ar-IQ");
-}
-
-function EntitiesPageHeader() {
-  return (
-    <header className="space-y-2">
-      <nav aria-label="مسار التنقل" className="text-[12px] text-slate-400">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          <li>البيانات الأكاديمية</li>
-          <li aria-hidden className="text-slate-300">
-            /
-          </li>
-          <li className="text-slate-500">التشكيلات</li>
-        </ol>
-      </nav>
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-x-3 sm:gap-y-0">
-        <h1 className="shrink-0 text-xl font-bold tracking-tight text-slate-900 md:text-2xl">
-          التشكيلات
-        </h1>
-        <p className="max-w-3xl text-[13px] leading-relaxed text-slate-500 md:text-sm">
-          إدارة الهيكل التنظيمي للكليات والمراكز والتشكيلات التابعة لجامعة البصرة
-        </p>
-      </div>
-    </header>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  icon: LucideIcon;
-}) {
-  return (
-    <div className="flex min-h-[80px] items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[#2563EB]">
-        <Icon className="h-4 w-4" aria-hidden />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium text-slate-500">{label}</p>
-        <p className="mt-0.5 text-lg font-bold tabular-nums leading-tight text-slate-900">
-          {formatCount(value)}
-        </p>
-        <p className="mt-0.5 truncate text-[10px] leading-snug text-slate-400">{hint}</p>
-      </div>
-    </div>
-  );
-}
-
 type OrgKind = "college" | "center";
 
 const ORG_COPY: Record<
   OrgKind,
   {
     kindLabel: string;
-    departmentsTitle: string;
+    unitTitle: string;
     emptyMessage: string;
-    closeAriaLabel: string;
-    detailsId: string;
+    searchPlaceholder: string;
+    emptySearch: string;
+    listTitle: string;
+    accentBar: string;
+    badge: string;
+    listActive: string;
+    panelHeader: string;
+    panelBorder: string;
   }
 > = {
   college: {
-    kindLabel: "كلية أكاديمية",
-    departmentsTitle: "الأقسام الأكاديمية",
-    emptyMessage: "لا توجد أقسام أو فروع مسجلة لهذه الكلية.",
-    closeAriaLabel: "إغلاق تفاصيل الكلية",
-    detailsId: "college-detail-section",
+    kindLabel: "كلية",
+    unitTitle: "الأقسام الأكاديمية",
+    emptyMessage: "لا توجد أقسام أو فروع مسجّلة لهذه الكلية.",
+    searchPlaceholder: "ابحث باسم الكلية أو القسم أو الفرع...",
+    emptySearch: "لا توجد كليات مطابقة للبحث.",
+    listTitle: "قائمة الكليات",
+    accentBar: "bg-blue-600",
+    badge: "bg-blue-100 text-blue-800 ring-blue-200",
+    listActive: "bg-blue-50 border-r-blue-600",
+    panelHeader: "bg-blue-50/70 border-blue-100",
+    panelBorder: "border-blue-200",
   },
   center: {
-    kindLabel: "مركز جامعي",
-    departmentsTitle: "الأقسام",
-    emptyMessage: "لا توجد وحدات تنظيمية فرعية مسجلة لهذا المركز.",
-    closeAriaLabel: "إغلاق تفاصيل المركز",
-    detailsId: "center-detail-section",
+    kindLabel: "مركز",
+    unitTitle: "الأقسام والوحدات",
+    emptyMessage: "لا توجد وحدات تنظيمية فرعية مسجّلة لهذا المركز.",
+    searchPlaceholder: "ابحث باسم المركز أو القسم أو الفرع...",
+    emptySearch: "لا توجد مراكز مطابقة للبحث.",
+    listTitle: "قائمة المراكز",
+    accentBar: "bg-indigo-600",
+    badge: "bg-indigo-100 text-indigo-800 ring-indigo-200",
+    listActive: "bg-indigo-50 border-r-indigo-600",
+    panelHeader: "bg-indigo-50/70 border-indigo-100",
+    panelBorder: "border-indigo-200",
   },
 };
 
-function OrganizationalRow({
-  group,
-  open,
-  onToggle,
-  kind,
-  detailsId,
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  accent,
 }: {
-  group: EntityGroupView;
-  open: boolean;
-  onToggle: () => void;
-  kind: OrgKind;
-  detailsId?: string;
+  label: string;
+  value: number;
+  hint: string;
+  icon: LucideIcon;
+  accent: string;
 }) {
-  const deptCount = group.departments.length;
-  const branchCount = group.branches.length;
-  const copy = ORG_COPY[kind];
-
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-200 bg-white transition-colors",
-        open
-          ? "border-[#2563EB]/30 bg-[#2563EB]/[0.02] ring-1 ring-[#2563EB]/10"
-          : "hover:border-[#2563EB]/20 hover:bg-slate-50/50"
+        "min-h-[100px] rounded-xl border border-slate-100 bg-white shadow-sm border-r-4 px-4 py-3.5",
+        accent
       )}
     >
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={open && detailsId ? detailsId : undefined}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-slate-500">{label}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 leading-none">
+            {formatNumber(value)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-slate-400 truncate">{hint}</p>
+        </div>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[#2563EB]">
+          <Icon className="h-4 w-4" aria-hidden />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UnitCard({
+  index,
+  name,
+  tone = "dept",
+  onView,
+}: {
+  index: number;
+  name: string;
+  tone?: "dept" | "branch";
+  onView: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 rounded-xl border px-3 py-3 transition-colors",
+        tone === "dept"
+          ? "border-sky-200 bg-sky-50/60 hover:bg-sky-50"
+          : "border-teal-200 bg-teal-50/60 hover:bg-teal-50"
+      )}
+    >
+      <span
         className={cn(
-          "flex w-full items-start gap-3 px-4 py-3 text-right",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 focus-visible:ring-offset-1"
+          "inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-[11px] font-bold tabular-nums ring-1",
+          tone === "dept"
+            ? "bg-sky-600 text-white ring-sky-600/20"
+            : "bg-teal-600 text-white ring-teal-600/20"
         )}
       >
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-            <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-slate-900 sm:text-[15px]">
-              {group.name}
-            </p>
-            <p className="shrink-0 text-xs tabular-nums text-slate-500 sm:pt-0.5">
-              {formatCount(deptCount)} أقسام · {formatCount(branchCount)} فروع
-            </p>
-          </div>
-          <p className="text-xs text-slate-500">{copy.kindLabel}</p>
-        </div>
-        <ChevronDown
+        {formatNumber(index)}
+      </span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p className="text-[13px] font-medium leading-snug text-slate-900">{name}</p>
+        <p
           className={cn(
-            "mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200",
-            open && "rotate-180 text-[#2563EB]"
+            "mt-0.5 text-[10px] font-semibold tracking-[0.04em]",
+            tone === "dept" ? "text-sky-700" : "text-teal-700"
           )}
-          aria-hidden
-        />
+        >
+          {tone === "dept" ? "قسم" : "فرع"}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onView}
+        title={`عرض ${tone === "dept" ? "القسم" : "الفرع"}`}
+        aria-label={`عرض ${name}`}
+        className={cn(
+          "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30",
+          tone === "dept"
+            ? "border-sky-200 text-sky-700 hover:bg-sky-100"
+            : "border-teal-200 text-teal-700 hover:bg-teal-100"
+        )}
+      >
+        <Eye className="h-4 w-4" aria-hidden />
       </button>
     </div>
   );
 }
 
-function UnitListItem({
-  name,
-  icon: Icon,
-}: {
-  name: string;
-  icon: LucideIcon;
-}) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-slate-50 text-slate-500">
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-      </div>
-      <p className="min-w-0 text-sm leading-snug text-slate-800">{name}</p>
-    </div>
-  );
-}
-
-function EntityDetailSection({
+function EntityDetailPanel({
   entity,
   kind,
-  onClose,
-  detailsId,
 }: {
   entity: EntityGroupView;
   kind: OrgKind;
-  onClose: () => void;
-  detailsId: string;
 }) {
   const copy = ORG_COPY[kind];
   const deptCount = entity.departments.length;
   const branchCount = entity.branches.length;
   const isEmpty = deptCount === 0 && branchCount === 0;
+  const [unitTarget, setUnitTarget] = useState<EntityUnitTarget | null>(null);
+  const [unitOpen, setUnitOpen] = useState(false);
+
+  const openUnit = (unitName: string, unitKind: "department" | "branch") => {
+    setUnitTarget({
+      entity: entity.name,
+      unitName,
+      unitKind,
+    });
+    setUnitOpen(true);
+  };
 
   return (
-    <section
-      id={detailsId}
-      className="mt-4 rounded-xl border border-slate-200 bg-slate-50/40"
-      aria-label={`تفاصيل ${entity.name}`}
+    <>
+    <div
+      className={cn(
+        "relative flex h-full min-h-[22rem] flex-col overflow-hidden rounded-xl border bg-white",
+        copy.panelBorder
+      )}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 px-4 py-3.5 sm:px-5">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-            <h3 className="text-[15px] font-semibold text-slate-900">{entity.name}</h3>
-            <p className="text-xs tabular-nums text-slate-500">
-              {formatCount(deptCount)} أقسام · {formatCount(branchCount)} فروع
-            </p>
+      <span
+        className={cn("absolute inset-y-0 start-0 w-1", copy.accentBar)}
+        aria-hidden
+      />
+      <div className={cn("border-b px-4 py-3.5 md:ps-6 md:px-5", copy.panelHeader)}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <span
+              className={cn(
+                "inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1",
+                copy.badge
+              )}
+            >
+              {copy.kindLabel}
+            </span>
+            <h3 className="text-[15px] md:text-base font-semibold text-slate-900 leading-snug">
+              {entity.name}
+            </h3>
           </div>
-          <p className="text-xs text-slate-500">{copy.kindLabel}</p>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">
+              <Network className="h-3.5 w-3.5 text-sky-600" aria-hidden />
+              <span className="tabular-nums font-semibold">
+                {formatNumber(deptCount)}
+              </span>
+              <span>أقسام</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] text-teal-800">
+              <GitBranch className="h-3.5 w-3.5 text-teal-600" aria-hidden />
+              <span className="tabular-nums font-semibold">
+                {formatNumber(branchCount)}
+              </span>
+              <span>فروع</span>
+            </span>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={copy.closeAriaLabel}
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400",
-            "hover:bg-white hover:text-slate-700",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
-          )}
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </button>
       </div>
 
-      <div className="space-y-5 px-4 py-4 sm:px-5">
+      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 md:ps-6 md:px-5 md:py-5">
         {isEmpty ? (
-          <div className="flex items-center gap-2 py-2 text-sm text-slate-500">
-            <Building2 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-            <p>{copy.emptyMessage}</p>
+          <div className="flex h-full min-h-[12rem] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 text-center text-sm text-slate-500">
+            {copy.emptyMessage}
           </div>
         ) : (
           <>
             {deptCount > 0 ? (
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-semibold tracking-wide text-slate-600">
-                  {copy.departmentsTitle}
-                </h4>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-50 px-3 py-2 border border-sky-100">
+                  <h4 className="flex items-center gap-2 text-[13px] font-semibold text-sky-900">
+                    <span className="h-2 w-2 rounded-full bg-sky-500" aria-hidden />
+                    {copy.unitTitle}
+                  </h4>
+                  <span className="text-[11px] tabular-nums font-semibold text-sky-700">
+                    {formatNumber(deptCount)}
+                  </span>
+                </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {entity.departments.map((dept) => (
-                    <UnitListItem key={dept} name={dept} icon={Network} />
+                  {entity.departments.map((dept, index) => (
+                    <UnitCard
+                      key={dept}
+                      index={index + 1}
+                      name={dept}
+                      tone="dept"
+                      onView={() => openUnit(dept, "department")}
+                    />
                   ))}
                 </div>
-              </div>
-            ) : null}
-
-            {deptCount > 0 && branchCount > 0 ? (
-              <div className="border-t border-slate-200/80" aria-hidden />
+              </section>
             ) : null}
 
             {branchCount > 0 ? (
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-semibold tracking-wide text-slate-600">
-                  الفروع
-                </h4>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-teal-50 px-3 py-2 border border-teal-100">
+                  <h4 className="flex items-center gap-2 text-[13px] font-semibold text-teal-900">
+                    <span className="h-2 w-2 rounded-full bg-teal-500" aria-hidden />
+                    الفروع
+                  </h4>
+                  <span className="text-[11px] tabular-nums font-semibold text-teal-700">
+                    {formatNumber(branchCount)}
+                  </span>
+                </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {entity.branches.map((branch) => (
-                    <UnitListItem key={branch} name={branch} icon={GitBranch} />
+                  {entity.branches.map((branch, index) => (
+                    <UnitCard
+                      key={branch}
+                      index={index + 1}
+                      name={branch}
+                      tone="branch"
+                      onView={() => openUnit(branch, "branch")}
+                    />
                   ))}
                 </div>
-              </div>
+              </section>
             ) : null}
           </>
         )}
       </div>
-    </section>
+    </div>
+
+    <EntityUnitOverviewDialog
+      target={unitTarget}
+      open={unitOpen}
+      onOpenChange={setUnitOpen}
+    />
+    </>
   );
 }
 
 function EntityPanel({
   groups,
-  emptyLabel,
   variant,
 }: {
   groups: EntityGroupView[];
-  emptyLabel: string;
   variant: OrgKind;
 }) {
-  const [query, setQuery] = useState("");
-  const [openName, setOpenName] = useState<string | null>(null);
   const copy = ORG_COPY[variant];
+  const [query, setQuery] = useState("");
+  const [selectedName, setSelectedName] = useState<string | null>(
+    groups[0]?.name ?? null
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -304,10 +340,18 @@ function EntityPanel({
     });
   }, [groups, query]);
 
-  const selectedEntity = useMemo(() => {
-    if (!openName) return null;
-    return filtered.find((group) => group.name === openName) ?? null;
-  }, [filtered, openName]);
+  useEffect(() => {
+    if (filtered.length === 0) {
+      setSelectedName(null);
+      return;
+    }
+    if (!selectedName || !filtered.some((g) => g.name === selectedName)) {
+      setSelectedName(filtered[0]?.name ?? null);
+    }
+  }, [filtered, selectedName]);
+
+  const selected =
+    filtered.find((group) => group.name === selectedName) ?? filtered[0] ?? null;
 
   return (
     <div className="space-y-3">
@@ -319,51 +363,120 @@ function EntityPanel({
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ابحث باسم الكلية أو المركز أو القسم أو الفرع..."
-          className="h-11 rounded-xl border-slate-200 bg-white pr-9 text-sm shadow-none focus-visible:ring-[#2563EB]/25"
+          placeholder={copy.searchPlaceholder}
+          className="h-10 rounded-xl border-slate-200 bg-white pr-9 text-sm shadow-none focus-visible:ring-[#2563EB]/25"
         />
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-400">
-        {formatCount(filtered.length)}{" "}
+      <p className="text-[11px] text-slate-400">
+        <span className="tabular-nums font-medium text-slate-600">
+          {formatNumber(filtered.length)}
+        </span>{" "}
         {filtered.length === 1 ? "نتيجة" : "نتائج"}
-        {query.trim() ? ` من أصل ${formatCount(groups.length)}` : ""}
-        {" — "}اضغط على التشكيل لعرض الأقسام والفروع
+        {query.trim() ? (
+          <>
+            {" "}
+            من أصل{" "}
+            <span className="tabular-nums">{formatNumber(groups.length)}</span>
+          </>
+        ) : null}
+        <span className="hidden md:inline">
+          {" "}
+          — اختر تشكيلاً من القائمة لعرض أقسامه وفروعه
+        </span>
       </p>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center text-sm text-slate-500">
-          {emptyLabel}
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center text-sm text-slate-500">
+          {copy.emptySearch}
         </div>
       ) : (
-        <>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {filtered.map((group) => {
-              const open = openName === group.name;
-              return (
-                <OrganizationalRow
-                  key={group.name}
-                  group={group}
-                  open={open}
-                  kind={variant}
-                  detailsId={open ? copy.detailsId : undefined}
-                  onToggle={() =>
-                    setOpenName((current) => (current === group.name ? null : group.name))
-                  }
+        <div className="grid gap-3 lg:grid-cols-12 lg:gap-4 lg:items-start">
+          {/* قائمة التشكيلات */}
+          <aside className="lg:col-span-4 xl:col-span-3">
+            <div
+              className={cn(
+                "overflow-hidden rounded-xl border bg-white",
+                copy.panelBorder
+              )}
+            >
+              <div
+                className={cn(
+                  "flex items-center gap-2 border-b px-3.5 py-2.5",
+                  copy.panelHeader
+                )}
+              >
+                <span
+                  className={cn("h-2.5 w-2.5 rounded-full", copy.accentBar)}
+                  aria-hidden
                 />
-              );
-            })}
-          </div>
+                <p className="text-[12px] font-semibold text-slate-800">
+                  {copy.listTitle}
+                </p>
+              </div>
+              <ul className="max-h-[28rem] overflow-y-auto divide-y divide-slate-100">
+                {filtered.map((group) => {
+                  const active = selected?.name === group.name;
+                  return (
+                    <li key={group.name}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedName(group.name)}
+                        className={cn(
+                          "flex w-full items-start gap-2.5 px-3.5 py-3 text-right transition-colors border-r-[3px]",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/30",
+                          active
+                            ? copy.listActive
+                            : "border-r-transparent hover:bg-slate-50"
+                        )}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <p
+                            className={cn(
+                              "text-[13px] leading-snug line-clamp-2",
+                              active
+                                ? "font-semibold text-slate-900"
+                                : "font-medium text-slate-800"
+                            )}
+                          >
+                            {group.name}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 ring-1 ring-sky-100">
+                              <span className="tabular-nums font-semibold">
+                                {formatNumber(group.departments.length)}
+                              </span>
+                              أقسام
+                            </span>
+                            {group.branches.length > 0 ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-700 ring-1 ring-teal-100">
+                                <span className="tabular-nums font-semibold">
+                                  {formatNumber(group.branches.length)}
+                                </span>
+                                فروع
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </aside>
 
-          {selectedEntity ? (
-            <EntityDetailSection
-              entity={selectedEntity}
-              kind={variant}
-              detailsId={copy.detailsId}
-              onClose={() => setOpenName(null)}
-            />
-          ) : null}
-        </>
+          {/* تفاصيل الأقسام */}
+          <div className="lg:col-span-8 xl:col-span-9">
+            {selected ? (
+              <EntityDetailPanel entity={selected} kind={variant} />
+            ) : (
+              <div className="flex min-h-[22rem] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-sm text-slate-500">
+                اختر تشكيلاً لعرض أقسامه
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -373,111 +486,139 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
   const { structure, colleges, centers, others } = data;
 
   return (
-    <div className="space-y-4">
-      <EntitiesPageHeader />
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title="التشكيلات"
+        description="الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة"
+      />
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="الكليات"
           value={structure.colleges}
           hint="تبدأ باسم كلية"
           icon={School}
+          accent="border-r-blue-600"
         />
         <StatCard
           label="المراكز"
           value={structure.centers}
           hint="تبدأ باسم مركز"
           icon={Building2}
+          accent="border-r-indigo-500"
         />
         <StatCard
           label="الأقسام"
           value={structure.departments}
           hint="تحت الكليات والمراكز"
           icon={Network}
+          accent="border-r-sky-500"
         />
         <StatCard
           label="الفروع"
           value={structure.branches}
           hint="تحت الكليات والمراكز"
           icon={GitBranch}
+          accent="border-r-teal-500"
         />
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
-          <h2 className="text-base font-semibold text-slate-900">دليل التشكيلات</h2>
-          <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
-            استعرض الهيكل التنظيمي والوحدات التابعة
-          </p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold text-slate-900">دليل التشكيلات</h2>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
+                استعرض الهيكل التنظيمي والوحدات التابعة
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800 ring-1 ring-blue-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden />
+                كلية
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-indigo-800 ring-1 ring-indigo-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" aria-hidden />
+                مركز
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden />
+                قسم
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-500" aria-hidden />
+                فرع
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-4 px-4 py-4 sm:px-5 sm:py-4">
+        <div className="px-4 py-4 sm:px-5 sm:py-5">
           <Tabs defaultValue="colleges" className="gap-4">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
               <TabsTrigger
                 value="colleges"
                 className={cn(
                   "rounded-lg px-2 py-2 text-xs font-medium text-slate-500 shadow-none sm:text-sm",
-                  "data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#2563EB]",
-                  "data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-slate-200/80",
-                  "hover:text-slate-700"
+                  "data-[state=active]:bg-blue-600 data-[state=active]:font-semibold data-[state=active]:text-white",
+                  "data-[state=active]:shadow-sm"
                 )}
               >
-                الكليات ({formatCount(colleges.length)})
+                الكليات ({formatNumber(colleges.length)})
               </TabsTrigger>
               <TabsTrigger
                 value="centers"
                 className={cn(
                   "rounded-lg px-2 py-2 text-xs font-medium text-slate-500 shadow-none sm:text-sm",
-                  "data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#2563EB]",
-                  "data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-slate-200/80",
-                  "hover:text-slate-700"
+                  "data-[state=active]:bg-indigo-600 data-[state=active]:font-semibold data-[state=active]:text-white",
+                  "data-[state=active]:shadow-sm"
                 )}
               >
-                المراكز ({formatCount(centers.length)})
+                المراكز ({formatNumber(centers.length)})
               </TabsTrigger>
               <TabsTrigger
                 value="others"
                 className={cn(
                   "rounded-lg px-2 py-2 text-xs font-medium text-slate-500 shadow-none sm:text-sm",
-                  "data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#2563EB]",
-                  "data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-slate-200/80",
-                  "hover:text-slate-700"
+                  "data-[state=active]:bg-amber-600 data-[state=active]:font-semibold data-[state=active]:text-white",
+                  "data-[state=active]:shadow-sm"
                 )}
               >
-                أخرى ({formatCount(others.length)})
+                أخرى ({formatNumber(others.length)})
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="colleges" className="mt-0 outline-none">
-              <EntityPanel
-                groups={colleges}
-                emptyLabel="لا توجد كليات مطابقة للبحث."
-                variant="college"
-              />
+              <EntityPanel groups={colleges} variant="college" />
             </TabsContent>
 
             <TabsContent value="centers" className="mt-0 outline-none">
-              <EntityPanel
-                groups={centers}
-                emptyLabel="لا توجد مراكز مطابقة للبحث."
-                variant="center"
-              />
+              <EntityPanel groups={centers} variant="center" />
             </TabsContent>
 
             <TabsContent value="others" className="mt-0 outline-none">
               {others.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center text-sm text-slate-500">
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center text-sm text-slate-500">
                   لا توجد تشكيلات أخرى.
                 </div>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {others.map((name) => (
+                <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                  {others.map((name, index) => (
                     <div
                       key={name}
-                      className="rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3 text-sm font-medium text-slate-800"
+                      className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-3"
                     >
-                      {name}
+                      <span className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-amber-600 px-1.5 text-[11px] font-bold tabular-nums text-white">
+                        {formatNumber(index + 1)}
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <p className="text-[13px] font-medium leading-snug text-slate-900">
+                          {name}
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
+                          تشكيل آخر
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>

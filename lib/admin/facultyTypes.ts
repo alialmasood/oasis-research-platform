@@ -70,9 +70,19 @@ export type FacultyPagination = {
   rowOffset: number;
 };
 
+/** عنصر شريط العرض الجمالي (حاسوب) */
+export type FacultyShowcaseItem = {
+  id: string;
+  displayName: string;
+  entity: string | null;
+  avatarUrl: string | null;
+};
+
 export type FacultyPageData = {
   faculty: FacultyMember[];
   stats: FacultyStats;
+  /** شريط صور التدريسيين — حاسوب فقط */
+  showcase: FacultyShowcaseItem[];
   entities: string[];
   departments: string[];
   pagination: FacultyPagination;
@@ -92,4 +102,33 @@ export type FacultyDegreeRecord = {
 export type FacultyMemberDetail = FacultyMember & {
   dateOfBirth: string | null;
   degrees: FacultyDegreeRecord[];
+};
+
+/** نظرة عامة على قسم/فرع ضمن تشكيل */
+export type EntityUnitMemberPreview = {
+  id: string;
+  displayName: string;
+  academicTitle: string | null;
+  avatarUrl: string | null;
+  generalSpecialization: string | null;
+  specificSpecialization: string | null;
+  profileCompletePercent: number;
+  researchCount: number;
+};
+
+export type EntityUnitTitleStat = {
+  title: string;
+  count: number;
+};
+
+export type EntityUnitOverview = {
+  entity: string;
+  unitName: string;
+  unitKind: "department" | "branch";
+  professorsCount: number;
+  distinctTitlesCount: number;
+  titleStats: EntityUnitTitleStat[];
+  averageCompletionPercent: number;
+  topResearcher: EntityUnitMemberPreview | null;
+  researchers: EntityUnitMemberPreview[];
 };

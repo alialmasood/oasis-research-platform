@@ -1,15 +1,17 @@
+import { cache } from "react";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { resolveAuthenticatedSession } from "./auth";
 
-export async function getSessionUser(): Promise<{
+/** مرة واحدة لكل طلب RSC — يمنع تكرار استعلام الجلسة بين layout والصفحة */
+export const getSessionUser = cache(async (): Promise<{
   id: string;
   email: string;
   username: string;
   fullName: string;
   roles: string[];
   permissions: string[];
-} | null> {
+} | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get("session")?.value;
 
@@ -18,7 +20,7 @@ export async function getSessionUser(): Promise<{
   }
 
   return await resolveAuthenticatedSession(token);
-}
+});
 
 export function requireAuth(
   handler: (request: NextRequest, user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>) => Promise<NextResponse>

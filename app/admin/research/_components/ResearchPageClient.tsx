@@ -3,6 +3,7 @@
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { ResearchPeriodCards } from "./ResearchPeriodCards";
 import { ResearchStatsCards, INTERNATIONAL_STATS_HIDDEN } from "./ResearchStatsCards";
+import { ExtractedResearchStatsSection } from "./ExtractedResearchStatsSection";
 import { ResearchTable } from "./ResearchTable";
 import { ResearchListFiltersCard } from "./ResearchListFiltersCard";
 import { ResearchChartsSection } from "@/app/researcher/activities/research/_components/ResearchChartsSection";
@@ -42,6 +43,10 @@ export function ResearchPageClient({ data, section = "overview" }: ResearchPageC
         stats={data.stats}
         hiddenKeys={isInternational ? INTERNATIONAL_STATS_HIDDEN : undefined}
       />
+
+      {section === "overview" && data.extractedStats ? (
+        <ExtractedResearchStatsSection stats={data.extractedStats} />
+      ) : null}
 
       {hasNonPeriodFilters || data.filters.period !== "all" ? (
         <p className="text-xs text-slate-500 -mt-4">

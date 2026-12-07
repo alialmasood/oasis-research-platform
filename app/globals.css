@@ -614,6 +614,22 @@
   animation-iteration-count: infinite;
 }
 
+/* شريط صور التدريسيين في لوحة الإدارة — حركة أفقية مستمرة */
+@keyframes faculty-showcase-rtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-faculty-showcase-rtl {
+  animation-name: faculty-showcase-rtl;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
 /* Brand stage — optical center slightly above geometric mid */
 .oasis-brand-stage {
   display: flex;

@@ -20,6 +20,26 @@ export type ResearcherActivityCounts = {
   fieldVisits: number;
 };
 
+/** قيم ابتدائية خفيفة للواجهة — تُحدَّث من العميل دون حجب التنقل */
+export const EMPTY_RESEARCHER_ACTIVITY_COUNTS: ResearcherActivityCounts = {
+  research: 0,
+  extractedResearch: 0,
+  conferences: 0,
+  positions: 0,
+  seminars: 0,
+  courses: 0,
+  workshops: 0,
+  assignments: 0,
+  thanks: 0,
+  committees: 0,
+  certificates: 0,
+  journals: 0,
+  supervision: 0,
+  reviewing: 0,
+  volunteering: 0,
+  fieldVisits: 0,
+};
+
 export async function getResearcherActivityCounts(
   researcherId: string
 ): Promise<ResearcherActivityCounts> {

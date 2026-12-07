@@ -138,10 +138,27 @@ export function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next();
-  // تمديد عمر كوكي الجلسة عند كل زيارة محمية (منزلق) —
-  // يمنع حذف الكوكي على الموبايل/Safari بعد أيام دون «تسجيل خروج».
+  // تمديد منزلق مخفَّف: ليس مع كل طلب RSC/تنقّل (يبطئ التطوير والتصفح).
+  // نحدّث الكوكي كل 12 ساعة فقط، مع الإبقاء على عمر الجلسة الطويل.
   if (session?.value) {
-    applySessionCookie(response, session.value, SESSION_COOKIE_MAX_AGE_SECONDS);
+    const SLIDE_MARKER = "session_slid_at";
+    const SLIDE_EVERY_MS = 12 * 60 * 60 * 1000;
+    const lastRaw = request.cookies.get(SLIDE_MARKER)?.value;
+    const lastAt = lastRaw ? Number(lastRaw) : 0;
+    const now = Date.now();
+    const shouldSlide =
+      !Number.isFinite(lastAt) || lastAt <= 0 || now - lastAt >= SLIDE_EVERY_MS;
+
+    if (shouldSlide) {
+      applySessionCookie(response, session.value, SESSION_COOKIE_MAX_AGE_SECONDS);
+      response.cookies.set(SLIDE_MARKER, String(now), {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+      });
+    }
   }
   addSecurityHeaders(response);
   return response;
