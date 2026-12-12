@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getAdminFacultyDossier } from "@/lib/admin/facultyDossier";
 import { getFacultyMemberById } from "@/lib/admin/facultyRepo";
 import { FacultyProfileClient } from "./_components/FacultyProfileClient";
 
@@ -14,5 +15,7 @@ export default async function AdminFacultyProfilePage({
     notFound();
   }
 
-  return <FacultyProfileClient member={member} />;
+  const dossier = await getAdminFacultyDossier(id);
+
+  return <FacultyProfileClient member={member} dossier={dossier} />;
 }

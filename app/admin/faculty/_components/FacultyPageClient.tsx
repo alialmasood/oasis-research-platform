@@ -16,8 +16,15 @@ import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { FacultyStatsCards } from "./FacultyStatsCards";
 import { FacultyShowcaseStrip } from "./FacultyShowcaseStrip";
 import { FacultyTable } from "./FacultyTable";
-import { DEGREE_LABELS, type FacultyPageData } from "@/lib/admin/facultyTypes";
+import { FacultyExportButton } from "./FacultyExportButton";
+import {
+  DEGREE_LABELS,
+  type FacultyDegreeType,
+  type FacultyPageData,
+} from "@/lib/admin/facultyTypes";
+import { presentDegreeTypes } from "@/lib/admin/facultySearch";
 import { buildFacultyListUrl } from "@/lib/admin/facultyListUrl";
+import { formatNumber } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface FacultyPageClientProps {
@@ -67,40 +74,44 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
     !!data.filters.degree ||
     (data.filters.completion !== "all" && !!data.filters.completion);
 
+  const selectedDegree =
+    data.filters.degree in DEGREE_LABELS ? (data.filters.degree as FacultyDegreeType) : null;
+  const degreeOptions = presentDegreeTypes([...data.degrees, selectedDegree]);
+
   const resetFilters = () => {
     setSearchInput("");
     startTransition(() => router.push("/admin/faculty"));
   };
 
   return (
-    <div className={`space-y-6 ${isPending ? "opacity-70 pointer-events-none" : ""}`}>
+    <div className={`space-y-4 sm:space-y-6 ${isPending ? "opacity-70 pointer-events-none" : ""}`}>
       <AdminPageHeader title="التدريسيون" description="سجل رسمي لأعضاء هيئة التدريس" />
 
       <FacultyStatsCards stats={data.stats} />
 
       <FacultyShowcaseStrip items={data.showcase} />
 
-      <Card className="border-slate-100 bg-white shadow-lg">
-        <CardContent className="py-3 px-4">
-          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
-            <div className="flex items-center gap-1.5 shrink-0 text-slate-700 pl-1">
+      <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+        <CardContent className="px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:flex-nowrap sm:items-center sm:overflow-x-auto">
+            <div className="hidden shrink-0 items-center gap-1.5 pl-1 text-slate-700 sm:flex">
               <Filter className="h-4 w-4 text-[#2563EB]" />
-              <span className="text-sm font-medium whitespace-nowrap hidden sm:inline">
+              <span className="whitespace-nowrap text-sm font-medium">
                 البحث والتصفية
               </span>
             </div>
 
-            <div className="relative flex-[2] min-w-[160px] max-w-[240px]">
+            <div className="relative min-w-0 max-sm:col-span-2 max-sm:w-full max-sm:max-w-none sm:min-w-[160px] sm:max-w-[240px] sm:flex-[2]">
               <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="بحث..."
+                placeholder="بحث في كل أعمدة الجدول..."
                 className="h-9 pr-9 text-sm border-slate-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
               />
             </div>
 
-            <div className="min-w-[120px] flex-1 max-w-[150px]">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[120px] sm:max-w-[150px] sm:flex-1">
               <Select
                 value={data.filters.entity || ALL}
                 onValueChange={(value) =>
@@ -111,7 +122,7 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
                   })
                 }
               >
-                <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
                   <SelectValue placeholder="التشكيل" />
                 </SelectTrigger>
                 <SelectContent>
@@ -125,14 +136,14 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               </Select>
             </div>
 
-            <div className="min-w-[110px] flex-1 max-w-[140px]">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[140px] sm:flex-1">
               <Select
                 value={data.filters.department || ALL}
                 onValueChange={(value) =>
                   navigate({ department: value === ALL ? "" : value, page: 1 })
                 }
               >
-                <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
                   <SelectValue placeholder="القسم" />
                 </SelectTrigger>
                 <SelectContent>
@@ -146,33 +157,33 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               </Select>
             </div>
 
-            <div className="min-w-[110px] flex-1 max-w-[130px]">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[130px] sm:flex-1">
               <Select
                 value={data.filters.degree || ALL}
                 onValueChange={(value) =>
                   navigate({ degree: value === ALL ? "" : value, page: 1 })
                 }
               >
-                <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
                   <SelectValue placeholder="أعلى شهادة" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>كل الشهادات</SelectItem>
-                  {Object.entries(DEGREE_LABELS).map(([key, label]) => (
+                  {degreeOptions.map((key) => (
                     <SelectItem key={key} value={key}>
-                      {label}
+                      {DEGREE_LABELS[key]}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="min-w-[110px] flex-1 max-w-[130px]">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[130px] sm:flex-1">
               <Select
                 value={data.filters.completion || "all"}
                 onValueChange={(value) => navigate({ completion: value, page: 1 })}
               >
-                <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
                   <SelectValue placeholder="اكتمال الملف" />
                 </SelectTrigger>
                 <SelectContent>
@@ -183,21 +194,24 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               </Select>
             </div>
 
+            <div className="flex items-center justify-between gap-2 max-sm:col-span-2 sm:contents">
             {hasActiveFilters && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={resetFilters}
-                className="h-9 shrink-0 text-slate-500 hover:text-slate-800 px-2"
+                className="h-9 shrink-0 px-2 text-slate-500 hover:text-slate-800"
               >
-                <X className="h-4 w-4 ml-1" />
+                <X className="ml-1 h-4 w-4" />
                 <span className="whitespace-nowrap">مسح</span>
               </Button>
             )}
 
-            <span className="text-xs text-slate-400 whitespace-nowrap shrink-0">
-              {data.pagination.totalCount.toLocaleString("ar-IQ")} نتيجة
+            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
+              {formatNumber(data.pagination.totalCount)} نتيجة
             </span>
+            <FacultyExportButton filters={data.filters} />
+            </div>
           </div>
         </CardContent>
       </Card>

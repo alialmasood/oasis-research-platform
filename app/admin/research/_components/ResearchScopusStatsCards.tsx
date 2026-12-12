@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Database, Users } from "lucide-react";
 import type { ResearchStats } from "@/lib/research/researchStats";
 import type { AdminResearchStats } from "@/lib/admin/researchTypes";
-import { formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 interface ResearchScopusStatsCardsProps {
   stats: AdminResearchStats;
@@ -30,18 +30,21 @@ type StatCard = {
 function StatCardItem({ label, value, icon: Icon, border, iconBg, iconColor }: StatCard) {
   return (
     <Card
-      className={`border border-slate-100 bg-white shadow-lg border-r-4 min-h-[88px] min-w-0 ${border}`}
+      className={cn(
+        "min-h-0 min-w-0 gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:min-h-[88px] sm:gap-6 sm:py-6 sm:shadow-lg",
+        border
+      )}
     >
-      <CardContent className="p-3">
+      <CardContent className="p-2 sm:p-3">
         <div className="flex items-start justify-between gap-1">
-          <div className={`p-1.5 rounded-lg shrink-0 ${iconBg}`}>
-            <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
+          <div className={cn("shrink-0 rounded-lg p-1.5", iconBg)}>
+            <Icon className={cn("h-3.5 w-3.5", iconColor)} />
           </div>
-          <span className="text-lg font-bold text-slate-900 leading-none tabular-nums" dir="ltr">
+          <span className="text-base font-bold leading-none tabular-nums text-slate-900 sm:text-lg" dir="ltr">
             {formatNumber(value)}
           </span>
         </div>
-        <p className="text-[11px] text-slate-500 mt-2 leading-tight">{label}</p>
+        <p className="mt-1.5 text-[11px] leading-tight text-slate-500 sm:mt-2">{label}</p>
       </CardContent>
     </Card>
   );
@@ -70,7 +73,7 @@ export function ResearchScopusStatsCards({ stats, chartStats }: ResearchScopusSt
     <div className="space-y-3">
       <h2 className="text-sm font-semibold text-slate-700">ملخص بحوث SCOPUS</h2>
 
-      <div className="grid grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6 sm:gap-3">
         {allCards.map((card) => (
           <StatCardItem key={card.label} {...card} />
         ))}

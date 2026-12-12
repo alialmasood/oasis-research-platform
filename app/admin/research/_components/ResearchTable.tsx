@@ -142,7 +142,7 @@ function ResearchDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-h-[85vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle className="text-right text-base leading-relaxed pr-0">
             تفاصيل البحث
@@ -150,7 +150,7 @@ function ResearchDetailDialog({
         </DialogHeader>
         <dl className="space-y-3 text-sm">
           {fields.map(({ label, value }) => (
-            <div key={label} className="grid grid-cols-[120px_1fr] gap-2 border-b border-slate-100 pb-2">
+            <div key={label} className="grid grid-cols-1 gap-0.5 border-b border-slate-100 pb-2 sm:grid-cols-[120px_1fr] sm:gap-2">
               <dt className="text-slate-500 font-medium">{label}</dt>
               <dd className="text-slate-800 break-words">{value}</dd>
             </div>
@@ -184,7 +184,7 @@ export function ResearchTable({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500 sm:p-12">
         {variant === "scopus"
           ? "لا توجد بحوث SCOPUS مطابقة لمعايير البحث"
           : "لا توجد بحوث مطابقة لمعايير البحث الحالية"}
@@ -365,8 +365,57 @@ function ScopusResearchTableBody({
   onViewDetail: (item: AdminResearchItem) => void;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+      <ul className="divide-y divide-slate-100 sm:hidden">
+        {items.map((item, index) => (
+          <li key={item.id} className="px-3 py-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-slate-800">
+                {item.title}
+              </p>
+              <span className="shrink-0 text-[11px] tabular-nums text-slate-400" dir="ltr">
+                {formatNumber(rowOffset + index + 1)}
+              </span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <QuartileBadge quartile={item.scopusQuartile} />
+              <span className="text-[11px] tabular-nums text-slate-500" dir="ltr">
+                {formatNumber(item.year)}
+              </span>
+              <PublishBadge status={item.publishStatus} label={item.publishStatusLabel} />
+              <StatusBadge status={item.status} label={item.statusLabel} />
+            </div>
+            <Link
+              href={`/admin/faculty/${item.researcher.id}`}
+              className="mt-1.5 block text-xs font-medium text-[#2563EB]"
+            >
+              {item.researcher.displayName}
+            </Link>
+            <p className="mt-0.5 text-[11px] text-slate-500">{item.researcher.entity ?? "—"}</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-500">{item.publisher ?? "—"}</p>
+            {item.doi ? (
+              <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400" dir="ltr">
+                {item.doi}
+              </p>
+            ) : null}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="w-24 shrink-0">
+                <ProgressCell percent={item.progressPercent} status={item.status} />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[#2563EB] hover:bg-[#2563EB]/10"
+                onClick={() => onViewDetail(item)}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span className="text-xs">التفاصيل</span>
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto sm:block">
         <Table className="w-full table-fixed text-xs min-w-[1280px]">
           <TableHeader>
             <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">

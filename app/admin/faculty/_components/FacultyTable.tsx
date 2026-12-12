@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -12,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { FacultyAvatarMenu } from "./FacultyAvatarMenu";
 import { FacultyDeleteButton } from "./FacultyDeleteButton";
+import { FacultyPasswordButton } from "./FacultyPasswordButton";
 import { FacultyPaginationBar } from "./FacultyPaginationBar";
 import type { FacultyListFilters, FacultyMember, FacultyPagination } from "@/lib/admin/facultyTypes";
 
@@ -20,6 +23,114 @@ interface FacultyTableProps {
   rowOffset?: number;
   pagination?: FacultyPagination;
   filters?: FacultyListFilters;
+}
+
+function PhoneField({
+  label,
+  children,
+  wide = false,
+}: {
+  label: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={cn("rounded-lg bg-slate-50 px-2.5 py-2", wide && "col-span-2")}>
+      <p className="text-[10px] font-medium text-slate-400">{label}</p>
+      <div className="mt-0.5 break-words text-xs leading-snug text-slate-800">{children}</div>
+    </div>
+  );
+}
+
+function FacultyPhoneList({
+  faculty,
+  rowOffset,
+}: {
+  faculty: FacultyMember[];
+  rowOffset: number;
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpenId(null);
+  }, [rowOffset]);
+
+  return (
+    <ul className="divide-y divide-slate-100 sm:hidden">
+      {faculty.map((member, index) => {
+        const open = openId === member.id;
+        return (
+          <li key={member.id} className="bg-white">
+            <div className="flex items-center gap-2 px-3 py-2">
+              <FacultyAvatarMenu member={member} />
+              <button
+                type="button"
+                className="min-w-0 flex-1 text-right"
+                aria-expanded={open}
+                onClick={() => setOpenId(open ? null : member.id)}
+              >
+                <span className="flex items-center gap-1">
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
+                    {member.displayName}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 shrink-0 text-slate-400 transition-transform",
+                      open && "rotate-180"
+                    )}
+                  />
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+                  {member.entity || "بدون تشكيل"}
+                </span>
+              </button>
+              <CompletionBadge percent={member.profileCompletePercent} />
+            </div>
+            {open ? (
+              <div className="grid grid-cols-2 gap-1.5 px-3 pb-3">
+                {member.fullNameEn && member.fullNameAr ? (
+                  <PhoneField label="الاسم بالإنجليزية" wide>
+                    <span dir="ltr">{member.fullNameEn}</span>
+                  </PhoneField>
+                ) : null}
+                <PhoneField label="اللقب العلمي" wide>
+                  {member.academicTitle || "—"}
+                </PhoneField>
+                <PhoneField label="البريد الجامعي" wide>
+                  <span dir="ltr">{member.email}</span>
+                </PhoneField>
+                <PhoneField label="التشكيل" wide>
+                  {member.entity || "—"}
+                </PhoneField>
+                <PhoneField label="القسم" wide>
+                  {member.department || "—"}
+                </PhoneField>
+                <PhoneField label="التخصص العام">{member.generalSpecialization || "—"}</PhoneField>
+                <PhoneField label="التخصص الدقيق">{member.specificSpecialization || "—"}</PhoneField>
+                <PhoneField label="أعلى شهادة">{member.highestDegree || "—"}</PhoneField>
+                <PhoneField label="عدد الشهادات">
+                  <span dir="ltr">{member.degreesCount}</span>
+                </PhoneField>
+                <PhoneField label="سنة التعيين">
+                  <span dir="ltr">{member.appointmentYear ?? "—"}</span>
+                </PhoneField>
+                <PhoneField label="الجنس">{member.gender || "—"}</PhoneField>
+                <div className="col-span-2 flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] tabular-nums text-slate-400" dir="ltr">
+                    {rowOffset + index + 1}
+                  </span>
+                  <span className="flex items-center gap-0.5">
+                    <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
+                    <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function CompletionBadge({ percent }: { percent: number }) {
@@ -48,15 +159,16 @@ function CompletionBadge({ percent }: { percent: number }) {
 export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: FacultyTableProps) {
   if (faculty.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 sm:p-12">
         لا يوجد تدريسيون مسجلون في النظام حالياً
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+      <FacultyPhoneList faculty={faculty} rowOffset={rowOffset} />
+      <div className="hidden overflow-x-auto sm:block">
         <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[36px]" />
@@ -72,7 +184,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
             <col className="w-[64px]" />
             <col className="w-[52px]" />
             <col className="w-[78px]" />
-            <col className="w-[72px]" />
+            <col className="w-[96px]" />
           </colgroup>
           <TableHeader>
             <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
@@ -170,7 +282,10 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                   <CompletionBadge percent={member.profileCompletePercent} />
                 </TableCell>
                 <TableCell className="text-center px-1 py-2">
-                  <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
+                  <span className="inline-flex items-center justify-center gap-0.5">
+                    <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
+                    <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
+                  </span>
                 </TableCell>
               </TableRow>
             ))}

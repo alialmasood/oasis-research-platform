@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState, type ReactNode } from "reac
 import { detectPushSupport } from "@/lib/push/client/support";
 import { PushActivationScreen } from "./PushActivationScreen";
 
-type Mode = "checking" | "pass" | "handoff" | "install";
+type Mode = "pass" | "handoff" | "install";
 
 async function fetchGateActive(): Promise<boolean> {
   try {
@@ -29,7 +29,7 @@ async function fetchGateActive(): Promise<boolean> {
  * Does not wrap password-reset routes (those pages are separate).
  */
 export function AppleEntryHandoff({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<Mode>("checking");
+  const [mode, setMode] = useState<Mode>("pass");
 
   const recheck = useCallback(async () => {
     const support = detectPushSupport();
@@ -56,14 +56,6 @@ export function AppleEntryHandoff({ children }: { children: ReactNode }) {
   useEffect(() => {
     void recheck();
   }, [recheck]);
-
-  if (mode === "checking") {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#0B1F36] text-sm text-white/80">
-        جاري التحقق من الجهاز…
-      </div>
-    );
-  }
 
   if (mode === "handoff" || mode === "install") {
     return (

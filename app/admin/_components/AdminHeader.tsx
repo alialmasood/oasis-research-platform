@@ -45,7 +45,7 @@ export function AdminHeader({ userName, avatarUrl }: AdminHeaderProps) {
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 w-full">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden">
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label="فتح قائمة الإدارة">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>

@@ -65,7 +65,7 @@ function GapTablePaginationBar({
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
-    <div className="border-t border-slate-200 bg-slate-50/80 px-3 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">
       <p className="text-xs text-slate-500">
         عرض{" "}
         <span dir="ltr" className="tabular-nums">
@@ -73,7 +73,7 @@ function GapTablePaginationBar({
         </span>{" "}
         من {formatNumber(totalCount)} تدريسي · {formatNumber(GAP_TABLE_PAGE_SIZE)} لكل صفحة
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap sm:justify-start">
         <Button
           variant="outline"
           size="sm"
@@ -142,15 +142,16 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
   const visibleMembers = table.members.slice(rowOffset, rowOffset + GAP_TABLE_PAGE_SIZE);
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+    <section className="space-y-2 sm:space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-slate-800 leading-snug">
+          <h2 className="text-sm font-semibold leading-snug text-slate-800">
             {table.title}
-            <span className="font-normal text-slate-500"> · {table.description}</span>
+            <span className="hidden font-normal text-slate-500 sm:inline"> · {table.description}</span>
           </h2>
+          <p className="mt-0.5 text-xs text-slate-500 sm:hidden">{table.description}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
           <span className="text-xs text-slate-400 tabular-nums" dir="ltr">
             {formatNumber(table.count)} من {formatNumber(totalResearchers)} تدريسي
           </span>
@@ -167,9 +168,32 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
           لا يوجد تدريسيون في هذه الفئة — الوضع ممتاز
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table className="w-full text-xs min-w-[720px]">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+          <ul className="divide-y divide-slate-100 sm:hidden">
+            {visibleMembers.map((member, index) => (
+              <li key={member.id} className="px-3 py-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <Link
+                    href={`/admin/faculty/${member.id}`}
+                    className="min-w-0 text-sm font-medium text-[#2563EB]"
+                  >
+                    {member.displayName}
+                  </Link>
+                  <span className="shrink-0 text-[11px] tabular-nums text-slate-400" dir="ltr">
+                    {formatNumber(rowOffset + index + 1)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">{member.entity ?? "—"}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {member.academicTitle ?? "—"}
+                  <span className="text-slate-300"> · </span>
+                  {member.highestDegree ?? "—"}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
+            <Table className="w-full min-w-[720px] text-xs">
               <TableHeader>
                 <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
                   <TableHead className="text-white font-semibold text-center px-2 py-2.5 w-[44px]">
@@ -233,7 +257,7 @@ export function ResearchResearcherGapTables({
   academicYearLabel,
 }: ResearchResearcherGapTablesProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       {tables.map((table) => (
         <GapTableSection
           key={table.id}

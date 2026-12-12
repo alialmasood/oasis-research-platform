@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
+import { EntitiesReportButton } from "./EntitiesReportButton";
 import {
   EntityUnitOverviewDialog,
   type EntityUnitTarget,
@@ -487,10 +488,13 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <AdminPageHeader
-        title="التشكيلات"
-        description="الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة"
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <AdminPageHeader
+          title="التشكيلات"
+          description="الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة"
+        />
+        <EntitiesReportButton />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard

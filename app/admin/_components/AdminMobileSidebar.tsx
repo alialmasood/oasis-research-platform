@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Shield, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { AdminNavItem } from "./AdminNavItem";
 import { AdminNavGroup } from "./AdminNavGroup";
 import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
@@ -20,6 +21,10 @@ export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProp
 
   return (
     <aside className="flex h-full w-64 flex-col border-l border-gray-200 bg-white">
+      <SheetTitle className="sr-only">قائمة الإدارة</SheetTitle>
+      <SheetDescription className="sr-only">
+        التنقل بين صفحات لوحة إدارة جامعة البصرة
+      </SheetDescription>
       <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-5">
         <div className="relative h-10 w-10 flex-shrink-0 rounded-lg overflow-hidden bg-white shadow-sm border border-gray-100">
           <Image

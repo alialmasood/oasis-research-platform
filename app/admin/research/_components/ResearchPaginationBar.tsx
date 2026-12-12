@@ -40,7 +40,7 @@ export function ResearchPaginationBar({
     buildResearchListUrl({ ...filters, page: targetPage }, section);
 
   return (
-    <div className="border-t border-slate-200 bg-slate-50/80 px-3 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">
       <p className="text-xs text-slate-500">
         عرض{" "}
         <span dir="ltr" className="tabular-nums">
@@ -48,7 +48,7 @@ export function ResearchPaginationBar({
         </span>{" "}
         من {formatNumber(totalCount)} بحث · {formatNumber(pageSize)} لكل صفحة
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap sm:justify-start">
         <Button variant="outline" size="sm" className="h-8 px-2" disabled={page <= 1} asChild={page > 1}>
           {page > 1 ? (
             <Link href={linkForPage(page - 1)}>

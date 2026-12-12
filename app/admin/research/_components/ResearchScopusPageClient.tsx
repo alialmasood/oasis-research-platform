@@ -27,7 +27,7 @@ export function ResearchScopusPageClient({ data }: ResearchScopusPageClientProps
     !!data.filters.scopusQuartile;
 
   return (
-    <div className={`space-y-6 ${isPending ? "opacity-70 pointer-events-none" : ""}`}>
+    <div className={`space-y-4 sm:space-y-6 ${isPending ? "opacity-70 pointer-events-none" : ""}`}>
       <AdminPageHeader title={sectionMeta.title} description={sectionMeta.description} />
 
       <ResearchScopusStatsCards stats={data.stats} chartStats={data.chartStats} />
@@ -42,7 +42,7 @@ export function ResearchScopusPageClient({ data }: ResearchScopusPageClientProps
       <ResearchScopusChartsSection stats={data.chartStats} />
 
       <div>
-        <h2 className="text-sm font-semibold text-slate-700 mb-3">سجل بحوث SCOPUS</h2>
+        <h2 className="mb-2 text-sm font-semibold text-slate-700 sm:mb-3">سجل بحوث SCOPUS</h2>
         <ResearchListFiltersCard
           data={data}
           section="scopus"

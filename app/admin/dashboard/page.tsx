@@ -30,10 +30,10 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 function formatCount(value: number) {
-  return value.toLocaleString("ar-IQ");
+  return formatNumber(value);
 }
 
 function CompactStat({

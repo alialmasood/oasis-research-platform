@@ -85,6 +85,7 @@ export type FacultyPageData = {
   showcase: FacultyShowcaseItem[];
   entities: string[];
   departments: string[];
+  degrees: FacultyDegreeType[];
   pagination: FacultyPagination;
   filters: FacultyListFilters;
 };

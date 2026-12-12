@@ -31,7 +31,7 @@ export function ResearchPeriodCards({ counts, filters, section = "overview" }: R
   };
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
       {options.map((period) => {
         const Icon = periodIcons[period.id as keyof typeof periodIcons] ?? Calendar;
         const isActive = filters.period === period.id;
@@ -49,25 +49,27 @@ export function ResearchPeriodCards({ counts, filters, section = "overview" }: R
             key={period.id}
             href={href}
             className={cn(
-              "rounded-xl border bg-white p-4 shadow-lg transition-all hover:shadow-xl hover:-translate-y-0.5",
+              "rounded-xl border bg-white p-2.5 shadow-sm transition-all sm:p-4 sm:shadow-lg sm:hover:-translate-y-0.5 sm:hover:shadow-xl",
               isActive
                 ? "border-[#2563EB] ring-2 ring-[#2563EB]/20"
                 : "border-slate-100"
             )}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-slate-800">{period.label}</p>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums" dir="ltr">{period.description}</p>
+            <div className="flex items-center justify-between gap-2 sm:items-start">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800 sm:text-sm">{period.label}</p>
+                <p className="mt-0.5 hidden text-xs text-slate-500 tabular-nums sm:block" dir="ltr">
+                  {period.description}
+                </p>
               </div>
-              <div className="p-2 rounded-lg bg-[#2563EB]/10 flex-shrink-0">
-                <Icon className="h-4 w-4 text-[#2563EB]" />
+              <div className="flex-shrink-0 rounded-lg bg-[#2563EB]/10 p-1.5 sm:p-2">
+                <Icon className="h-3.5 w-3.5 text-[#2563EB] sm:h-4 sm:w-4" />
               </div>
             </div>
-            <p className="text-2xl font-bold text-slate-900 mt-3 tabular-nums" dir="ltr">
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 sm:mt-3 sm:text-2xl" dir="ltr">
               {formatNumber(countMap[period.id] ?? 0)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">بحث في هذه الفترة</p>
+            <p className="mt-1 hidden text-[11px] text-slate-400 sm:block">بحث في هذه الفترة</p>
           </Link>
         );
       })}

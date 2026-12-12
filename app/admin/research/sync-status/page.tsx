@@ -6,7 +6,7 @@ export default async function AdminResearchSyncStatusPage() {
   const data = await getAdminResearchSyncStatusPageData();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <AdminPageHeader
         title="حالة مزامنة التحليلات البحثية"
         description="عرض للقراءة فقط من البيانات المخزّنة. لا يستبدل H-Index المؤسسي أو استمارة 21 أو نظام النقاط."

@@ -475,9 +475,9 @@ function ForgotPasswordModal({
   );
 }
 
-export function OasisLoginExperience() {
+export function OasisLoginExperience({ presenceNote }: { presenceNote?: string }) {
   return (
-    <OasisLoginShell>
+    <OasisLoginShell presenceNote={presenceNote}>
       <Suspense fallback={<div className="min-h-[240px]" aria-hidden="true" />}>
         <LoginAuthFormInner />
       </Suspense>

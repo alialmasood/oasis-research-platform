@@ -14,9 +14,13 @@ import {
 } from "@/components/ui/table";
 import { AdminPageHeader } from "../../../_components/AdminPageHeader";
 import type { FacultyMemberDetail } from "@/lib/admin/facultyTypes";
+import type { AdminFacultyDossier } from "@/lib/admin/facultyDossier";
+import { FacultyDossier } from "./FacultyDossier";
+import { FacultyPasswordButton } from "../../_components/FacultyPasswordButton";
 
 interface FacultyProfileClientProps {
   member: FacultyMemberDetail;
+  dossier: AdminFacultyDossier;
 }
 
 function InfoRow({ label, value }: { label: string; value: string | null | number }) {
@@ -28,7 +32,7 @@ function InfoRow({ label, value }: { label: string; value: string | null | numbe
   );
 }
 
-export function FacultyProfileClient({ member }: FacultyProfileClientProps) {
+export function FacultyProfileClient({ member, dossier }: FacultyProfileClientProps) {
   return (
     <div className="space-y-6">
       <Link
@@ -42,7 +46,12 @@ export function FacultyProfileClient({ member }: FacultyProfileClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <AdminPageHeader
           title={member.displayName}
-          description="بروفايل التدريسي"
+          description="الملف الإداري الكامل للتدريسي"
+        />
+        <FacultyPasswordButton
+          memberId={member.id}
+          displayName={member.displayName}
+          showLabel
         />
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-[#2563EB]/20 bg-[#2563EB]/10 sm:mr-auto">
           {member.avatarUrl ? (
@@ -143,6 +152,8 @@ export function FacultyProfileClient({ member }: FacultyProfileClientProps) {
           )}
         </CardContent>
       </Card>
+
+      <FacultyDossier dossier={dossier} />
     </div>
   );
 }

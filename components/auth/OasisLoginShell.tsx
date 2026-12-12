@@ -28,6 +28,8 @@ type Phase = "waiting" | "intro" | "splitting" | "ready";
 
 interface OasisLoginShellProps {
   children: ReactNode;
+  /** جملة ظاهرة لمحركات البحث وللزائر عن عدد الباحثين المسجّلين */
+  presenceNote?: string;
   /** تخطي المقدمة السينمائية والانتقال مباشرة للتخطيط النهائي (لصفحات مثل استعادة كلمة المرور) */
   skipIntro?: boolean;
 }
@@ -75,7 +77,11 @@ function runAnim(
   }
 }
 
-export function OasisLoginShell({ children, skipIntro = false }: OasisLoginShellProps) {
+export function OasisLoginShell({
+  children,
+  presenceNote,
+  skipIntro = false,
+}: OasisLoginShellProps) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const [imageReady, setImageReady] = useState(false);
   const [decision, setDecision] = useState<"pending" | "play" | "skip">("pending");
@@ -335,6 +341,16 @@ export function OasisLoginShell({ children, skipIntro = false }: OasisLoginShell
         >
           <div className="w-full max-w-[440px] mx-auto">{children}</div>
         </div>
+        {presenceNote ? (
+          <p
+            className={cn(
+              "shrink-0 px-6 text-center text-[12px] leading-relaxed text-slate-600 transition-opacity duration-700",
+              formContentOn ? "opacity-100" : "opacity-0"
+            )}
+          >
+            {presenceNote}
+          </p>
+        ) : null}
         <p
           className={cn(
             "shrink-0 pb-4 text-center text-[11px] text-slate-400 transition-opacity duration-700",
@@ -343,6 +359,7 @@ export function OasisLoginShell({ children, skipIntro = false }: OasisLoginShell
         >
           © {new Date().getFullYear()} جامعة البصرة
         </p>
+        {presenceNote ? <p className="sr-only">{presenceNote}</p> : null}
         {/* رابط للفهرسة فقط — غير ظاهر في الواجهة */}
         <a href="/about/creator" className="sr-only">
           مصمم ومبرمج ومبتكر منصة واحة الباحث: علي حسين مزهر المسعود — Ali Hussein Mezher Almasood

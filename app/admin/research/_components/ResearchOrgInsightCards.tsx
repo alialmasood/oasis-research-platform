@@ -70,7 +70,7 @@ function getCountSuffix(insight: AdminResearcherOrgInsight): string {
 
 function InsightCountLine({ insight }: { insight: AdminResearcherOrgInsight }) {
   return (
-    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+    <p className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs sm:leading-relaxed">
       <span className="tabular-nums" dir="ltr">
         {formatNumber(insight.count)}
       </span>{" "}
@@ -95,7 +95,7 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
         <h2 className="text-sm font-semibold text-slate-800">مؤشرات التشكيلات والأقسام</h2>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         {insights.map((insight) => {
           const Icon = insightIcons[insight.id] ?? BookOpen;
           const styles = insightStyles[insight.id];
@@ -105,17 +105,17 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
             <Card
               key={insight.id}
               className={cn(
-                "border border-slate-100 bg-white shadow-lg border-r-4 min-h-[132px]",
+                "gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:min-h-[132px] sm:gap-6 sm:py-6 sm:shadow-lg",
                 styles.border
               )}
             >
-              <CardContent className="p-4 flex flex-col h-full">
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className={cn("p-2 rounded-lg shrink-0", styles.iconBg)}>
-                    <Icon className={cn("h-4 w-4", styles.iconColor)} />
+              <CardContent className="flex h-full flex-col p-2.5 sm:p-4">
+                <div className="mb-1.5 flex items-start justify-between gap-2 sm:mb-3">
+                  <div className={cn("shrink-0 rounded-lg p-1.5 sm:p-2", styles.iconBg)}>
+                    <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", styles.iconColor)} />
                   </div>
                   {hasData && insight.totalInGroup > 0 && (
-                    <span className="text-[11px] text-slate-400 tabular-nums" dir="ltr">
+                    <span className="text-[11px] tabular-nums text-slate-400" dir="ltr">
                       {formatNumber(
                         Math.round((insight.count / insight.totalInGroup) * 100)
                       )}
@@ -124,10 +124,10 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
                   )}
                 </div>
 
-                <h3 className="text-xs font-semibold text-slate-700 leading-snug">{insight.title}</h3>
-                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">{insight.description}</p>
+                <h3 className="text-[11px] font-semibold leading-snug text-slate-700 sm:text-xs">{insight.title}</h3>
+                <p className="mt-1 hidden text-[11px] leading-relaxed text-slate-500 sm:block">{insight.description}</p>
 
-                <p className="text-base font-bold text-slate-900 mt-auto pt-3 leading-snug line-clamp-2">
+                <p className="mt-auto line-clamp-2 pt-2 text-sm font-bold leading-snug text-slate-900 sm:pt-3 sm:text-base">
                   {insight.groupName}
                 </p>
 

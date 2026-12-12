@@ -2,11 +2,18 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { getSiteOrigin } from "@/lib/cv/siteUrl";
 import { buildPublicCvLocalePath } from "@/lib/cv/publicAcademicProfile";
+import { backfillMissingProfileSlugs } from "@/lib/cv/slug";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = getSiteOrigin();
+
+  try {
+    await backfillMissingProfileSlugs({ take: 50 });
+  } catch {
+    // الفهرس يبقى صالحاً حتى لو تعذّر إنشاء بعض الروابط الناقصة
+  }
 
   const researchers = await prisma.user.findMany({
     where: {

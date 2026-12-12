@@ -69,8 +69,8 @@ export function ResearchListFiltersCard({
   } = options;
 
   return (
-    <Card className="border-slate-100 bg-white shadow-lg">
-      <CardContent className="py-3 px-4">
+    <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+      <CardContent className="px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-slate-700">
@@ -81,14 +81,18 @@ export function ResearchListFiltersCard({
           </div>
           <div
             className={cn(
-              "flex flex-nowrap items-center gap-2 w-full",
-              !fullWidth && "overflow-x-auto"
+              "w-full",
+              fullWidth
+                ? "grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-nowrap sm:items-center"
+                : "flex flex-nowrap items-center gap-2 overflow-x-auto"
             )}
           >
             <div
               className={cn(
                 "relative min-w-0",
-                fullWidth ? "flex-[2] shrink" : "flex-[2] min-w-[160px] max-w-[280px]"
+                fullWidth
+                  ? "shrink flex-[2] max-sm:col-span-2 max-sm:w-full"
+                  : "max-w-[280px] min-w-[160px] flex-[2]"
               )}
             >
               <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -104,7 +108,7 @@ export function ResearchListFiltersCard({
               <div
                 className={cn(
                   "min-w-0",
-                  fullWidth ? "flex-1 shrink" : "min-w-[110px] flex-1 max-w-[130px]"
+                  fullWidth ? "shrink flex-1 max-sm:w-full" : "max-w-[130px] min-w-[110px] flex-1"
                 )}
               >
                 <Select
@@ -113,7 +117,7 @@ export function ResearchListFiltersCard({
                     navigate({ period: value as typeof data.filters.period, page: 1 })
                   }
                 >
-                  <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                  <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
                     <SelectValue placeholder="الفترة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -180,7 +184,7 @@ export function ResearchListFiltersCard({
 
             {!hideCategory &&
               (fixedCategory ? (
-                <div className="h-9 min-w-[90px] flex items-center px-2 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-600 shrink-0">
+                <div className="flex h-9 min-w-[90px] shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-600 max-sm:w-full max-sm:justify-center">
                   SCOPUS
                 </div>
               ) : (
@@ -217,7 +221,7 @@ export function ResearchListFiltersCard({
               fullWidth={fullWidth}
             />
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-2 max-sm:col-span-2 max-sm:justify-between">
               {hasActiveFilters && (
                 <Button
                   variant="ghost"
@@ -259,14 +263,14 @@ function FilterSelect({
     <div
       className={cn(
         "min-w-0",
-        fullWidth ? "flex-1 min-w-0 shrink" : "min-w-[100px] flex-1 max-w-[120px]"
+        fullWidth ? "shrink flex-1 max-sm:w-full" : "max-w-[120px] min-w-[100px] flex-1"
       )}
     >
       <Select
         value={value}
         onValueChange={(v) => onChange(v === ALL ? "" : v)}
       >
-        <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+        <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:min-w-0 max-sm:max-w-full max-sm:overflow-hidden max-sm:px-2">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

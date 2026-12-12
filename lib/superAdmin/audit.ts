@@ -10,7 +10,8 @@ export type SuperAdminAuditAction =
   | "USER_UPDATED"
   | "USER_DISABLED"
   | "USER_ENABLED"
-  | "USER_SESSIONS_REVOKED";
+  | "USER_SESSIONS_REVOKED"
+  | "FACULTY_PASSWORD_RESET";
 
 export type SuperAdminAuditTargetType = "ADMIN" | "USER";
 

@@ -1,7 +1,10 @@
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { writeAuditLog } from "@/lib/superAdmin/audit";
 import { resolvePublicUrl } from "@/lib/utils";
 import type { AcademicDegreeType, Prisma } from "@prisma/client";
 import { DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { applyFacultyMemoryFilters, presentDegreeTypes } from "@/lib/admin/facultySearch";
 import {
   DEGREE_LABELS,
   FACULTY_PAGE_SIZE,
@@ -157,25 +160,6 @@ function mapUserToFacultyMember(user: UserListRow): FacultyMember {
   };
 }
 
-function buildSearchWhere(search: string): Prisma.UserWhereInput {
-  const q = search.trim();
-  if (!q) return {};
-
-  return {
-    OR: [
-      { fullNameAr: { contains: q, mode: "insensitive" } },
-      { fullNameEn: { contains: q, mode: "insensitive" } },
-      { email: { contains: q, mode: "insensitive" } },
-      { academicTitle: { contains: q, mode: "insensitive" } },
-      { entity: { contains: q, mode: "insensitive" } },
-      { department: { contains: q, mode: "insensitive" } },
-      { generalSpecialization: { contains: q, mode: "insensitive" } },
-      { specificSpecialization: { contains: q, mode: "insensitive" } },
-      { employeeNumber: { contains: q, mode: "insensitive" } },
-    ],
-  };
-}
-
 function buildHighestDegreeWhere(degree: FacultyDegreeType): Prisma.UserWhereInput {
   const higher = (Object.entries(DEGREE_RANK) as [AcademicDegreeType, number][])
     .filter(([, rank]) => rank > DEGREE_RANK[degree])
@@ -191,9 +175,6 @@ function buildHighestDegreeWhere(degree: FacultyDegreeType): Prisma.UserWhereInp
 
 function buildListWhere(filters: FacultyListFilters): Prisma.UserWhereInput {
   const conditions: Prisma.UserWhereInput[] = [BASE_WHERE];
-
-  const searchWhere = buildSearchWhere(filters.search);
-  if (Object.keys(searchWhere).length > 0) conditions.push(searchWhere);
 
   if (filters.entity) conditions.push({ entity: filters.entity });
   if (filters.department) conditions.push({ department: filters.department });
@@ -260,8 +241,8 @@ export async function getFacultyStats(): Promise<FacultyStats> {
   };
 }
 
-async function getFilterOptions(entityFilter: string) {
-  const [entitiesRows, departmentsRows] = await Promise.all([
+async function getFilterOptions(entityFilter: string, departmentFilter: string) {
+  const [entitiesRows, departmentsRows, degreeRows] = await Promise.all([
     prisma.user.findMany({
       where: { ...BASE_WHERE, entity: { not: null } },
       select: { entity: true },
@@ -278,24 +259,30 @@ async function getFilterOptions(entityFilter: string) {
       distinct: ["department"],
       orderBy: { department: "asc" },
     }),
+    prisma.user.findMany({
+      where: {
+        ...BASE_WHERE,
+        academicDegrees: { some: {} },
+        ...(entityFilter ? { entity: entityFilter } : {}),
+        ...(departmentFilter ? { department: departmentFilter } : {}),
+      },
+      select: { academicDegrees: { select: { degree: true } } },
+    }),
   ]);
 
+  const degrees = presentDegreeTypes(
+    degreeRows.map((row) => getHighestDegree(row.academicDegrees).type)
+  );
+
   return {
-    entities: entitiesRows.map((r) => r.entity as string),
-    departments: departmentsRows.map((r) => r.department as string),
+    entities: entitiesRows
+      .map((row) => row.entity?.trim() ?? "")
+      .filter((name) => name.length > 0),
+    departments: departmentsRows
+      .map((row) => row.department?.trim() ?? "")
+      .filter((name) => name.length > 0),
+    degrees,
   };
-}
-
-async function fetchUsersByIds(ids: string[]): Promise<UserListRow[]> {
-  if (ids.length === 0) return [];
-
-  const users = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: USER_LIST_SELECT,
-  });
-
-  const byId = new Map(users.map((u) => [u.id, u]));
-  return ids.map((id) => byId.get(id)).filter(Boolean) as UserListRow[];
 }
 
 async function getPaginatedFaculty(
@@ -306,29 +293,24 @@ async function getPaginatedFaculty(
   const page = filters.page;
   const skip = (page - 1) * pageSize;
 
-  const needsCompletionFilter =
-    filters.completion === "complete" || filters.completion === "incomplete";
+  const needsMemoryFilter =
+    filters.search.trim() !== "" ||
+    filters.completion === "complete" ||
+    filters.completion === "incomplete";
 
-  if (needsCompletionFilter) {
+  if (needsMemoryFilter) {
     const candidates = await prisma.user.findMany({
       where,
-      select: USER_COMPLETION_SELECT,
+      select: USER_LIST_SELECT,
       orderBy: LIST_ORDER,
     });
-
-    const filteredIds = candidates
-      .filter((user) => {
-        const percent = calcProfileCompletePercent(user);
-        if (filters.completion === "complete") return percent === 100;
-        return percent < 100;
-      })
-      .map((u) => u.id);
-
-    const totalCount = filteredIds.length;
-    const pageIds = filteredIds.slice(skip, skip + pageSize);
-    const users = await fetchUsersByIds(pageIds);
-
-    return { faculty: users.map(mapUserToFacultyMember), totalCount };
+    const filtered = applyFacultyMemoryFilters(
+      candidates.map(mapUserToFacultyMember),
+      filters
+    );
+    const totalCount = filtered.length;
+    const faculty = filtered.slice(skip, skip + pageSize);
+    return { faculty, totalCount };
   }
 
   const [totalCount, users] = await Promise.all([
@@ -439,7 +421,7 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
 
   const [stats, filterOptions, showcase] = await Promise.all([
     getFacultyStats(),
-    getFilterOptions(normalizedFilters.entity),
+    getFilterOptions(normalizedFilters.entity, normalizedFilters.department),
     getFacultyShowcaseStrip(),
   ]);
 
@@ -449,6 +431,7 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
     showcase,
     entities: filterOptions.entities,
     departments: filterOptions.departments,
+    degrees: filterOptions.degrees,
     pagination: {
       page,
       pageSize,
@@ -458,6 +441,16 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
     },
     filters: { ...normalizedFilters, page },
   };
+}
+
+export async function listFacultyForExport(filters: FacultyListFilters): Promise<FacultyMember[]> {
+  const users = await prisma.user.findMany({
+    where: buildListWhere(filters),
+    select: USER_LIST_SELECT,
+    orderBy: LIST_ORDER,
+  });
+
+  return applyFacultyMemoryFilters(users.map(mapUserToFacultyMember), filters);
 }
 
 export async function getFacultyMemberById(userId: string): Promise<FacultyMemberDetail | null> {
@@ -672,5 +665,68 @@ export async function deleteFacultyMember(
     return { ok: true };
   } catch {
     return { error: "فشل حذف الحساب من قاعدة البيانات" };
+  }
+}
+
+export async function setFacultyMemberPassword(args: {
+  targetId: string;
+  actorId: string;
+  actorEmail: string;
+  password: string;
+}): Promise<{ ok: true } | { error: string }> {
+  const password = args.password;
+  if (password.length < 8) {
+    return { error: "كلمة المرور يجب أن تكون 8 أحرف على الأقل" };
+  }
+  if (password.length > 72) {
+    return { error: "كلمة المرور طويلة جداً" };
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: args.targetId },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      userRoles: { select: { role: { select: { name: true } } } },
+    },
+  });
+
+  if (!target) {
+    return { error: "التدريسي غير موجود" };
+  }
+
+  if (target.role !== "RESEARCHER") {
+    return { error: "لا يمكن تغيير كلمة مرور هذا الحساب" };
+  }
+
+  const isAdmin = target.userRoles.some((entry) => entry.role.name === "ADMIN");
+  if (isAdmin || target.id === args.actorId) {
+    return { error: "لا يمكن تغيير كلمة مرور حساب إداري من هذه الصفحة" };
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: target.id },
+        data: {
+          passwordHash,
+          sessionVersion: { increment: 1 },
+        },
+      });
+      await writeAuditLog(tx, {
+        action: "FACULTY_PASSWORD_RESET",
+        targetType: "USER",
+        targetId: target.id,
+        targetEmail: target.email,
+        actorEmail: args.actorEmail,
+        metadata: { sessionInvalidated: true },
+      });
+    });
+    return { ok: true };
+  } catch {
+    return { error: "تعذّر حفظ كلمة المرور" };
   }
 }

@@ -6,6 +6,11 @@ import {
   getPublicDirectoryFilterOptions,
   listPublicDirectoryResearchers,
 } from "@/lib/cv/publicAcademicProfile";
+import {
+  getPublicResearchPresence,
+  publicPresenceDescription,
+} from "@/lib/cv/publicPresence";
+import { formatNumber } from "@/lib/utils";
 
 /** حيّ: إيقاف الظهور العالمي ينعكس فوراً في الدليل */
 export const dynamic = "force-dynamic";
@@ -41,6 +46,7 @@ export async function generateMetadata({
   searchParams: SearchParams;
 }): Promise<Metadata> {
   const origin = getSiteOrigin();
+  const presence = await getPublicResearchPresence();
   const sp = await searchParams;
   const filtered = hasActiveFilters({
     q: first(sp.q),
@@ -52,17 +58,15 @@ export async function generateMetadata({
   });
 
   return {
-    title: "دليل الباحثين — منصة البحث العلمي | جامعة البصرة",
-    description:
-      "دليل علني لباحثي وتدريسيي جامعة البصرة: السير الذاتية والأنشطة الأكاديمية قابلة للمشاهدة والبحث عبر الإنترنت.",
+    title: { absolute: "دليل الباحثين في واحة الباحث | جامعة البصرة" },
+    description: publicPresenceDescription(presence),
     robots: filtered
       ? { index: false, follow: true }
       : { index: true, follow: true },
     alternates: { canonical: `${origin}/researchers` },
     openGraph: {
-      title: "دليل الباحثين — جامعة البصرة",
-      description:
-        "اطّلع على السير الأكاديمية للباحثين والتدريسيين في جامعة البصرة.",
+      title: "دليل الباحثين في واحة الباحث",
+      description: publicPresenceDescription(presence),
       url: `${origin}/researchers`,
       type: "website",
       locale: "ar_IQ",
@@ -99,9 +103,10 @@ export default async function PublicResearchersDirectoryPage({
   };
   const page = Math.max(1, Number.parseInt(first(sp.page) || "1", 10) || 1);
 
-  const [options, result] = await Promise.all([
+  const [options, result, presence] = await Promise.all([
     getPublicDirectoryFilterOptions(),
     listPublicDirectoryResearchers({ ...filters, page, pageSize: 24 }),
+    getPublicResearchPresence(),
   ]);
 
   const filterBase = { ...filters };
@@ -110,10 +115,16 @@ export default async function PublicResearchersDirectoryPage({
     <div className="min-h-screen bg-slate-50" dir="rtl">
       <header className="border-b border-slate-200 bg-[#1e3a5f] text-white">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-          <p className="text-sm text-blue-200">جامعة البصرة · منصة البحث العلمي</p>
+          <p className="text-sm text-blue-200">جامعة البصرة · واحة الباحث</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
             دليل الباحثين والتدريسيين
           </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-100">
+            سجّل في واحة الباحث{" "}
+            <span dir="ltr">{formatNumber(presence.registeredCount)}</span> باحثاً فعلياً.
+            الملفات الأكاديمية العامة المتاحة للبحث:{" "}
+            <span dir="ltr">{formatNumber(presence.publicProfileCount)}</span>.
+          </p>
         </div>
       </header>
 

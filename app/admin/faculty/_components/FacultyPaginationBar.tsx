@@ -42,13 +42,13 @@ export function FacultyPaginationBar({ pagination, filters }: FacultyPaginationB
     buildFacultyListUrl({ ...filters, page: targetPage });
 
   return (
-    <div className="border-t border-slate-200 bg-slate-50/80 px-3 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">
       <p className="text-xs text-slate-500 order-2 sm:order-1">
         عرض {from}–{to} من {totalCount.toLocaleString("ar-IQ")} تدريسي
         <span className="hidden sm:inline"> · {pageSize} صف لكل صفحة</span>
       </p>
 
-      <div className="flex items-center gap-1 order-1 sm:order-2">
+      <div className="order-1 flex flex-wrap items-center justify-center gap-1 sm:order-2 sm:flex-nowrap sm:justify-start">
         <Button
           variant="outline"
           size="sm"

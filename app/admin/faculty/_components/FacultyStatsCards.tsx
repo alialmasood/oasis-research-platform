@@ -85,28 +85,30 @@ export function FacultyStatsCards({ stats }: FacultyStatsCardsProps) {
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-6">
       {cards.map((card) => {
         const Icon = card.icon;
         return (
           <Card
             key={card.label}
             className={cn(
-              "border border-slate-100 bg-white shadow-lg border-r-4 min-h-[108px]",
+              "min-h-0 gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:min-h-[108px] sm:gap-6 sm:py-6 sm:shadow-lg",
               card.border
             )}
           >
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-3">
+            <CardContent className="p-2.5 sm:p-4">
+              <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-500 mb-1">{card.label}</p>
-                  <p className="text-2xl font-bold text-slate-900">{card.value}</p>
+                  <p className="mb-0.5 text-[11px] font-medium leading-snug text-slate-500 sm:mb-1 sm:text-xs">
+                    {card.label}
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 sm:text-2xl">{card.value}</p>
                   {card.hint && (
-                    <p className="text-[11px] text-slate-400 mt-1 truncate">{card.hint}</p>
+                    <p className="mt-1 hidden truncate text-[11px] text-slate-400 sm:block">{card.hint}</p>
                   )}
                 </div>
-                <div className={cn("p-2.5 rounded-lg flex-shrink-0", card.iconBg)}>
-                  <Icon className={cn("h-5 w-5", card.iconColor)} />
+                <div className={cn("shrink-0 rounded-lg p-1.5 sm:p-2.5", card.iconBg)}>
+                  <Icon className={cn("h-4 w-4 sm:h-5 sm:w-5", card.iconColor)} />
                 </div>
               </div>
             </CardContent>

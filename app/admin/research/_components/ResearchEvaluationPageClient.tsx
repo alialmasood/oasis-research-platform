@@ -88,20 +88,20 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
   const visibleEntries = filteredEntries.slice(rowOffset, rowOffset + PAGE_SIZE);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <AdminPageHeader
         title="تقييم وانجازات"
         description="ترتيب التدريسيين حسب نقاط التقييم الأكاديمي — على مستوى الجامعة"
       />
 
-      <Card className="border-slate-100 bg-white shadow-lg border-r-4 border-r-[#2563EB]">
-        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-[#2563EB]/10">
-              <Award className="h-5 w-5 text-[#2563EB]" />
+      <Card className="gap-0 border-r-4 border-r-[#2563EB] border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+        <CardContent className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="rounded-lg bg-[#2563EB]/10 p-2 sm:p-2.5">
+              <Award className="h-4 w-4 text-[#2563EB] sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-800">فترة التقييم</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-800 sm:text-sm">فترة التقييم</p>
               <p className="text-xs text-slate-500">
                 العام الدراسي{" "}
                 <span className="font-medium tabular-nums" dir="ltr">
@@ -123,80 +123,81 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="border border-slate-100 bg-white shadow-lg border-r-4 border-r-indigo-500">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="p-2 rounded-lg bg-indigo-100">
-                <TrendingUp className="h-4 w-4 text-indigo-600" />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-4 md:grid-cols-4">
+        <Card className="gap-0 border border-r-4 border-r-indigo-500 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+          <CardContent className="p-2.5 sm:p-4">
+            <div className="mb-1 flex items-start justify-between gap-2 sm:mb-2">
+              <div className="rounded-lg bg-indigo-100 p-1.5 sm:p-2">
+                <TrendingUp className="h-3.5 w-3.5 text-indigo-600 sm:h-4 sm:w-4" />
               </div>
             </div>
-            <h3 className="text-sm font-semibold text-slate-900">متوسط التقييم</h3>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2" dir="ltr">
+            <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">متوسط التقييم</h3>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl" dir="ltr">
               {formatNumber(data.averageScore)}
-              <span className="text-sm font-normal text-slate-400 mr-1">/ 100</span>
+              <span className="mr-1 text-xs font-normal text-slate-400 sm:text-sm">/ 100</span>
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 bg-white shadow-lg border-r-4 border-r-emerald-500">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="p-2 rounded-lg bg-emerald-100">
-                <Award className="h-4 w-4 text-emerald-600" />
+        <Card className="gap-0 border border-r-4 border-r-emerald-500 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+          <CardContent className="p-2.5 sm:p-4">
+            <div className="mb-1 flex items-start justify-between gap-2 sm:mb-2">
+              <div className="rounded-lg bg-emerald-100 p-1.5 sm:p-2">
+                <Award className="h-3.5 w-3.5 text-emerald-600 sm:h-4 sm:w-4" />
               </div>
             </div>
-            <h3 className="text-sm font-semibold text-slate-900">امتياز (90+)</h3>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2" dir="ltr">
+            <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">امتياز (90+)</h3>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl" dir="ltr">
               {formatNumber(data.excellentCount)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 bg-white shadow-lg border-r-4 border-r-blue-500">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="p-2 rounded-lg bg-blue-100">
-                <Users className="h-4 w-4 text-blue-600" />
+        <Card className="gap-0 border border-r-4 border-r-blue-500 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+          <CardContent className="p-2.5 sm:p-4">
+            <div className="mb-1 flex items-start justify-between gap-2 sm:mb-2">
+              <div className="rounded-lg bg-blue-100 p-1.5 sm:p-2">
+                <Users className="h-3.5 w-3.5 text-blue-600 sm:h-4 sm:w-4" />
               </div>
             </div>
-            <h3 className="text-sm font-semibold text-slate-900">جيد فأعلى (70+)</h3>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2" dir="ltr">
+            <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">جيد فأعلى (70+)</h3>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl" dir="ltr">
               {formatNumber(data.goodCount + data.excellentCount)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 bg-white shadow-lg border-r-4 border-r-amber-500">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="p-2 rounded-lg bg-amber-100">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <Card className="col-span-2 gap-0 border border-r-4 border-r-amber-500 border-slate-100 bg-white py-0 shadow-sm sm:col-span-1 sm:gap-6 sm:py-6 sm:shadow-lg">
+          <CardContent className="p-2.5 sm:p-4">
+            <div className="mb-1 flex items-start justify-between gap-2 sm:mb-2">
+              <div className="rounded-lg bg-amber-100 p-1.5 sm:p-2">
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-600 sm:h-4 sm:w-4" />
               </div>
             </div>
-            <h3 className="text-sm font-semibold text-slate-900">يحتاج تحسين (&lt;70)</h3>
-            <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2" dir="ltr">
+            <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">يحتاج تحسين (&lt;70)</h3>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl" dir="ltr">
               {formatNumber(data.needsImprovementCount)}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-slate-100 bg-white shadow-lg">
-        <CardContent className="py-3 px-4 space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
-            <div className="relative flex-[2] min-w-0">
+      <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+        <CardContent className="space-y-2 px-3 py-2.5 sm:space-y-3 sm:px-4 sm:py-3">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-[2]">
               <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="بحث بالاسم، التشكيل، القسم..."
-                className="h-9 pr-9 text-sm border-slate-200"
+                className="h-9 border-slate-200 pr-9 text-sm"
               />
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:contents">
+              <div className="min-w-0 flex-1">
               <Select value={entity} onValueChange={setEntity}>
-                <SelectTrigger className="h-9 w-full border-slate-200 text-sm">
+                <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:max-w-full max-sm:min-w-0 max-sm:overflow-hidden max-sm:px-2">
                   <SelectValue placeholder="التشكيل" />
                 </SelectTrigger>
                 <SelectContent>
@@ -208,17 +209,64 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
                   ))}
                 </SelectContent>
               </Select>
+              </div>
+              <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-400" dir="ltr">
+                {formatNumber(filteredEntries.length)} تدريسي
+              </span>
             </div>
-            <span className="text-xs text-slate-400 whitespace-nowrap tabular-nums shrink-0" dir="ltr">
-              {formatNumber(filteredEntries.length)} تدريسي
-            </span>
           </div>
         </CardContent>
       </Card>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table className="w-full text-xs min-w-[760px]">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+        {visibleEntries.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-slate-500 sm:hidden">لا توجد نتائج مطابقة</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 sm:hidden">
+            {visibleEntries.map((entry, index) => {
+              const level = getPerformanceLevel(entry.score);
+              return (
+                <li key={entry.id} className="px-3 py-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      href={`/admin/faculty/${entry.id}`}
+                      className="min-w-0 text-sm font-medium text-[#2563EB]"
+                    >
+                      {entry.displayName}
+                    </Link>
+                    <span className="shrink-0 text-[11px] tabular-nums text-slate-400" dir="ltr">
+                      {formatNumber(rowOffset + index + 1)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">{entry.entity ?? "—"}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">{entry.academicTitle ?? "—"}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold tabular-nums text-slate-900" dir="ltr">
+                      {formatNumber(entry.score)}
+                    </span>
+                    <Badge variant="outline" className={cn("text-[10px]", level.className)}>
+                      {level.label}
+                    </Badge>
+                    <span className="text-[11px] text-slate-500">
+                      بحوث{" "}
+                      <span className="tabular-nums" dir="ltr">
+                        {formatNumber(entry.researchCount)}
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      أنشطة{" "}
+                      <span className="tabular-nums" dir="ltr">
+                        {formatNumber(entry.activitiesTotal)}
+                      </span>
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="hidden overflow-x-auto sm:block">
+          <Table className="w-full min-w-[760px] text-xs">
             <TableHeader>
               <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
                 <TableHead className="text-white font-semibold text-center px-2 py-2.5 w-[44px]">
@@ -329,7 +377,7 @@ function EvaluationPaginationBar({
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
-    <div className="border-t border-slate-200 bg-slate-50/80 px-3 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">
       <p className="text-xs text-slate-500">
         عرض{" "}
         <span dir="ltr" className="tabular-nums">
@@ -337,7 +385,7 @@ function EvaluationPaginationBar({
         </span>{" "}
         من {formatNumber(totalCount)} تدريسي · {formatNumber(PAGE_SIZE)} لكل صفحة
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap sm:justify-start">
         <Button
           variant="outline"
           size="sm"
