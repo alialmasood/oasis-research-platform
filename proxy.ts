@@ -18,6 +18,7 @@ const PUBLIC_EXACT = new Set([
   "/sitemap.xml",
   "/humans.txt",
   "/google0732d40585048df.html",
+  "/google07d32d40585b48df.html",
   "/super-admin/login",
   "/sw.js",
   "/firebase-messaging-sw.js",
