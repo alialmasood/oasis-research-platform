@@ -36,6 +36,8 @@ export type FacultyMember = {
   degreesCount: number;
   profileCompletePercent: number;
   isActive: boolean;
+  /** إشعارات خاصة أُرسلت إلى هذا الباحث. */
+  privateNoticeCount: number;
 };
 
 export type FacultyStats = {

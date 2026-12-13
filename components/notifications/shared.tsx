@@ -27,6 +27,8 @@ export type NotificationListItem = {
   actorId: string | null;
   source: string | null;
   createdAt: string;
+  sentCopy?: boolean;
+  recipientName?: string | null;
 };
 
 export function formatRelativeAr(iso: string): string {

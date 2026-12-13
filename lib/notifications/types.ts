@@ -39,6 +39,11 @@ export type ListNotificationsQuery = {
   from?: string | null;
   /** Inclusive YYYY-MM-DD (UTC day bounds). */
   to?: string | null;
+  /**
+   * Admin archive: also list ADMIN_PRIVATE rows this user sent.
+   * Set only by the server from the session role, never from the query string.
+   */
+  includeSentPrivate?: boolean;
 };
 
 export type NotificationStats = {
@@ -58,6 +63,9 @@ export type NotificationPublicDTO = {
   actorId: string | null;
   source: string | null;
   createdAt: string;
+  /** Present when an admin is viewing a private notice they sent. */
+  sentCopy?: boolean;
+  recipientName?: string | null;
 };
 
 export type NotificationListPage = {

@@ -42,7 +42,9 @@ export async function GET(
 
   if (!isPublicAvatar) {
     const session = await getSessionUser();
-    if (!session || session.id !== user.id) {
+    const isOwner = session?.id === user.id;
+    const isAdmin = session?.roles.includes("ADMIN") ?? false;
+    if (!isOwner && !isAdmin) {
       return new NextResponse(null, { status: 404 });
     }
   }

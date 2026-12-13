@@ -29,6 +29,7 @@ function member(partial: Partial<FacultyMember>): FacultyMember {
     degreesCount: 3,
     profileCompletePercent: 100,
     isActive: true,
+    privateNoticeCount: 0,
     ...partial,
   };
 }

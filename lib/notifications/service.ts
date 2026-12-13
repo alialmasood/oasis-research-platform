@@ -272,14 +272,43 @@ function buildListWhere(
   if (query.from) createdAt.gte = baghdadDayStart(query.from);
   if (query.to) createdAt.lte = baghdadDayEnd(query.to);
 
+  const readFilter: Prisma.NotificationWhereInput =
+    readState === "unread" ? { isRead: false } : readState === "read" ? { isRead: true } : {};
+
+  let owner: Prisma.NotificationWhereInput;
+  if (query.includeSentPrivate) {
+    const own: Prisma.NotificationWhereInput = {
+      userId: query.userId,
+      type: "ADMIN_PRIVATE",
+      ...readFilter,
+    };
+    const sent: Prisma.NotificationWhereInput = {
+      type: "ADMIN_PRIVATE",
+      actorId: query.userId,
+      userId: { not: query.userId },
+    };
+    owner = readState === "unread" ? own : { OR: [own, sent] };
+  } else {
+    owner = {
+      userId: query.userId,
+      ...readFilter,
+      ...(query.type ? { type: query.type } : {}),
+    };
+  }
+
   return {
-    userId: query.userId,
-    ...(readState === "unread" ? { isRead: false } : {}),
-    ...(readState === "read" ? { isRead: true } : {}),
-    ...(query.type ? { type: query.type } : {}),
+    ...owner,
     ...(Object.keys(createdAt).length > 0 ? { createdAt } : {}),
     ...(and.length > 0 ? { AND: and } : {}),
   };
+}
+
+function recipientLabel(user: {
+  fullNameAr: string | null;
+  fullNameEn: string | null;
+} | null): string | null {
+  if (!user) return null;
+  return user.fullNameAr?.trim() || user.fullNameEn?.trim() || null;
 }
 
 export async function listNotifications(
@@ -296,6 +325,7 @@ export async function listNotifications(
     take: limit + 1,
     select: {
       id: true,
+      userId: true,
       type: true,
       title: true,
       body: true,
@@ -305,6 +335,9 @@ export async function listNotifications(
       actorId: true,
       source: true,
       createdAt: true,
+      ...(query.includeSentPrivate
+        ? { user: { select: { fullNameAr: true, fullNameEn: true } } }
+        : {}),
     },
   });
 
@@ -312,7 +345,19 @@ export async function listNotifications(
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
   return {
-    items: page.map(toPublicNotification),
+    items: page.map((row) => {
+      const sentCopy = Boolean(query.includeSentPrivate && row.userId !== query.userId);
+      const item = toPublicNotification(row);
+      if (!sentCopy) return item;
+      return {
+        ...item,
+        sentCopy: true,
+        isRead: true,
+        readAt: item.readAt,
+        link: sanitizeInternalLink(`/admin/faculty/${row.userId}`),
+        recipientName: recipientLabel("user" in row ? row.user : null),
+      };
+    }),
     nextCursor: hasMore && last ? encodeCursor(last.createdAt, last.id) : null,
   };
 }

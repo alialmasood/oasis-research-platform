@@ -169,8 +169,10 @@ function FilterFields({
 
 export function NotificationCenter({
   initialSection = "all",
+  variant = "inbox",
 }: {
   initialSection?: "all" | "private";
+  variant?: "inbox" | "admin";
 }) {
   const router = useRouter();
   const [filters, setFilters] = useState<Filters>({
@@ -782,7 +784,9 @@ export function NotificationCenter({
               {filters.type === "ADMIN_PRIVATE" ? "لا توجد إشعارات خاصة بعد" : "لا توجد إشعارات بعد"}
             </p>
             <p className="text-xs text-slate-500">
-              ستظهر هنا رسائلك وإشعارات التعاون العلمي عند وصولها.
+              {filters.type === "ADMIN_PRIVATE" && variant === "admin"
+                ? "تظهر هنا الرسائل الخاصة بعد إرسالها إلى الباحث."
+                : "ستظهر هنا رسائلك وإشعارات التعاون العلمي عند وصولها."}
             </p>
           </div>
         ) : showNoMatches ? (
@@ -801,7 +805,11 @@ export function NotificationCenter({
             {filters.type === "ADMIN_PRIVATE" ? (
               <div className="border-b border-amber-100 bg-amber-50 px-3 py-2 md:px-4">
                 <h2 className="text-sm font-semibold text-amber-900">إشعارات خاصة</h2>
-                <p className="text-[11px] text-amber-800">الرسائل المباشرة الواردة من الإدارة.</p>
+                <p className="text-[11px] text-amber-800">
+                  {variant === "admin"
+                    ? "الرسائل الخاصة المرسلة إلى الباحثين. تبقى محفوظة هنا."
+                    : "الرسائل المباشرة الواردة من الإدارة."}
+                </p>
               </div>
             ) : null}
             {groups.map((group) => (
@@ -838,13 +846,18 @@ export function NotificationCenter({
                                     {item.title}
                                   </p>
                                   <NotificationCategoryBadge type={item.type} />
-                                  {!item.isRead ? (
+                                  {!item.isRead && !item.sentCopy ? (
                                     <span
                                       className="h-2 w-2 rounded-full bg-[#2563EB] shrink-0"
                                       aria-label="غير مقروء"
                                     />
                                   ) : null}
                                 </div>
+                                {item.sentCopy && item.recipientName ? (
+                                  <p className="mt-0.5 text-[11px] font-medium text-amber-800">
+                                    إلى: {item.recipientName}
+                                  </p>
+                                ) : null}
                                 {item.body ? (
                                   <p className="mt-1 text-xs md:text-sm text-slate-600 whitespace-pre-wrap break-words">
                                     {item.body}
@@ -871,16 +884,20 @@ export function NotificationCenter({
                                       variant="outline"
                                       className="h-7 min-h-7 px-2 text-xs"
                                       disabled={markingId === item.id}
-                                      onClick={() =>
+                                      onClick={() => {
+                                        if (item.sentCopy) {
+                                          router.push(safeLink);
+                                          return;
+                                        }
                                         void markOneRead(item.id, {
                                           navigateTo: safeLink,
-                                        })
-                                      }
+                                        });
+                                      }}
                                     >
                                       فتح
                                     </Button>
                                   ) : null}
-                                  {!item.isRead ? (
+                                  {!item.isRead && !item.sentCopy ? (
                                     <Button
                                       type="button"
                                       size="sm"
@@ -914,16 +931,20 @@ export function NotificationCenter({
                                     variant="outline"
                                     className="h-8 min-h-8 px-2.5 text-xs"
                                     disabled={markingId === item.id}
-                                    onClick={() =>
+                                    onClick={() => {
+                                      if (item.sentCopy) {
+                                        router.push(safeLink);
+                                        return;
+                                      }
                                       void markOneRead(item.id, {
                                         navigateTo: safeLink,
-                                      })
-                                    }
+                                      });
+                                    }}
                                   >
                                     فتح
                                   </Button>
                                 ) : null}
-                                {!item.isRead ? (
+                                {!item.isRead && !item.sentCopy ? (
                                   <Button
                                     type="button"
                                     size="sm"

@@ -1,12 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import type { FacultyShowcaseItem } from "@/lib/admin/facultyTypes";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 type FacultyShowcaseStripProps = {
   items: FacultyShowcaseItem[];
+  entity?: string;
+  department?: string;
 };
 
 function getInitials(name: string) {
@@ -29,13 +30,12 @@ function ShowcaseAvatar({
   if (showImage && src) {
     return (
       <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
-        <Image
+        <img
           src={src}
           alt={name}
-          fill
-          className="object-cover"
-          sizes="140px"
-          unoptimized={src.startsWith("/avatars/") || src.startsWith("/api/avatar/")}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
           onError={() => setFailed(true)}
         />
       </div>
@@ -65,8 +65,19 @@ function ShowcaseCell({ item }: { item: FacultyShowcaseItem }) {
   );
 }
 
-export function FacultyShowcaseStrip({ items }: FacultyShowcaseStripProps) {
-  if (items.length === 0) return null;
+export function FacultyShowcaseStrip({ items, entity = "", department = "" }: FacultyShowcaseStripProps) {
+  const scopeLabel = [entity.trim(), department.trim()].filter(Boolean).join(" — ");
+
+  if (items.length === 0) {
+    if (!scopeLabel) return null;
+    return (
+      <section className="hidden md:block -mx-1">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          لا توجد صور شخصية ضمن {scopeLabel}
+        </div>
+      </section>
+    );
+  }
 
   // قاعدة كافية العرض ثم نسختان متطابقتان لحركة مستمرة بلا قفزة (-50%)
   let base = items;
@@ -74,7 +85,7 @@ export function FacultyShowcaseStrip({ items }: FacultyShowcaseStripProps) {
     base = [...base, ...items];
   }
   const loop = [...base, ...base];
-  const durationSec = Math.max(28, Math.min(75, base.length * 2.8));
+  const durationSec = Math.max(28, Math.round(base.length * 2.2));
 
   return (
     <section className="hidden md:block -mx-1">
@@ -93,8 +104,12 @@ export function FacultyShowcaseStrip({ items }: FacultyShowcaseStripProps) {
         }}
       >
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-100">
-          <p className="text-[13px] font-semibold text-slate-900">تدريسيو الجامعة</p>
-          <p className="text-[11px] text-slate-400 tabular-nums">{items.length} باحث</p>
+          <p className="text-[13px] font-semibold text-slate-900">
+            {scopeLabel || "تدريسيو الجامعة"}
+          </p>
+          <p className="text-[11px] text-slate-400 tabular-nums">
+            {formatNumber(items.length)} بصورة شخصية
+          </p>
         </div>
 
         <div className="relative overflow-hidden" dir="ltr">

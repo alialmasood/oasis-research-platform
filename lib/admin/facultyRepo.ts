@@ -157,7 +157,25 @@ function mapUserToFacultyMember(user: UserListRow): FacultyMember {
     degreesCount: user.academicDegrees.length,
     profileCompletePercent: calcProfileCompletePercent(user),
     isActive: user.isActive,
+    privateNoticeCount: 0,
   };
+}
+
+async function attachPrivateNoticeCounts(faculty: FacultyMember[]): Promise<FacultyMember[]> {
+  if (faculty.length === 0) return faculty;
+  const groups = await prisma.notification.groupBy({
+    by: ["userId"],
+    where: {
+      type: "ADMIN_PRIVATE",
+      userId: { in: faculty.map((member) => member.id) },
+    },
+    _count: { _all: true },
+  });
+  const counts = new Map(groups.map((group) => [group.userId, group._count._all]));
+  return faculty.map((member) => ({
+    ...member,
+    privateNoticeCount: counts.get(member.id) ?? 0,
+  }));
 }
 
 function buildHighestDegreeWhere(degree: FacultyDegreeType): Prisma.UserWhereInput {
@@ -327,74 +345,61 @@ async function getPaginatedFaculty(
   return { faculty: users.map(mapUserToFacultyMember), totalCount };
 }
 
-/** شريط جمالي: يفضّل من لديهم صورة شخصية، حتى 36 باحثاً */
-async function getFacultyShowcaseStrip(limit = 36): Promise<FacultyShowcaseItem[]> {
-  const withPhoto = await prisma.user.findMany({
+const SHOWCASE_PHOTO_WHERE: Prisma.ResearcherProfileWhereInput = {
+  OR: [
+    { avatarData: { not: null } },
+    {
+      AND: [{ avatarUrl: { not: null } }, { NOT: { avatarUrl: "" } }],
+    },
+  ],
+};
+
+/** كل من لديه صورة شخصية ضمن نطاق التصفية، بلا حد عددي وبدون تحميل ملف الصورة. */
+async function getFacultyShowcaseStrip(scope: {
+  entity: string;
+  department: string;
+}): Promise<FacultyShowcaseItem[]> {
+  const rows = await prisma.user.findMany({
     where: {
       ...BASE_WHERE,
-      isActive: true,
-      researcherProfile: {
-        OR: [
-          { avatarData: { not: null } },
-          {
-            AND: [
-              { avatarUrl: { not: null } },
-              { NOT: { avatarUrl: "" } },
-            ],
-          },
-        ],
-      },
+      ...(scope.entity ? { entity: scope.entity } : {}),
+      ...(scope.department ? { department: scope.department } : {}),
+      researcherProfile: SHOWCASE_PHOTO_WHERE,
     },
     select: {
       id: true,
       fullNameAr: true,
       fullNameEn: true,
       entity: true,
-      researcherProfile: {
-        select: { avatarUrl: true, avatarData: true },
-      },
+      researcherProfile: { select: { avatarUrl: true } },
     },
-    orderBy: { createdAt: "desc" },
-    take: limit,
+    orderBy: [{ fullNameAr: "asc" }, { fullNameEn: "asc" }],
   });
 
-  let rows = withPhoto;
+  if (rows.length === 0) return [];
 
-  if (rows.length < 8) {
-    const needed = limit - rows.length;
-    const seen = new Set(rows.map((r) => r.id));
-    const fillers = await prisma.user.findMany({
-      where: {
-        ...BASE_WHERE,
-        isActive: true,
-        id: { notIn: [...seen] },
-      },
-      select: {
-        id: true,
-        fullNameAr: true,
-        fullNameEn: true,
-        entity: true,
-        researcherProfile: {
-          select: { avatarUrl: true, avatarData: true },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      take: needed,
-    });
-    rows = [...rows, ...fillers];
-  }
+  const withBytes = await prisma.user.findMany({
+    where: {
+      id: { in: rows.map((row) => row.id) },
+      researcherProfile: { avatarData: { not: null } },
+    },
+    select: { id: true },
+  });
+  const byteIds = new Set(withBytes.map((row) => row.id));
 
-  return rows.map((user) => {
-    const avatarUrl = user.researcherProfile?.avatarData
+  return rows.flatMap((user) => {
+    const avatarUrl = byteIds.has(user.id)
       ? `/api/avatar/${user.id}`
       : resolvePublicUrl(user.researcherProfile?.avatarUrl);
-
-    return {
-      id: user.id,
-      displayName: getDisplayName(user.fullNameAr, user.fullNameEn),
-      entity: user.entity,
-      avatarUrl,
-    };
+    if (!avatarUrl) return [];
+    return [
+      {
+        id: user.id,
+        displayName: getDisplayName(user.fullNameAr, user.fullNameEn),
+        entity: user.entity,
+        avatarUrl,
+      },
+    ];
   });
 }
 
@@ -419,10 +424,15 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
     ({ faculty, totalCount } = await getPaginatedFaculty(where, normalizedFilters));
   }
 
+  faculty = await attachPrivateNoticeCounts(faculty);
+
   const [stats, filterOptions, showcase] = await Promise.all([
     getFacultyStats(),
     getFilterOptions(normalizedFilters.entity, normalizedFilters.department),
-    getFacultyShowcaseStrip(),
+    getFacultyShowcaseStrip({
+      entity: normalizedFilters.entity,
+      department: normalizedFilters.department,
+    }),
   ]);
 
   return {
@@ -441,6 +451,21 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
     },
     filters: { ...normalizedFilters, page },
   };
+}
+
+export async function listFacultyRegistrationCounts(): Promise<
+  { entity: string | null; department: string | null; count: number }[]
+> {
+  const rows = await prisma.user.groupBy({
+    by: ["entity", "department"],
+    where: FACULTY_BASE_WHERE,
+    _count: { _all: true },
+  });
+  return rows.map((row) => ({
+    entity: row.entity,
+    department: row.department,
+    count: row._count._all,
+  }));
 }
 
 export async function listFacultyForExport(filters: FacultyListFilters): Promise<FacultyMember[]> {
@@ -529,6 +554,7 @@ export async function getFacultyMemberById(userId: string): Promise<FacultyMembe
     degreesCount: user.academicDegrees.length,
     profileCompletePercent: calcProfileCompletePercent(user),
     isActive: user.isActive,
+    privateNoticeCount: 0,
     dateOfBirth,
     degrees: user.academicDegrees.map((d) => ({
       id: d.id,

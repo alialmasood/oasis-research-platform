@@ -3,7 +3,7 @@ import { NotificationCenter } from "@/components/notifications/NotificationCente
 export default function AdminNotificationsPage() {
   return (
     <div className="max-w-5xl mx-auto w-full">
-      <NotificationCenter />
+      <NotificationCenter variant="admin" />
     </div>
   );
 }

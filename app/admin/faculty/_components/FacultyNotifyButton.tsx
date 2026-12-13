@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,19 +14,30 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatNumber } from "@/lib/utils";
 
 interface FacultyNotifyButtonProps {
   memberId: string;
   displayName: string;
+  sentCount?: number;
 }
 
-export function FacultyNotifyButton({ memberId, displayName }: FacultyNotifyButtonProps) {
+export function FacultyNotifyButton({
+  memberId,
+  displayName,
+  sentCount = 0,
+}: FacultyNotifyButtonProps) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("إشعار خاص من الإدارة");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
+  const [count, setCount] = useState(sentCount);
+
+  useEffect(() => {
+    setCount(sentCount);
+  }, [sentCount]);
 
   const reset = () => {
     setTitle("إشعار خاص من الإدارة");
@@ -61,6 +72,7 @@ export function FacultyNotifyButton({ memberId, displayName }: FacultyNotifyButt
         return;
       }
       setSent(true);
+      setCount((current) => current + 1);
     } catch {
       setError("تعذر إرسال الإشعار.");
     } finally {
@@ -74,15 +86,20 @@ export function FacultyNotifyButton({ memberId, displayName }: FacultyNotifyButt
         type="button"
         variant="ghost"
         size="sm"
-        title="إرسال إشعار"
-        className="h-8 px-2 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+        title={`إشعارات خاصة مرسلة: ${formatNumber(count)}`}
+        className="relative h-8 px-2 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
         onClick={() => {
           reset();
           setOpen(true);
         }}
       >
         <Bell className="h-3.5 w-3.5" />
-        <span className="sr-only">إشعار</span>
+        {count > 0 ? (
+          <span className="min-w-4 rounded-full bg-amber-600 px-1 text-[10px] font-semibold leading-4 text-white">
+            {formatNumber(count)}
+          </span>
+        ) : null}
+        <span className="sr-only">إشعار، {formatNumber(count)} رسالة خاصة</span>
       </Button>
 
       <Dialog

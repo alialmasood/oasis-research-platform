@@ -18,6 +18,7 @@ import { FacultyShowcaseStrip } from "./FacultyShowcaseStrip";
 import { FacultyTable } from "./FacultyTable";
 import { FacultyExportButton } from "./FacultyExportButton";
 import { FacultyCustomReportButton } from "./FacultyCustomReportButton";
+import { FacultyGeneralReportButton } from "./FacultyGeneralReportButton";
 import {
   DEGREE_LABELS,
   type FacultyDegreeType,
@@ -90,7 +91,11 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
 
       <FacultyStatsCards stats={data.stats} />
 
-      <FacultyShowcaseStrip items={data.showcase} />
+      <FacultyShowcaseStrip
+        items={data.showcase}
+        entity={data.filters.entity}
+        department={data.filters.department}
+      />
 
       <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
         <CardContent className="px-3 py-2.5 sm:px-4 sm:py-3">
@@ -211,7 +216,8 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
             <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
               {formatNumber(data.pagination.totalCount)} نتيجة
             </span>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <FacultyGeneralReportButton />
               <FacultyCustomReportButton filters={data.filters} />
               <FacultyExportButton filters={data.filters} />
             </div>

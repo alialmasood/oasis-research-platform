@@ -41,6 +41,8 @@ export async function GET(request: Request) {
       q: parsed.data.q,
       from: parsed.data.from,
       to: parsed.data.to,
+      includeSentPrivate:
+        parsed.data.type === "ADMIN_PRIVATE" && user.roles.includes("ADMIN"),
     });
 
     return jsonNoStore(page);
