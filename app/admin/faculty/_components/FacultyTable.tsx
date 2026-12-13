@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { FacultyAvatarMenu } from "./FacultyAvatarMenu";
 import { FacultyDeleteButton } from "./FacultyDeleteButton";
+import { FacultyNotifyButton } from "./FacultyNotifyButton";
 import { FacultyPasswordButton } from "./FacultyPasswordButton";
 import { FacultyPaginationBar } from "./FacultyPaginationBar";
 import type { FacultyListFilters, FacultyMember, FacultyPagination } from "@/lib/admin/facultyTypes";
@@ -120,6 +121,7 @@ function FacultyPhoneList({
                     {rowOffset + index + 1}
                   </span>
                   <span className="flex items-center gap-0.5">
+                    <FacultyNotifyButton memberId={member.id} displayName={member.displayName} />
                     <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
                     <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
                   </span>
@@ -184,7 +186,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
             <col className="w-[64px]" />
             <col className="w-[52px]" />
             <col className="w-[78px]" />
-            <col className="w-[96px]" />
+            <col className="w-[128px]" />
           </colgroup>
           <TableHeader>
             <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
@@ -283,6 +285,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                 </TableCell>
                 <TableCell className="text-center px-1 py-2">
                   <span className="inline-flex items-center justify-center gap-0.5">
+                    <FacultyNotifyButton memberId={member.id} displayName={member.displayName} />
                     <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
                     <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
                   </span>

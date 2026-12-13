@@ -10,6 +10,7 @@ export const KNOWN_NOTIFICATION_TYPES = [
   "COLLABORATION_JOIN_REJECTED",
   "COLLABORATION_PROJECT_PUBLISHED",
   "ADMIN_ANNOUNCEMENT",
+  "ADMIN_PRIVATE",
   "SYSTEM",
 ] as const;
 
@@ -22,6 +23,7 @@ export const NOTIFICATION_TYPE_LABELS_AR: Record<KnownNotificationType, string> 
   COLLABORATION_JOIN_REJECTED: "رفض انضمام",
   COLLABORATION_PROJECT_PUBLISHED: "فرصة تعاون",
   ADMIN_ANNOUNCEMENT: "إشعار إداري",
+  ADMIN_PRIVATE: "إشعار خاص",
   SYSTEM: "نظام",
 };
 

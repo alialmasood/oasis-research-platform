@@ -124,6 +124,7 @@ describe("notifications catalog labels", () => {
     assert.equal(notificationTypeLabelAr("DIRECT_MESSAGE"), "رسالة مباشرة");
     assert.equal(notificationTypeLabelAr("COLLABORATION_JOIN_APPROVED"), "قبول انضمام");
     assert.equal(notificationTypeLabelAr("ADMIN_ANNOUNCEMENT"), "إشعار إداري");
+    assert.equal(notificationTypeLabelAr("ADMIN_PRIVATE"), "إشعار خاص");
     assert.equal(notificationTypeLabelAr("SOMETHING_NEW"), "إشعار");
   });
 });

@@ -167,9 +167,16 @@ function FilterFields({
   );
 }
 
-export function NotificationCenter() {
+export function NotificationCenter({
+  initialSection = "all",
+}: {
+  initialSection?: "all" | "private";
+}) {
   const router = useRouter();
-  const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState<Filters>({
+    ...INITIAL_FILTERS,
+    type: initialSection === "private" ? "ADMIN_PRIVATE" : INITIAL_FILTERS.type,
+  });
   const [debouncedQ, setDebouncedQ] = useState("");
   const [items, setItems] = useState<NotificationListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -617,6 +624,33 @@ export function NotificationCenter() {
           );
         })}
       </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setFilters((prev) => ({ ...prev, type: "__all__" }))}
+          className={cn(
+            "h-9 rounded-lg px-3 text-sm font-medium",
+            filters.type === "ADMIN_PRIVATE"
+              ? "border border-slate-200 bg-white text-slate-600"
+              : "bg-[#2563EB] text-white"
+          )}
+        >
+          كل الإشعارات
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilters((prev) => ({ ...prev, type: "ADMIN_PRIVATE" }))}
+          className={cn(
+            "h-9 rounded-lg px-3 text-sm font-medium",
+            filters.type === "ADMIN_PRIVATE"
+              ? "bg-amber-600 text-white"
+              : "border border-amber-200 bg-amber-50 text-amber-800"
+          )}
+        >
+          إشعارات خاصة
+        </button>
+      </div>
+
       {statsError ? (
         <div className="flex items-center gap-2 text-xs text-amber-700">
           <span>تعذر تحديث الإحصاءات</span>
@@ -744,7 +778,9 @@ export function NotificationCenter() {
         ) : showEmptyInbox ? (
           <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
             <Bell className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-medium text-slate-700">لا توجد إشعارات بعد</p>
+            <p className="text-sm font-medium text-slate-700">
+              {filters.type === "ADMIN_PRIVATE" ? "لا توجد إشعارات خاصة بعد" : "لا توجد إشعارات بعد"}
+            </p>
             <p className="text-xs text-slate-500">
               ستظهر هنا رسائلك وإشعارات التعاون العلمي عند وصولها.
             </p>
@@ -752,7 +788,9 @@ export function NotificationCenter() {
         ) : showNoMatches ? (
           <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
             <Search className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-medium text-slate-700">لا نتائج مطابقة</p>
+            <p className="text-sm font-medium text-slate-700">
+              {filters.type === "ADMIN_PRIVATE" ? "لا توجد إشعارات خاصة" : "لا نتائج مطابقة"}
+            </p>
             <p className="text-xs text-slate-500">جرّب تعديل البحث أو مسح التصفية.</p>
             <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
               مسح التصفية
@@ -760,6 +798,12 @@ export function NotificationCenter() {
           </div>
         ) : (
           <div>
+            {filters.type === "ADMIN_PRIVATE" ? (
+              <div className="border-b border-amber-100 bg-amber-50 px-3 py-2 md:px-4">
+                <h2 className="text-sm font-semibold text-amber-900">إشعارات خاصة</h2>
+                <p className="text-[11px] text-amber-800">الرسائل المباشرة الواردة من الإدارة.</p>
+              </div>
+            ) : null}
             {groups.map((group) => (
               <section key={group.label}>
                 <div className="sticky top-0 z-[1] bg-slate-50/95 backdrop-blur border-b border-slate-100 px-3 md:px-4 py-1.5">

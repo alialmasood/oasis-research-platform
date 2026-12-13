@@ -17,6 +17,7 @@ import { FacultyStatsCards } from "./FacultyStatsCards";
 import { FacultyShowcaseStrip } from "./FacultyShowcaseStrip";
 import { FacultyTable } from "./FacultyTable";
 import { FacultyExportButton } from "./FacultyExportButton";
+import { FacultyCustomReportButton } from "./FacultyCustomReportButton";
 import {
   DEGREE_LABELS,
   type FacultyDegreeType,
@@ -210,7 +211,10 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
             <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
               {formatNumber(data.pagination.totalCount)} نتيجة
             </span>
-            <FacultyExportButton filters={data.filters} />
+            <div className="flex shrink-0 items-center gap-2">
+              <FacultyCustomReportButton filters={data.filters} />
+              <FacultyExportButton filters={data.filters} />
+            </div>
             </div>
           </div>
         </CardContent>

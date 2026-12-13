@@ -3,6 +3,7 @@
 import {
   Bell,
   Handshake,
+  Mail,
   Megaphone,
   MessageSquare,
   Shield,
@@ -59,6 +60,9 @@ export function NotificationTypeIcon({
   }
   if (type === "ADMIN_ANNOUNCEMENT") {
     return <Megaphone className={cn(cls, "text-[#2563EB]")} aria-hidden />;
+  }
+  if (type === "ADMIN_PRIVATE") {
+    return <Mail className={cn(cls, "text-amber-700")} aria-hidden />;
   }
   return <Bell className={cn(cls, "text-slate-500")} aria-hidden />;
 }
