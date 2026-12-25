@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
 import {
@@ -25,6 +26,12 @@ export type ResearcherLinksPayload = {
   personalWebsite?: string | null;
   otherLinks?: Array<{ label: string; url: string }> | null;
 };
+
+/** null أو نص فارغ = حذف الرابط، وغياب الحقل = إبقاؤه كما هو. */
+function linkValue(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return typeof value === "string" ? value.trim() || null : undefined;
+}
 
 function emptyLinks() {
   return {
@@ -92,16 +99,16 @@ export async function PUT(request: Request) {
       : undefined;
 
   const data = {
-    googleScholar: typeof body.googleScholar === "string" ? body.googleScholar.trim() || null : undefined,
-    researchGate: typeof body.researchGate === "string" ? body.researchGate.trim() || null : undefined,
-    webOfScience: typeof body.webOfScience === "string" ? body.webOfScience.trim() || null : undefined,
-    scopus: typeof body.scopus === "string" ? body.scopus.trim() || null : undefined,
-    orcid: typeof body.orcid === "string" ? body.orcid.trim() || null : undefined,
-    linkedIn: typeof body.linkedIn === "string" ? body.linkedIn.trim() || null : undefined,
-    pubmed: typeof body.pubmed === "string" ? body.pubmed.trim() || null : undefined,
-    github: typeof body.github === "string" ? body.github.trim() || null : undefined,
-    personalWebsite: typeof body.personalWebsite === "string" ? body.personalWebsite.trim() || null : undefined,
-    otherLinks: validatedOther ?? undefined,
+    googleScholar: linkValue(body.googleScholar),
+    researchGate: linkValue(body.researchGate),
+    webOfScience: linkValue(body.webOfScience),
+    scopus: linkValue(body.scopus),
+    orcid: linkValue(body.orcid),
+    linkedIn: linkValue(body.linkedIn),
+    pubmed: linkValue(body.pubmed),
+    github: linkValue(body.github),
+    personalWebsite: linkValue(body.personalWebsite),
+    otherLinks: otherLinks === null ? Prisma.DbNull : validatedOther,
   };
 
   const previous = await prisma.researcherLinks.findUnique({

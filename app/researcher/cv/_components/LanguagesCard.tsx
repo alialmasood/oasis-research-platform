@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, notify } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function LanguagesCard({ languages }: LanguagesCardProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه اللغة؟")) {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه اللغة؟"))) {
       return;
     }
 
@@ -52,17 +53,17 @@ export function LanguagesCard({ languages }: LanguagesCardProps) {
       if (result.success) {
         window.location.reload();
       } else {
-        alert(result.error || "حدث خطأ أثناء حذف اللغة");
+        notify(result.error || "حدث خطأ أثناء حذف اللغة");
       }
     });
   };
 
   return (
     <>
-      <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-semibold text-gray-900 flex items-center gap-2">
+            <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Languages className="h-5 w-5 text-blue-600" />
               اللغات
             </CardTitle>
@@ -84,7 +85,7 @@ export function LanguagesCard({ languages }: LanguagesCardProps) {
                   key={language.id}
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white/70 text-sm group hover:bg-slate-50 transition-colors"
                 >
-                  <span className="font-medium text-gray-900">{language.name}</span>
+                  <span className="font-medium text-slate-900">{language.name}</span>
                   <Badge
                     variant="outline"
                     className={`text-xs ${levelColors[language.level] || "bg-slate-100 text-slate-700 border-slate-200"}`}
@@ -103,7 +104,7 @@ export function LanguagesCard({ languages }: LanguagesCardProps) {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-400 text-center py-4">لا توجد لغات مضافة</p>
+            <p className="text-sm text-slate-500 text-center py-4">لا توجد لغات مضافة</p>
           )}
         </CardContent>
       </Card>

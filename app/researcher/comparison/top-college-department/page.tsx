@@ -45,7 +45,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
     <div className="space-y-3 md:space-y-6 min-w-0">
       <div className="flex items-center justify-between gap-2 md:gap-3">
         <div className="min-w-0">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 leading-snug">
+          <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug">
             <span className="md:hidden">الأفضل في الكلية والقسم</span>
             <span className="hidden md:inline">أفضل التدريسيين في الكلية والقسم</span>
           </h1>
@@ -56,7 +56,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
         <Button
           asChild
           variant="outline"
-          className="h-8 md:h-9 rounded-lg text-[10px] md:text-sm px-2 md:px-3 shrink-0"
+          className="h-8 md:h-9 rounded-lg text-xs md:text-sm px-2 md:px-3 shrink-0"
         >
           <Link href={{ pathname: "/researcher/comparison", query: linkQuery }}>
             <span className="md:hidden">عودة</span>
@@ -66,7 +66,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
       </div>
 
       <div className="grid gap-2.5 md:gap-4 lg:grid-cols-2">
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
           <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
             <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
               أفضل في الكلية
@@ -74,7 +74,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
           </CardHeader>
           <CardContent className="space-y-2 md:space-y-3 px-3 md:px-6 pb-3 md:pb-6">
             {data.top5College.length === 0 ? (
-              <div className="text-[10px] md:text-sm text-slate-500">
+              <div className="text-xs md:text-sm text-slate-500">
                 لا توجد بيانات كافية للكلية الحالية.
               </div>
             ) : (
@@ -90,7 +90,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
           </CardContent>
         </Card>
 
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
           <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
             <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
               أفضل في القسم
@@ -98,7 +98,7 @@ export default async function ComparisonTopCollegeDepartmentPage({
           </CardHeader>
           <CardContent className="space-y-2 md:space-y-3 px-3 md:px-6 pb-3 md:pb-6">
             {data.top3Department.length === 0 ? (
-              <div className="text-[10px] md:text-sm text-slate-500">
+              <div className="text-xs md:text-sm text-slate-500">
                 لا توجد بيانات كافية للقسم الحالي.
               </div>
             ) : (

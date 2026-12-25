@@ -1,8 +1,4 @@
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
-import {
-  degreesIncludePhd,
-  resolveCvNameHonorific,
-} from "./cvNameHonorific";
 
 const ACADEMIC_TITLE_EN: Record<string, string> = {
   أستاذ: "Professor",
@@ -162,6 +158,69 @@ const DEPARTMENT_EN: Record<string, string> = {
 
 const COMMON_PHRASE_EN: Record<string, string> = {
   "جامعة البصرة": "University of Basrah",
+  "العربية": "Arabic",
+  "اللغة العربية": "Arabic",
+  "الإنجليزية": "English",
+  "الانجليزية": "English",
+  "الانكليزية": "English",
+  "الإنكليزية": "English",
+  "اللغة الإنجليزية": "English",
+  "اللغة الانجليزية": "English",
+  "اللغة الانكليزية": "English",
+  "الفرنسية": "French",
+  "الألمانية": "German",
+  "الالمانية": "German",
+  "التركية": "Turkish",
+  "الفارسية": "Persian",
+  "الكردية": "Kurdish",
+  "الروسية": "Russian",
+  "الإسبانية": "Spanish",
+  "عراقي": "Iraqi",
+  "عراقية": "Iraqi",
+  "العراقية": "Iraqi",
+  "جمهورية العراق": "Iraq",
+  "بغداد": "Baghdad",
+  "سوريا": "Syria",
+  "الأردن": "Jordan",
+  "الاردن": "Jordan",
+  "لبنان": "Lebanon",
+  "مصر": "Egypt",
+  "تركيا": "Turkey",
+  "الهند": "India",
+  "ماليزيا": "Malaysia",
+  "روسيا": "Russia",
+  "ألمانيا": "Germany",
+  "المانيا": "Germany",
+  "فرنسا": "France",
+  "بريطانيا": "United Kingdom",
+  "المملكة المتحدة": "United Kingdom",
+  "أمريكا": "United States",
+  "الولايات المتحدة": "United States",
+  "الولايات المتحدة الأمريكية": "United States",
+  "أستراليا": "Australia",
+  "استراليا": "Australia",
+  "الصين": "China",
+  "أوكرانيا": "Ukraine",
+  "السعودية": "Saudi Arabia",
+  "الكويت": "Kuwait",
+  "قطر": "Qatar",
+  "الإمارات": "United Arab Emirates",
+  "تونس": "Tunisia",
+  "المغرب": "Morocco",
+  "جامعة بغداد": "University of Baghdad",
+  "جامعة الموصل": "University of Mosul",
+  "جامعة الكوفة": "University of Kufa",
+  "جامعة بابل": "University of Babylon",
+  "جامعة المستنصرية": "Mustansiriyah University",
+  "الجامعة المستنصرية": "Mustansiriyah University",
+  "الجامعة التكنولوجية": "University of Technology, Iraq",
+  "رئاسة جامعة البصرة": "Presidency of the University of Basrah",
+  "وزارة التعليم العالي والبحث العلمي": "Ministry of Higher Education and Scientific Research",
+  "وزير التعليم العالي والبحث العلمي": "Minister of Higher Education and Scientific Research",
+  "رئيس جامعة البصرة": "President of the University of Basrah",
+  "عميد الكلية": "Dean of the College",
+  "قسم الكيمياء": "Department of Chemistry",
+  "الكيمياء": "Chemistry",
   العراق: "Iraq",
   البصرة: "Basrah",
   ايران: "Iran",
@@ -256,7 +315,43 @@ export function dictionaryTranslate(text: string | null | undefined): string | n
   return null;
 }
 
+/** بعد فشل الخدمة نتوقف قليلاً كي لا ينتظر كل زائر مهلة الاتصال. */
+const TRANSLATE_PAUSE_MS = 10 * 60 * 1000;
+let failedUntil = 0;
+
+/** حد الخدمة 500 بايت للطلب، والحرف العربي بايتان. */
+const MAX_QUERY_BYTES = 480;
+const byteLength = (s: string) => new TextEncoder().encode(s).length;
+
+export function splitForTranslation(text: string): string[] {
+  const chunks: string[] = [];
+  let current = "";
+  const push = (piece: string) => {
+    const next = current ? `${current} ${piece}` : piece;
+    if (byteLength(next) <= MAX_QUERY_BYTES) {
+      current = next;
+      return;
+    }
+    if (current) chunks.push(current);
+    current = piece;
+  };
+  for (const sentence of text.split(/(?<=[.!?؟؛،])\s+/)) {
+    if (byteLength(sentence) <= MAX_QUERY_BYTES) push(sentence);
+    else sentence.split(/\s+/).forEach(push);
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
 async function machineTranslateArToEn(text: string): Promise<string> {
+  const parts = splitForTranslation(normalizeKey(text));
+  if (parts.length <= 1) return translateChunk(text);
+  const out = await Promise.all(parts.map(translateChunk));
+  // نص نصفه مترجم أسوأ من الأصل كاملاً.
+  return out.some(containsArabic) ? text : out.join(" ");
+}
+
+async function translateChunk(text: string): Promise<string> {
   const key = normalizeKey(text);
   if (!key) return text;
   if (!containsArabic(key)) return key;
@@ -274,6 +369,8 @@ async function machineTranslateArToEn(text: string): Promise<string> {
     return dict;
   }
 
+  if (Date.now() < failedUntil) return key;
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -284,12 +381,24 @@ async function machineTranslateArToEn(text: string): Promise<string> {
       cache: "force-cache",
     });
     clearTimeout(timer);
-    if (!res.ok) return key;
+    if (!res.ok) {
+      failedUntil = Date.now() + TRANSLATE_PAUSE_MS;
+      return key;
+    }
     const json = (await res.json()) as {
       responseData?: { translatedText?: string };
+      responseStatus?: number | string;
     };
     const translated = json.responseData?.translatedText?.trim();
-    if (!translated || translated.toUpperCase() === "NO QUERY SPECIFIED") {
+    // الخدمة ترجع رسائل الخطأ والحصة اليومية مكان الترجمة نفسها.
+    if (
+      !translated ||
+      Number(json.responseStatus ?? 200) !== 200 ||
+      /^(NO QUERY SPECIFIED|MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID )/i.test(
+        translated
+      )
+    ) {
+      failedUntil = Date.now() + TRANSLATE_PAUSE_MS;
       return key;
     }
     const cleaned = sanitizeMachineTranslation(translated);
@@ -298,6 +407,7 @@ async function machineTranslateArToEn(text: string): Promise<string> {
     memoryCache.set(key, cleaned);
     return cleaned;
   } catch {
+    failedUntil = Date.now() + TRANSLATE_PAUSE_MS;
     return key;
   }
 }
@@ -310,6 +420,11 @@ async function translateField(value: string | null | undefined): Promise<string 
   if (!containsArabic(trimmed)) return sanitizeMachineTranslation(trimmed);
   const dict = dictionaryTranslate(trimmed);
   if (dict && !containsArabic(dict)) return sanitizeMachineTranslation(dict);
+  // «الناشر · DOI»: كل جزء وحده كي لا تُفسد الترجمة المعرّفات.
+  if (trimmed.includes(" · ")) {
+    const parts = await Promise.all(trimmed.split(" · ").map(translateField));
+    return parts.filter(Boolean).join(" · ");
+  }
   return sanitizeMachineTranslation(await machineTranslateArToEn(trimmed));
 }
 
@@ -425,13 +540,8 @@ export async function toFullyEnglishCvData(data: FullCvData): Promise<FullCvData
       : Promise.resolve(null),
   ]);
 
-  // degrees تُجلب مرتبة من الأحدث للأقدم
-  const nameHonorific = resolveCvNameHonorific({
-    academicTitle: data.identity.academicTitle,
-    gender: data.personal.gender,
-    hasPhd: degreesIncludePhd(data.degrees),
-    locale: "en",
-  });
+  // محسوب مسبقاً من كل الشهادات؛ إعادة حسابه هنا تُسقط Dr. عند إخفاء قسم المؤهلات.
+  const nameHonorific = data.identity.nameHonorific;
 
   return {
     ...data,

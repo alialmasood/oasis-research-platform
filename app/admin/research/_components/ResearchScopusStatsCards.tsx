@@ -12,10 +12,10 @@ interface ResearchScopusStatsCardsProps {
 }
 
 const quartileCards = [
-  { key: "Q1" as const, label: "Q1", border: "border-r-emerald-600", iconBg: "bg-emerald-600/10", iconColor: "text-emerald-600" },
-  { key: "Q2" as const, label: "Q2", border: "border-r-teal-600", iconBg: "bg-teal-600/10", iconColor: "text-teal-600" },
-  { key: "Q3" as const, label: "Q3", border: "border-r-cyan-600", iconBg: "bg-cyan-600/10", iconColor: "text-cyan-600" },
-  { key: "Q4" as const, label: "Q4", border: "border-r-sky-600", iconBg: "bg-sky-600/10", iconColor: "text-sky-600" },
+  { key: "Q1" as const, label: "Q1", border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "Q2" as const, label: "Q2", border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "Q3" as const, label: "Q3", border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "Q4" as const, label: "Q4", border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
 ];
 
 type StatCard = {
@@ -31,7 +31,7 @@ function StatCardItem({ label, value, icon: Icon, border, iconBg, iconColor }: S
   return (
     <Card
       className={cn(
-        "min-h-0 min-w-0 gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:min-h-[88px] sm:gap-6 sm:py-6 sm:shadow-lg",
+        "min-h-0 min-w-0 gap-0 border border-slate-100 bg-white py-0 shadow-sm sm:min-h-[88px] sm:shadow-sm",
         border
       )}
     >
@@ -44,7 +44,7 @@ function StatCardItem({ label, value, icon: Icon, border, iconBg, iconColor }: S
             {formatNumber(value)}
           </span>
         </div>
-        <p className="mt-1.5 text-[11px] leading-tight text-slate-500 sm:mt-2">{label}</p>
+        <p className="mt-1.5 text-xs leading-tight text-slate-500 sm:mt-2">{label}</p>
       </CardContent>
     </Card>
   );
@@ -54,8 +54,8 @@ export function ResearchScopusStatsCards({ stats, chartStats }: ResearchScopusSt
   const q = chartStats.scopusQuartiles;
 
   const summaryCards: StatCard[] = [
-    { label: "إجمالي سكوبس", value: stats.total, icon: Database, border: "border-r-blue-600", iconBg: "bg-blue-600/10", iconColor: "text-blue-600" },
-    { label: "باحثون", value: stats.researchersWithResearch, icon: Users, border: "border-r-indigo-600", iconBg: "bg-indigo-600/10", iconColor: "text-indigo-600" },
+    { label: "إجمالي سكوبس", value: stats.total, icon: Database, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+    { label: "باحثون", value: stats.researchersWithResearch, icon: Users, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
   ];
 
   const quartileStatCards: StatCard[] = quartileCards.map(({ key, label, border, iconBg, iconColor }) => ({

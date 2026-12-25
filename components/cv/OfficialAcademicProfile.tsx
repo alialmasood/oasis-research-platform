@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Fragment } from "react";
+import { ExternalLink, Mail, Phone, CalendarDays } from "lucide-react";
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
 import { CV_COPY, type CvLocale } from "@/lib/cv/cvLocale";
 import { formatCvDisplayName } from "@/lib/cv/cvNameHonorific";
@@ -11,30 +12,22 @@ import {
 import { buildPublicCvJsonLd } from "@/lib/cv/publicCvSeo";
 import { getSiteOrigin } from "@/lib/cv/siteUrl";
 import {
-  ACTIVITY_SECTION_KEYS,
-  SECTION_LABELS,
-  type ActivitySectionKey,
-} from "@/lib/cv/visibilityPolicy";
+  CV_ACCENTS,
+  CV_SECTION_ACCENT,
+  CV_SECTION_ORDER,
+  doiHref,
+  publicationHref,
+  splitDoi,
+  type CvAccent,
+} from "@/lib/cv/cvSections";
+import { HtmlLocale } from "@/components/cv/HtmlLocale";
+import { InAppBackButton } from "@/components/cv/InAppBackButton";
+import { ProfileSectionNav } from "@/components/cv/ProfileSectionNav";
 import { PublicProfileTools } from "@/components/cv/PublicProfileTools";
 import {
   PublicProfileAnalytics,
-  type ProfileMetricPoint,
   type ProfileYearPoint,
 } from "@/components/cv/PublicProfileAnalytics";
-import { InAppBackButton } from "@/components/cv/InAppBackButton";
-
-const EXTRACTED_SECTION_COLOR = "#0d9488";
-
-function publicationHref(item: {
-  url: string | null;
-  doi: string | null;
-}): string | null {
-  if (item.doi) {
-    const doi = item.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
-    return `https://doi.org/${doi}`;
-  }
-  return item.url || null;
-}
 
 type Props = {
   data: FullCvData;
@@ -42,118 +35,23 @@ type Props = {
   slug: string;
 };
 
-const SECTION_COLORS: Record<string, string> = {
-  degrees: "#1e3a5f",
-  experiences: "#2563EB",
-  languages: "#0d9488",
-  research: "#0369a1",
-  journals: "#0284c7",
-  conferences: "#0891b2",
-  seminars: "#0d9488",
-  courses: "#059669",
-  workshops: "#65a30d",
-  positions: "#b45309",
-  assignments: "#c2410c",
-  committees: "#a16207",
-  supervision: "#1d4ed8",
-  reviewing: "#0369a1",
-  thanks: "#d97706",
-  certificates: "#ea580c",
-  volunteering: "#0f766e",
-  fieldVisits: "#155e75",
-};
-
-/** ترتيب عرض الأقسام الأكاديمي المنطقي */
-const SECTION_ORDER: ActivitySectionKey[] = [
-  "research",
-  "journals",
-  "conferences",
-  "seminars",
-  "courses",
-  "workshops",
-  "positions",
-  "supervision",
-  "reviewing",
-  "assignments",
-  "committees",
-  "thanks",
-  "certificates",
-  "volunteering",
-  "fieldVisits",
-];
-
-const METRIC_COLORS = [
-  "#1e3a5f",
-  "#2563EB",
-  "#0d9488",
-  "#0891b2",
-  "#059669",
-  "#d97706",
-  "#ea580c",
-  "#1d4ed8",
-  "#0284c7",
-  "#65a30d",
-];
-
-function buildMetrics(
-  data: FullCvData,
-  locale: CvLocale
-): ProfileMetricPoint[] {
-  const defs: Array<{
-    key: ActivitySectionKey;
-    ar: string;
-    en: string;
-    n: number;
-  }> = [
-    { key: "research", ar: "البحوث", en: "Research", n: data.activities.research.length },
-    { key: "conferences", ar: "المؤتمرات", en: "Conferences", n: data.activities.conferences.length },
-    { key: "seminars", ar: "الندوات", en: "Seminars", n: data.activities.seminars.length },
-    { key: "courses", ar: "الدورات", en: "Courses", n: data.activities.courses.length },
-    { key: "workshops", ar: "ورش العمل", en: "Workshops", n: data.activities.workshops.length },
-    { key: "positions", ar: "المناصب", en: "Positions", n: data.activities.positions.length },
-    { key: "committees", ar: "اللجان", en: "Committees", n: data.activities.committees.length },
-    { key: "supervision", ar: "الإشراف", en: "Supervision", n: data.activities.supervision.length },
-    { key: "reviewing", ar: "التقويم", en: "Reviewing", n: data.activities.reviewing.length },
-    { key: "journals", ar: "المجلات", en: "Journals", n: data.activities.journals.length },
-    { key: "thanks", ar: "كتب الشكر", en: "Thanks", n: data.activities.thanks.length },
-    { key: "certificates", ar: "الشهادات", en: "Certificates", n: data.activities.certificates.length },
-    { key: "volunteering", ar: "التطوع", en: "Volunteering", n: data.activities.volunteering.length },
-    { key: "fieldVisits", ar: "زيارات ميدانية", en: "Field visits", n: data.activities.fieldVisits.length },
-    { key: "assignments", ar: "التكليفات", en: "Assignments", n: data.activities.assignments.length },
-  ];
-
-  return defs
-    .filter((d) => d.n > 0)
-    .map((d, i) => ({
-      key: d.key,
-      label: locale === "en" ? d.en : d.ar,
-      value: d.n,
-      color: SECTION_COLORS[d.key] ?? METRIC_COLORS[i % METRIC_COLORS.length],
-    }));
-}
-
 function buildYearSeries(data: FullCvData): ProfileYearPoint[] {
   const counts = new Map<number, number>();
-  const bump = (raw: string | number | null | undefined) => {
-    if (raw == null || raw === "") return;
-    const y = Number(String(raw).slice(0, 4));
-    if (!Number.isFinite(y) || y < 1950 || y > 2100) return;
-    counts.set(y, (counts.get(y) ?? 0) + 1);
-  };
-
-  for (const key of ACTIVITY_SECTION_KEYS) {
-    for (const item of data.activities[key] ?? []) bump(item.year);
+  for (const key of CV_SECTION_ORDER) {
+    for (const item of data.activities[key] ?? []) {
+      const y = Number(String(item.year ?? "").slice(0, 4));
+      if (y >= 1950 && y <= 2100) counts.set(y, (counts.get(y) ?? 0) + 1);
+    }
   }
-  for (const d of data.degrees) bump(d.year);
-
-  return Array.from(counts.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([year, count]) => ({ year: String(year), count }));
+  return Array.from(counts, ([year, count]) => ({ year: String(year), count }));
 }
 
-function sectionNavId(key: string) {
-  return `section-${key}`;
-}
+const sectionId = (key: string) => `section-${key}`;
+
+/**
+ * نص قد يكون بلغة غير لغة الصفحة: اتجاهه من محتواه، ومحاذاته من الصفحة.
+ */
+const MIXED = "break-words [text-align:var(--cv-align)] [unicode-bidi:plaintext]";
 
 function SectionShell({
   id,
@@ -161,422 +59,210 @@ function SectionShell({
   accent,
   count,
   children,
-  locale,
 }: {
   id: string;
   title: string;
-  accent: string;
+  accent: CvAccent;
   count?: number;
   children: React.ReactNode;
-  locale: CvLocale;
 }) {
-  const isEn = locale === "en";
   return (
     <section
       id={id}
-      className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+      className="min-w-0 scroll-mt-20 rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div
-        className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5"
-        style={{
-          background: `linear-gradient(${isEn ? "90deg" : "270deg"}, ${accent}14, transparent 70%)`,
-          borderInlineStart: `4px solid ${accent}`,
-        }}
-      >
-        <h2 className="text-base font-extrabold text-[#1e3a5f] sm:text-lg">
-          {title}
-        </h2>
+      <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
+        <span
+          className="h-2.5 w-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: accent.solid }}
+          aria-hidden
+        />
+        <h2 className="text-base font-bold text-[#1e3a5f] sm:text-lg">{title}</h2>
         {typeof count === "number" ? (
           <span
-            className="inline-flex min-w-8 items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
-            style={{ backgroundColor: accent }}
-            dir="ltr"
+            className="ms-auto rounded-full px-2.5 py-0.5 text-[13px] font-bold tabular-nums"
+            style={{ backgroundColor: accent.soft, color: accent.text }}
           >
             {count}
           </span>
         ) : null}
       </div>
-      <div className="min-w-0 p-3 sm:p-5">{children}</div>
+      <div className="px-4 sm:px-6">{children}</div>
     </section>
   );
 }
 
-function AcademicTable({
-  headers,
-  rows,
-  align,
-  accent,
-}: {
-  headers: string[];
-  rows: Array<Array<string | null | undefined>>;
-  align: "right" | "left";
-  accent: string;
-}) {
-  const textAlign = align === "left" ? "text-left" : "text-right";
-  return (
-    <>
-      {/* هاتف: بطاقات عمودية — الحاسوب يبقى جدولاً كما هو */}
-      <ul className="space-y-3 sm:hidden">
-        {rows.map((row, i) => (
-          <li
-            key={i}
-            className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm"
-          >
-            <div
-              className="h-1"
-              style={{ backgroundColor: accent }}
-              aria-hidden
-            />
-            <div className="space-y-2.5 p-3">
-              {row.map((cell, j) => (
-                <div
-                  key={j}
-                  className={
-                    j === 0
-                      ? undefined
-                      : "border-t border-slate-100 pt-2.5"
-                  }
-                >
-                  <p className="text-[10px] font-semibold text-slate-400">
-                    {headers[j]}
-                  </p>
-                  <p
-                    className={`mt-0.5 break-words text-sm ${
-                      j === 0
-                        ? "font-bold text-[#1e3a5f]"
-                        : "text-slate-700"
-                    }`}
-                  >
-                    {cell || "—"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
+type RecordRow = {
+  /** سنة أو فترة */
+  when: string | null;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  badge?: string | null;
+  link?: { href: string; label: string } | null;
+};
 
-      <div className="hidden w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200/80 sm:block [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[28rem] border-collapse text-sm">
-          <thead>
-            <tr style={{ backgroundColor: accent }} className="text-white">
-              {headers.map((h) => (
-                <th
-                  key={h}
-                  className={`px-3 py-2.5 text-sm font-semibold ${textAlign} whitespace-nowrap`}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr
-                key={i}
-                className={i % 2 === 0 ? "bg-white" : "bg-slate-50/90"}
-              >
-                {row.map((cell, j) => (
-                  <td
-                    key={j}
-                    className={`border-t border-slate-100 px-3 py-2.5 align-top text-sm text-slate-700 ${textAlign} max-w-[20rem] break-words`}
-                  >
-                    {j === 0 ? (
-                      <span className="font-semibold text-[#1e3a5f]">
-                        {cell || "—"}
-                      </span>
-                    ) : (
-                      cell || "—"
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
-
-function CardGrid({
-  items,
-  accent,
-}: {
-  items: CvListItem[];
-  accent: string;
-}) {
+/** صف سجل موحّد: السنة، ثم التفاصيل، ثم الحالة — يعمل باللغتين وعلى الهاتف. */
+function RecordList({ rows, accent }: { rows: RecordRow[]; accent: CvAccent }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((item, i) => (
-        <article
-          key={`${item.title}-${i}`}
-          className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 p-4 shadow-sm transition hover:shadow-md"
+    <ul className="divide-y divide-slate-100">
+      {rows.map((row, i) => (
+        <li
+          key={i}
+          className="grid gap-x-5 gap-y-1 py-3.5 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]"
         >
-          <span
-            className="absolute inset-y-0 start-0 w-1"
-            style={{ backgroundColor: accent }}
-            aria-hidden
-          />
-          <h3 className="ps-2 text-sm font-bold leading-snug text-[#1e3a5f]">
-            {item.title}
-          </h3>
-          {item.subtitle ? (
-            <p className="mt-1 ps-2 text-xs text-slate-600">{item.subtitle}</p>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-2 ps-2 text-[11px]">
-            {item.meta ? (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
-                {item.meta}
-              </span>
-            ) : null}
-            {item.year != null ? (
-              <span
-                className="rounded-full px-2 py-0.5 font-semibold text-white"
-                style={{ backgroundColor: accent }}
-                dir="ltr"
-              >
-                {String(item.year)}
-              </span>
-            ) : null}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function TimelineList({
-  items,
-  accent,
-}: {
-  items: CvListItem[];
-  accent: string;
-}) {
-  return (
-    <ol className="relative space-y-0 border-s-2 ps-6" style={{ borderColor: `${accent}55` }}>
-      {items.map((item, i) => (
-        <li key={`${item.title}-${i}`} className="relative pb-5 last:pb-0">
-          <span
-            className="absolute -start-[1.45rem] top-1.5 h-3 w-3 rounded-full ring-4 ring-white"
-            style={{ backgroundColor: accent }}
-          />
-          <div className="rounded-xl border border-slate-200/70 bg-white p-3 shadow-sm">
-            <p className="text-sm font-bold text-[#1e3a5f]">{item.title}</p>
-            {item.subtitle ? (
-              <p className="mt-0.5 text-xs text-slate-600">{item.subtitle}</p>
-            ) : null}
-            <p className="mt-1.5 text-[11px] font-medium text-slate-500">
-              {[item.meta, item.year != null ? String(item.year) : null]
-                .filter(Boolean)
-                .join(" · ")}
+          <p
+            className="text-[13px] font-bold tabular-nums sm:pt-0.5"
+            style={{ color: accent.text }}
+          >
+            {row.when ?? "—"}
+          </p>
+          <div className="min-w-0">
+            <p
+              className={`text-[15px] font-semibold leading-relaxed text-[#0f2744] ${MIXED}`}
+            >
+              {row.title}
             </p>
+            {row.subtitle ? (
+              <p className={`text-sm leading-relaxed text-slate-600 ${MIXED}`}>
+                {row.subtitle}
+              </p>
+            ) : null}
+            {row.description ? (
+              <p
+                className={`mt-1 max-w-3xl text-sm leading-relaxed text-slate-500 ${MIXED}`}
+              >
+                {row.description}
+              </p>
+            ) : null}
+            {row.link ? (
+              <a
+                href={row.link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[13px] font-medium text-[#2563eb] hover:underline"
+              >
+                <span dir="ltr" className="break-all">
+                  {row.link.label}
+                </span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+              </a>
+            ) : null}
           </div>
+          {row.badge ? (
+            <span className="h-fit w-fit rounded-md bg-slate-100 px-2 py-0.5 text-[13px] font-medium text-slate-600 [unicode-bidi:plaintext] sm:max-w-56">
+              {row.badge}
+            </span>
+          ) : null}
         </li>
       ))}
-    </ol>
+    </ul>
   );
 }
 
-function ExtractedPublicationsBlock({
+function activityRow(item: CvListItem): RecordRow {
+  const { text, doi } = splitDoi(item.subtitle);
+  return {
+    when: item.year ? String(item.year) : null,
+    title: item.title,
+    subtitle: text,
+    badge: item.meta,
+    link: doi ? { href: doiHref(doi), label: doi } : null,
+  };
+}
+
+function LevelList({
+  title,
   items,
-  copy,
-  align,
 }: {
-  items: FullCvData["extractedPublications"];
-  copy: (typeof CV_COPY)["ar"];
-  align: "right" | "left";
+  title: string;
+  items: Array<{ name: string; level: string }>;
 }) {
+  if (items.length === 0) return null;
   return (
-    <>
-      <ul className="space-y-2 sm:hidden">
+    <div className="py-4">
+      <h3 className="text-sm font-bold text-slate-500">{title}</h3>
+      <ul className="mt-2 space-y-2.5">
         {items.map((item, i) => {
-          const href = publicationHref(item);
+          const score = item.level.match(/^([1-5])\/5$/)?.[1];
           return (
-            <li
-              key={`ex-${i}-${item.title.slice(0, 24)}`}
-              className="rounded-xl border border-teal-100 bg-gradient-to-br from-teal-50/50 to-white p-3"
-            >
-              <p className="text-sm font-bold leading-snug text-[#1e3a5f] break-words" dir="auto">
-                {item.title}
-              </p>
-              {item.venue ? (
-                <p className="mt-1 text-[11px] text-slate-500" dir="auto">
-                  {item.venue}
-                </p>
-              ) : null}
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600">
-                {item.year != null ? (
-                  <span
-                    className="rounded-full bg-white px-2 py-0.5 font-semibold text-teal-800 ring-1 ring-teal-200"
-                    dir="ltr"
-                  >
-                    {item.year}
-                  </span>
-                ) : null}
-                {item.doi ? (
-                  <span className="rounded-full bg-slate-50 px-2 py-0.5 ring-1 ring-slate-200" dir="ltr">
-                    {item.doi}
-                  </span>
-                ) : null}
-                {item.sources ? (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5">
-                    {item.sources}
-                  </span>
-                ) : null}
-                {item.citedByCount > 0 ? (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800" dir="ltr">
-                    {copy.extractedCitationsCol}: {item.citedByCount}
-                  </span>
-                ) : null}
-              </div>
-              {href ? (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-block text-[11px] font-semibold text-[#2563EB] underline"
-                  dir="ltr"
+            <li key={i} className="flex items-center justify-between gap-3">
+              <span
+                className={`min-w-0 text-[15px] font-medium text-[#0f2744] ${MIXED}`}
+              >
+                {item.name}
+              </span>
+              {score ? (
+                <span
+                  className="flex shrink-0 gap-1"
+                  role="img"
+                  aria-label={item.level}
                 >
-                  {href}
-                </a>
-              ) : null}
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span
+                      key={n}
+                      className={`h-2 w-4 rounded-full ${
+                        n <= Number(score) ? "bg-[#1e3a5f]" : "bg-slate-200"
+                      }`}
+                    />
+                  ))}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[13px] font-medium text-slate-600">
+                  {item.level || "—"}
+                </span>
+              )}
             </li>
           );
         })}
       </ul>
-
-      <div className="hidden sm:block">
-        <AcademicTable
-          align={align}
-          accent={EXTRACTED_SECTION_COLOR}
-          headers={[
-            copy.extractedTitleCol,
-            copy.extractedVenueCol,
-            copy.extractedYearCol,
-            copy.extractedDoiCol,
-            copy.extractedLinkCol,
-          ]}
-          rows={items.map((item) => {
-            const href = publicationHref(item);
-            return [
-              item.title,
-              item.venue || null,
-              item.year != null ? String(item.year) : null,
-              item.doi || null,
-              href,
-            ];
-          })}
-        />
-      </div>
-    </>
+    </div>
   );
 }
 
+const HEADER_BUTTON =
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 px-3 py-2 text-[13px] font-semibold text-white transition hover:bg-white/10";
+
 export function OfficialAcademicProfile({ data, locale, slug }: Props) {
   const origin = getSiteOrigin();
-  const isRtl = locale === "ar";
-  const align = isRtl ? "right" : "left";
-  const copy = CV_COPY[locale];
   const isEn = locale === "en";
+  const copy = CV_COPY[locale];
+  const { identity } = data;
   const publicUrl = buildPublicCvLocaleAbsoluteUrl(origin, slug, locale);
-  const otherLocale: CvLocale = locale === "ar" ? "en" : "ar";
-  const otherHref = buildPublicCvLocalePath(slug, otherLocale);
-  const documentHref = buildPublicCvDocumentPath(slug, locale);
+  const otherLocale: CvLocale = isEn ? "ar" : "en";
 
   const rawName = isEn
-    ? data.identity.fullNameEn || data.identity.fullNameAr || "Researcher"
-    : data.identity.fullNameAr || data.identity.fullNameEn || "الباحث";
-  const namePrefix = data.identity.nameHonorific?.trim() || null;
+    ? identity.fullNameEn || identity.fullNameAr || "Researcher"
+    : identity.fullNameAr || identity.fullNameEn || "الباحث";
+  const honorific = identity.nameHonorific?.trim() || null;
   const nameOnly = formatCvDisplayName(rawName, null, locale);
-  const displayName = formatCvDisplayName(rawName, namePrefix, locale);
-  const secondaryName = isEn
-    ? data.identity.fullNameAr
-    : data.identity.fullNameEn;
+  const displayName = formatCvDisplayName(rawName, honorific, locale);
+  const secondaryName = isEn ? null : identity.fullNameEn;
 
-  const entityLine = [data.identity.entity, data.identity.department]
+  const entityLine = [identity.department, identity.entity, copy.universityName]
     .filter(Boolean)
-    .join(" — ");
+    .join(isEn ? ", " : "، ");
   const specs = [
-    data.identity.generalSpecialization,
-    data.identity.specificSpecialization,
+    identity.generalSpecialization,
+    identity.specificSpecialization,
   ]
-    .filter(Boolean)
-    .join(" / ");
+    .filter((v, i, all) => Boolean(v) && all.indexOf(v) === i)
+    .join(" · ");
 
-  const metrics = buildMetrics(data, locale);
-  const byYear = buildYearSeries(data);
-  const totalActivities = metrics.reduce((s, m) => s + m.value, 0);
   const jsonLd = buildPublicCvJsonLd({ data, locale, origin, slug });
-  const photoSrc = data.identity.avatarSrc;
-
-  const publishedSections = SECTION_ORDER.filter(
+  const sections = CV_SECTION_ORDER.filter(
     (key) => (data.activities[key]?.length ?? 0) > 0
   );
-  const extractedPublications = data.extractedPublications ?? [];
-  const hasExtracted = extractedPublications.length > 0;
-
+  const metrics = sections.map((key) => ({
+    key,
+    label: copy.activitySections[key].title,
+    value: data.activities[key].length,
+    color: CV_SECTION_ACCENT[key].solid,
+  }));
+  const extracted = data.extractedPublications ?? [];
   const hasDegrees = data.degrees.length > 0;
   const hasExperiences = data.experiences.length > 0;
   const hasLangSkills = data.languages.length > 0 || data.skills.length > 0;
-  const hasLinks = Boolean(
-    data.links &&
-      Object.entries(data.links).some(([k, v]) => {
-        if (k === "otherLinks") return Array.isArray(v) && v.length > 0;
-        return Boolean(v);
-      })
-  );
-
-  const navItems: Array<{ id: string; label: string; color: string }> = [];
-  if (metrics.length > 0) {
-    navItems.push({
-      id: sectionNavId("overview"),
-      label: isEn ? "Overview" : "نظرة عامة",
-      color: "#0d9488",
-    });
-  }
-  if (hasDegrees) {
-    navItems.push({
-      id: sectionNavId("degrees"),
-      label: isEn ? "Qualifications" : "المؤهلات",
-      color: SECTION_COLORS.degrees,
-    });
-  }
-  if (hasExperiences) {
-    navItems.push({
-      id: sectionNavId("experiences"),
-      label: isEn ? "Experience" : "الخبرات",
-      color: SECTION_COLORS.experiences,
-    });
-  }
-  if (hasLangSkills) {
-    navItems.push({
-      id: sectionNavId("languages"),
-      label: isEn ? "Languages & skills" : "اللغات والمهارات",
-      color: SECTION_COLORS.languages,
-    });
-  }
-  for (const key of publishedSections) {
-    navItems.push({
-      id: sectionNavId(key),
-      label: SECTION_LABELS[key][locale],
-      color: SECTION_COLORS[key] ?? "#1e3a5f",
-    });
-    if (key === "research" && hasExtracted) {
-      navItems.push({
-        id: sectionNavId("extracted"),
-        label: copy.extractedPublicationsSection,
-        color: EXTRACTED_SECTION_COLOR,
-      });
-    }
-  }
-  if (hasExtracted && !publishedSections.includes("research")) {
-    navItems.push({
-      id: sectionNavId("extracted"),
-      label: copy.extractedPublicationsSection,
-      color: EXTRACTED_SECTION_COLOR,
-    });
-  }
 
   const linkEntries = data.links
     ? (
@@ -589,29 +275,97 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
           ["LinkedIn", data.links.linkedIn],
           ["PubMed", data.links.pubmed],
           ["GitHub", data.links.github],
-          [isEn ? "Website" : "الموقع", data.links.personalWebsite],
+          [isEn ? "Website" : "الموقع الشخصي", data.links.personalWebsite],
           ...data.links.otherLinks.map((l) => [l.label, l.url] as const),
         ] as Array<[string, string | null]>
-      ).filter(([, url]) => Boolean(url))
+      ).filter((entry): entry is [string, string] => Boolean(entry[1]))
     : [];
 
-  const linkColors = [
-    "#1e3a5f",
-    "#2563EB",
-    "#0284c7",
-    "#0d9488",
-    "#059669",
-    "#d97706",
-    "#ea580c",
-    "#1d4ed8",
-  ];
+  const navItems = [
+    metrics.length > 0 && {
+      id: sectionId("overview"),
+      label: isEn ? "Overview" : "نظرة عامة",
+      color: CV_ACCENTS.profile.solid,
+    },
+    hasDegrees && {
+      id: sectionId("degrees"),
+      label: isEn ? "Qualifications" : "المؤهلات",
+      color: CV_ACCENTS.profile.solid,
+    },
+    hasLangSkills && {
+      id: sectionId("languages"),
+      label: copy.languagesSkillsSection,
+      color: CV_ACCENTS.profile.solid,
+    },
+    hasExperiences && {
+      id: sectionId("experiences"),
+      label: copy.experiencesSection,
+      color: CV_ACCENTS.profile.solid,
+    },
+    extracted.length > 0 &&
+      !sections.includes("research") && {
+        id: sectionId("extracted"),
+        label: isEn ? "Indexed publications" : "منشورات مفهرسة",
+        color: CV_ACCENTS.research.solid,
+      },
+    ...sections.flatMap((key) => [
+      {
+        id: sectionId(key),
+        label: copy.activitySections[key].title,
+        color: CV_SECTION_ACCENT[key].solid,
+      },
+      key === "research" &&
+        extracted.length > 0 && {
+          id: sectionId("extracted"),
+          label: isEn ? "Indexed publications" : "منشورات مفهرسة",
+          color: CV_ACCENTS.research.solid,
+        },
+    ]),
+  ].filter((item) => item !== false);
+
+  const extractedSection =
+    extracted.length > 0 ? (
+      <SectionShell
+        key="extracted"
+        id={sectionId("extracted")}
+        title={copy.extractedPublicationsSection}
+        accent={CV_ACCENTS.research}
+        count={extracted.length}
+      >
+        <RecordList
+          accent={CV_ACCENTS.research}
+          rows={extracted.map((item) => {
+            const href = publicationHref(item);
+            return {
+              when: item.year != null ? String(item.year) : null,
+              title: item.title,
+              subtitle: item.venue,
+              badge:
+                [
+                  item.sources,
+                  item.citedByCount > 0
+                    ? `${copy.extractedCitationsCol}: ${item.citedByCount}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || null,
+              link: href ? { href, label: item.doi || href } : null,
+            };
+          })}
+        />
+      </SectionShell>
+    ) : null;
+
+  const headlineStats = metrics.slice(0, 6);
 
   return (
     <div
-      className="min-h-screen overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#e8eef7_0%,_#f1f5f9_45%,_#f8fafc_100%)]"
-      dir={isRtl ? "rtl" : "ltr"}
+      className="min-h-screen overflow-x-clip bg-slate-50 text-start"
+      dir={isEn ? "ltr" : "rtl"}
+      style={{ "--cv-align": isEn ? "left" : "right" } as CSSProperties}
       lang={locale}
     >
+      <HtmlLocale locale={locale} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -619,195 +373,156 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
         }}
       />
 
-      <header className="relative overflow-hidden border-b border-[#1e3a5f]/20 bg-[#0f2744] text-white">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            background:
-              "radial-gradient(circle at 20% 20%, #2563EB55, transparent 45%), radial-gradient(circle at 80% 0%, #0d948855, transparent 40%)",
-          }}
-        />
-        <div className="relative mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-4 xl:px-10">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      <header className="bg-[#0f2744] pb-28 text-white sm:pb-32">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/uob-logo.png"
-              alt={copy.universityName}
-              className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-1 shadow-lg shadow-black/20 sm:h-12 sm:w-12"
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-full bg-white object-contain p-1"
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/ooiissiiss.png"
-              alt={copy.platformName}
-              className="hidden h-10 w-10 rounded-full bg-white/95 object-contain p-0.5 sm:block"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-extrabold sm:text-base">
-                {isEn ? "University of Basrah" : "جامعة البصرة"}
+            <div className="min-w-0">
+              <p className="text-base font-bold leading-tight">
+                {copy.universityName}
               </p>
-              <p className="truncate text-[11px] text-sky-200">
-                {isEn
-                  ? "Oasis Research Platform"
-                  : "واحة الباحث"}
-              </p>
-              <p className="mt-0.5 hidden text-[10px] text-white/55 sm:block">
-                {isEn
-                  ? "Official Academic Researcher Profile"
-                  : "الملف الأكاديمي الرسمي للباحث"}
+              <p className="mt-0.5 text-[13px] text-sky-200">
+                {copy.platformName}
               </p>
             </div>
           </div>
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <div className="flex items-center gap-2 print:hidden">
             <InAppBackButton
               fallbackHref="/researchers"
               locale={locale}
-              labelAr="رجوع"
-              labelEn="Back"
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold text-white backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
+              className={HEADER_BUTTON}
             />
-            <Link
-              href={otherHref}
-              hrefLang={otherLocale}
-              className="inline-flex flex-1 items-center justify-center rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-center text-xs font-semibold backdrop-blur hover:bg-white/20 sm:flex-none sm:py-1.5"
-            >
-              {otherLocale === "en" ? "English" : "العربية"}
+            <Link href="/researchers" className={`${HEADER_BUTTON} max-sm:hidden`}>
+              {isEn ? "Researchers" : "دليل الباحثين"}
             </Link>
             <Link
-              href="/researchers"
-              className="inline-flex flex-1 items-center justify-center rounded-lg border border-teal-300/30 bg-teal-500/20 px-3 py-2 text-center text-xs font-semibold text-teal-50 hover:bg-teal-500/30 sm:flex-none sm:py-1.5"
+              href={buildPublicCvLocalePath(slug, otherLocale)}
+              hrefLang={otherLocale}
+              lang={otherLocale}
+              className="inline-flex items-center justify-center rounded-lg bg-white px-3 py-2 text-[13px] font-bold text-[#0f2744] transition hover:bg-sky-50"
             >
-              {isEn ? "Researchers" : "دليل الباحثين"}
+              {isEn ? "العربية" : "English"}
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[90rem] space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-8 xl:px-10">
-        {/* بطاقة الباحث */}
-        <section className="overflow-hidden rounded-2xl border border-[#1e3a5f]/15 bg-white shadow-[0_12px_40px_-24px_rgba(15,39,68,0.45)]">
-          <div className="h-2.5 bg-gradient-to-r from-[#0f2744] via-[#2563EB] to-[#0d9488]" />
-          {/* هاتف: صورة بجانب النص بمحاذاة متناسقة | حاسوب: دون تغيير */}
-          <div className="flex flex-row items-start gap-3 p-3 sm:gap-6 sm:p-8">
-            {photoSrc ? (
-              <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl border-2 border-white bg-slate-100 shadow-md ring-2 ring-[#1e3a5f]/15 sm:h-36 sm:w-36 sm:rounded-2xl sm:border-4 sm:shadow-lg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photoSrc}
-                  alt={displayName}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+      <main className="mx-auto -mt-24 w-full max-w-6xl space-y-4 px-3 pb-10 sm:-mt-28 sm:space-y-5 sm:px-6">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg shadow-slate-900/5">
+          <div className="h-1 bg-[#c9a227]" aria-hidden />
+          <div className="flex flex-col gap-5 p-5 sm:flex-row sm:gap-7 sm:p-8">
+            {identity.avatarSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={identity.avatarSrc}
+                alt={displayName}
+                className="h-32 w-32 shrink-0 rounded-2xl border border-slate-200 bg-slate-100 object-cover sm:h-44 sm:w-40"
+              />
             ) : (
               <div
-                className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1e3a5f] to-[#2563EB] text-3xl font-bold text-white shadow-md sm:h-36 sm:w-36 sm:rounded-2xl sm:text-4xl sm:shadow-lg"
+                className="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl bg-[#1e3a5f] text-4xl font-bold text-white sm:h-40 sm:w-40 sm:text-5xl"
                 aria-hidden
               >
-                {rawName.trim().charAt(0)}
+                {nameOnly.charAt(0)}
               </div>
             )}
 
-            <div
-              className={`min-w-0 flex-1 self-center text-start sm:self-start ${
-                isRtl ? "sm:text-right" : "sm:text-left"
-              }`}
-            >
-              {data.identity.academicTitle ? (
-                <span className="hidden max-w-full rounded-full bg-sky-50 px-3 py-1 text-xs font-bold leading-tight text-sky-700 ring-1 ring-sky-200 sm:inline-flex">
-                  {data.identity.academicTitle}
-                </span>
-              ) : null}
-              {/* هاتف: اللقب بسطر والاسم بسطر — الحاسوب كما هو */}
-              {namePrefix ? (
-                <>
-                  <p className="mt-1.5 break-words text-[13px] font-bold leading-snug text-[#1e3a5f] sm:hidden">
-                    {namePrefix}
-                  </p>
-                  <h1 className="mt-0.5 break-words text-[17px] font-extrabold leading-snug tracking-tight text-[#0f2744] sm:hidden">
-                    {nameOnly}
-                  </h1>
-                  <h1 className="mt-2 hidden text-2xl font-extrabold tracking-tight text-[#0f2744] sm:block sm:text-3xl lg:text-4xl">
-                    {displayName}
-                  </h1>
-                </>
-              ) : (
-                <h1 className="mt-1.5 break-words text-[17px] font-extrabold leading-snug tracking-tight text-[#0f2744] sm:mt-2 sm:text-3xl sm:leading-tight lg:text-4xl">
-                  {displayName}
-                </h1>
-              )}
-              {secondaryName ? (
-                <p
-                  className="mt-1 hidden break-words text-sm leading-snug text-slate-500 sm:block"
-                  dir={isEn ? "rtl" : "ltr"}
+            <div className="min-w-0 flex-1">
+              <h1>
+                {honorific ? (
+                  <span className="block text-sm font-bold text-[#2563eb] sm:text-base">
+                    {honorific}{" "}
+                  </span>
+                ) : null}
+                <span
+                  className={`mt-0.5 block text-2xl font-extrabold leading-snug text-[#0f2744] sm:text-4xl sm:leading-tight ${MIXED}`}
                 >
-                  {secondaryName}
+                  {nameOnly}
+                </span>
+              </h1>
+              {secondaryName ? (
+                <p className="mt-1 text-[15px] text-slate-500 text-start">
+                  <bdi dir="ltr">{secondaryName}</bdi>
                 </p>
               ) : null}
               {entityLine ? (
-                <p className="mt-2 break-words text-xs font-medium leading-snug text-slate-700 sm:mt-3 sm:text-sm">
+                <p
+                  className={`mt-3 text-[15px] font-semibold leading-relaxed text-slate-700 ${MIXED}`}
+                >
                   {entityLine}
                 </p>
               ) : null}
               {specs ? (
-                <p className="mt-1 break-words text-[11px] leading-snug text-teal-700 sm:text-sm">
+                <p className={`text-[15px] leading-relaxed text-slate-600 ${MIXED}`}>
                   {specs}
                 </p>
               ) : null}
 
-              {(data.identity.email ||
-                data.identity.phone ||
-                data.personal.dateOfBirth) && (
-                <div className="mt-2.5 flex flex-wrap items-center justify-start gap-1.5 sm:mt-3 sm:gap-2">
-                  {data.identity.email ? (
-                    <span
-                      className="max-w-full break-all rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs"
-                      dir="ltr"
-                    >
-                      {data.identity.email}
-                    </span>
+              {identity.email || identity.phone || data.personal.dateOfBirth ? (
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-600">
+                  {identity.email ? (
+                    <li>
+                      <a
+                        href={`mailto:${identity.email}`}
+                        className="inline-flex items-center gap-1.5 hover:text-[#2563eb]"
+                      >
+                        <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                        <span dir="ltr" className="break-all">
+                          {identity.email}
+                        </span>
+                      </a>
+                    </li>
                   ) : null}
-                  {data.identity.phone ? (
-                    <span
-                      className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] text-amber-800 ring-1 ring-amber-200 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs"
-                      dir="ltr"
-                    >
-                      {isEn ? "Tel:" : "هاتف:"} {data.identity.phone}
-                    </span>
+                  {identity.phone ? (
+                    <li className="inline-flex items-center gap-1.5">
+                      <Phone className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                      <span dir="ltr">{identity.phone}</span>
+                    </li>
                   ) : null}
                   {data.personal.dateOfBirth ? (
-                    <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[10px] text-sky-800 ring-1 ring-sky-200 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs">
-                      {isEn ? "DOB:" : "الميلاد:"}{" "}
-                      <span dir="ltr">{data.personal.dateOfBirth}</span>
-                    </span>
+                    <li className="inline-flex items-center gap-1.5">
+                      <CalendarDays
+                        className="h-4 w-4 shrink-0 text-slate-400"
+                        aria-hidden
+                      />
+                      {copy.dateOfBirth}: {data.personal.dateOfBirth}
+                    </li>
                   ) : null}
-                </div>
-              )}
-
-              {data.identity.headline ? (
-                <p className="mt-3 break-words text-xs font-semibold leading-snug text-[#1e3a5f] sm:mt-4 sm:text-sm">
-                  {data.identity.headline}
-                </p>
-              ) : null}
-              {data.identity.bio ? (
-                <p className="mt-2 max-w-3xl break-words text-xs leading-relaxed text-slate-600 sm:text-sm">
-                  {data.identity.bio}
-                </p>
+                </ul>
               ) : null}
 
-              {/* روابط الحاسوب فقط هنا — الهاتف في صف كامل أسفل البطاقة */}
-              {hasLinks ? (
-                <div className="mt-4 hidden flex-wrap justify-start gap-2 sm:flex">
-                  {linkEntries.map(([label, url], i) => (
+              {identity.headline ? (
+                <p
+                  className={`mt-4 text-[15px] font-bold leading-relaxed text-[#1e3a5f] ${MIXED}`}
+                >
+                  {identity.headline}
+                </p>
+              ) : null}
+              {identity.bio ? (
+                <p
+                  className={`mt-1 max-w-3xl whitespace-pre-line text-[15px] leading-7 text-slate-600 ${MIXED}`}
+                >
+                  {identity.bio}
+                </p>
+              ) : null}
+
+              {linkEntries.length > 0 ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {linkEntries.map(([label, url]) => (
                     <a
                       key={`${label}-${url}`}
-                      href={url!}
+                      href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-full px-3 py-1 text-[11px] font-bold text-white shadow-sm transition hover:opacity-90"
-                      style={{
-                        backgroundColor: linkColors[i % linkColors.length],
-                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#1e3a5f]/20 bg-white px-3 py-1.5 text-[13px] font-semibold text-[#1e3a5f] transition hover:border-[#2563eb] hover:bg-blue-50 hover:text-[#2563eb]"
                     >
                       {label}
+                      <ExternalLink className="h-3 w-3 shrink-0 opacity-60" aria-hidden />
                     </a>
                   ))}
                 </div>
@@ -815,316 +530,152 @@ export function OfficialAcademicProfile({ data, locale, slug }: Props) {
             </div>
           </div>
 
-          {hasLinks ? (
-            <div
-              className="grid w-full grid-cols-3 gap-1.5 border-t border-slate-100 px-3 py-2.5 sm:hidden"
-              dir="ltr"
-            >
-              {linkEntries.map(([label, url], i) => (
-                <a
-                  key={`m-${label}-${url}`}
-                  href={url!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="truncate rounded-full px-2 py-1.5 text-center text-[10px] font-bold leading-none text-white shadow-sm"
-                  style={{
-                    backgroundColor: linkColors[i % linkColors.length],
-                  }}
-                >
-                  {label}
-                </a>
-              ))}
-            </div>
-          ) : null}
-
-          {metrics.length > 0 ? (
-            <div className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-              {metrics.slice(0, 10).map((m) => (
+          {headlineStats.length > 0 ? (
+            <dl className="flex flex-wrap border-t border-slate-100 bg-slate-50/70">
+              {headlineStats.map((m) => (
                 <div
                   key={m.key}
-                  className="bg-white px-3 py-3.5 text-center transition hover:bg-slate-50"
+                  className="flex min-w-[33%] flex-1 flex-col-reverse items-center justify-end px-2 py-4 sm:min-w-0"
                 >
-                  <p
-                    className="text-xl font-black tabular-nums sm:text-2xl"
-                    style={{ color: m.color }}
-                    dir="ltr"
-                  >
-                    {m.value}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                  <dt className="text-center text-[13px] text-slate-600">
                     {m.label}
-                  </p>
+                  </dt>
+                  <dd className="text-2xl font-extrabold tabular-nums text-[#1e3a5f]">
+                    {m.value}
+                  </dd>
                 </div>
               ))}
-            </div>
+            </dl>
           ) : null}
         </section>
 
         <PublicProfileTools
           publicUrl={publicUrl}
-          documentHref={documentHref}
+          documentHref={buildPublicCvDocumentPath(slug, locale)}
           locale={locale}
           researcherName={displayName}
         />
 
-        {navItems.length > 0 ? (
-          <nav
-            aria-label={isEn ? "Profile sections" : "أقسام الملف"}
-            className="sticky top-0 z-20 -mx-0 max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur [-webkit-overflow-scrolling:touch]"
-          >
-            <ul className="flex min-w-max gap-1.5">
-              {navItems.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#1e3a5f] transition hover:border-slate-200 hover:bg-white"
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                      aria-hidden
-                    />
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        {navItems.length > 1 ? (
+          <ProfileSectionNav
+            items={navItems}
+            label={isEn ? "Profile sections" : "أقسام الملف"}
+            isRtl={!isEn}
+          />
         ) : null}
 
         {metrics.length > 0 ? (
           <PublicProfileAnalytics
+            id={sectionId("overview")}
             locale={locale}
             metrics={metrics}
-            byYear={byYear}
-            totalActivities={totalActivities}
+            byYear={buildYearSeries(data)}
           />
         ) : null}
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-          {hasDegrees ? (
-            <div
-              className={`min-w-0 ${
-                hasLangSkills || hasExperiences ? "" : "lg:col-span-2"
-              }`}
-            >
+        {hasDegrees || hasLangSkills ? (
+          <div
+            className={`grid min-w-0 items-start gap-4 sm:gap-5 ${
+              hasDegrees && hasLangSkills ? "lg:grid-cols-[3fr_2fr]" : ""
+            }`}
+          >
+            {hasDegrees ? (
               <SectionShell
-                id={sectionNavId("degrees")}
+                id={sectionId("degrees")}
                 title={copy.degreesSection}
-                accent={SECTION_COLORS.degrees}
-                count={data.degrees.length}
-                locale={locale}
+                accent={CV_ACCENTS.profile}
               >
-                <AcademicTable
-                  align={align}
-                  accent={SECTION_COLORS.degrees}
-                  headers={[
-                    copy.degreeCol,
-                    copy.universityCol,
-                    copy.countryCol,
-                    copy.majorCol,
-                    copy.graduationYearCol,
-                  ]}
-                  rows={data.degrees.map((d) => [
-                    d.degree,
-                    d.university,
-                    d.country,
-                    [d.majorGeneral, d.majorSpecific].filter(Boolean).join(" / "),
-                    String(d.year),
-                  ])}
+                <RecordList
+                  accent={CV_ACCENTS.profile}
+                  rows={data.degrees.map((d) => ({
+                    when: String(d.year),
+                    title: [
+                      d.degree,
+                      [d.majorGeneral, d.majorSpecific]
+                        .filter((v, i, all) => Boolean(v) && all.indexOf(v) === i)
+                        .join(" / "),
+                    ]
+                      .filter(Boolean)
+                      .join(" — "),
+                    subtitle: [d.university, d.country]
+                      .filter(Boolean)
+                      .join(isEn ? ", " : "، "),
+                  }))}
                 />
               </SectionShell>
-            </div>
-          ) : null}
-
-          {hasLangSkills ? (
-            <div className="min-w-0">
+            ) : null}
+            {hasLangSkills ? (
               <SectionShell
-                id={sectionNavId("languages")}
+                id={sectionId("languages")}
                 title={copy.languagesSkillsSection}
-                accent={SECTION_COLORS.languages}
-                locale={locale}
+                accent={CV_ACCENTS.profile}
               >
-                <div className="space-y-4">
-                  {data.languages.length > 0 ? (
-                    <div className="overflow-hidden rounded-xl border border-teal-200/70 bg-gradient-to-br from-teal-50/50 to-white">
-                      <div className="flex items-center justify-between gap-2 border-b border-teal-100 px-3.5 py-2.5">
-                        <h3 className="text-sm font-extrabold text-teal-800">
-                          {isEn ? "Languages" : "اللغات"}
-                        </h3>
-                        <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                          {data.languages.length}
-                        </span>
-                      </div>
-                      <ul className="divide-y divide-teal-50/80">
-                        {data.languages.map((l, i) => (
-                          <li
-                            key={`${l.name}-${i}`}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5"
-                          >
-                            <span className="min-w-0 break-words text-sm font-semibold text-[#1e3a5f]">
-                              {l.name}
-                            </span>
-                            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-teal-700 ring-1 ring-teal-200">
-                              {l.level || "—"}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {data.skills.length > 0 ? (
-                    <div className="overflow-hidden rounded-xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/50 to-white">
-                      <div className="flex items-center justify-between gap-2 border-b border-emerald-100 px-3.5 py-2.5">
-                        <h3 className="text-sm font-extrabold text-emerald-800">
-                          {isEn ? "Skills" : "المهارات"}
-                        </h3>
-                        <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                          {data.skills.length}
-                        </span>
-                      </div>
-                      <ul className="divide-y divide-emerald-50/80">
-                        {data.skills.map((s, i) => (
-                          <li
-                            key={`${s.name}-${i}`}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5"
-                          >
-                            <span className="min-w-0 break-words text-sm font-semibold text-[#1e3a5f]">
-                              {s.name}
-                            </span>
-                            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                              {s.level || "—"}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                <div className="divide-y divide-slate-100">
+                  <LevelList
+                    title={isEn ? "Languages" : "اللغات"}
+                    items={data.languages}
+                  />
+                  <LevelList
+                    title={isEn ? "Skills" : "المهارات"}
+                    items={data.skills}
+                  />
                 </div>
               </SectionShell>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {hasExperiences ? (
           <SectionShell
-            id={sectionNavId("experiences")}
+            id={sectionId("experiences")}
             title={copy.experiencesSection}
-            accent={SECTION_COLORS.experiences}
-            count={data.experiences.length}
-            locale={locale}
+            accent={CV_ACCENTS.profile}
           >
-            <TimelineList
-              accent={SECTION_COLORS.experiences}
-              items={data.experiences.map((e) => ({
+            <RecordList
+              accent={CV_ACCENTS.profile}
+              rows={data.experiences.map((e) => ({
+                when: e.period,
                 title: e.title,
-                subtitle: e.organization || undefined,
-                meta: e.period,
-                year: null,
+                subtitle: e.organization,
+                description: e.description,
               }))}
             />
           </SectionShell>
         ) : null}
 
-        {publishedSections.map((key) => {
-          const items = data.activities[key];
-          const sectionCopy = copy.activitySections[key];
-          const accent = SECTION_COLORS[key] ?? "#1e3a5f";
-          const useCards =
-            key === "thanks" ||
-            key === "certificates" ||
-            key === "volunteering";
-          const useTimeline = key === "positions";
+        {sections.includes("research") ? null : extractedSection}
 
-          return (
-            <Fragment key={key}>
-              <SectionShell
-                id={sectionNavId(key)}
-                title={SECTION_LABELS[key][locale]}
-                accent={accent}
-                count={items.length}
-                locale={locale}
-              >
-                {useCards ? (
-                  <CardGrid items={items} accent={accent} />
-                ) : useTimeline ? (
-                  <TimelineList items={items} accent={accent} />
-                ) : (
-                  <AcademicTable
-                    align={align}
-                    accent={accent}
-                    headers={[...sectionCopy.headers]}
-                    rows={items.map((item) => [
-                      item.title,
-                      item.subtitle,
-                      item.meta,
-                      item.year != null ? String(item.year) : null,
-                    ])}
-                  />
-                )}
-              </SectionShell>
-
-              {key === "research" && hasExtracted ? (
-                <SectionShell
-                  id={sectionNavId("extracted")}
-                  title={copy.extractedPublicationsSection}
-                  accent={EXTRACTED_SECTION_COLOR}
-                  count={extractedPublications.length}
-                  locale={locale}
-                >
-                  <ExtractedPublicationsBlock
-                    items={extractedPublications}
-                    copy={copy}
-                    align={align}
-                  />
-                </SectionShell>
-              ) : null}
-            </Fragment>
-          );
-        })}
-
-        {hasExtracted && !publishedSections.includes("research") ? (
+        {sections.map((key) => [
           <SectionShell
-            id={sectionNavId("extracted")}
-            title={copy.extractedPublicationsSection}
-            accent={EXTRACTED_SECTION_COLOR}
-            count={extractedPublications.length}
-            locale={locale}
+            key={key}
+            id={sectionId(key)}
+            title={copy.activitySections[key].title}
+            accent={CV_SECTION_ACCENT[key]}
+            count={data.activities[key].length}
           >
-            <ExtractedPublicationsBlock
-              items={extractedPublications}
-              copy={copy}
-              align={align}
+            <RecordList
+              accent={CV_SECTION_ACCENT[key]}
+              rows={data.activities[key].map(activityRow)}
             />
-          </SectionShell>
-        ) : null}
+          </SectionShell>,
+          key === "research" ? extractedSection : null,
+        ])}
       </main>
 
-      <footer className="mt-10 border-t border-[#1e3a5f]/20 bg-[#0a1c30] text-white">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:px-10">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/uob-logo.png"
-              alt=""
-              className="h-10 w-10 rounded-full bg-white object-contain p-1"
-            />
-            <div>
-              <p className="text-sm font-bold">
-                {isEn ? "University of Basrah" : "جامعة البصرة"}
-              </p>
-              <p className="text-xs text-teal-200">
-                {isEn ? "Oasis Research Platform" : "واحة الباحث"}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-3 text-xs text-sky-100">
+      <footer className="bg-[#0f2744] text-white print:hidden">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-sm">
+            <span className="font-bold">{copy.universityName}</span>
+            <span className="mx-2 text-white/40">·</span>
+            <span className="text-sky-200">{copy.platformName}</span>
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-sky-100">
             <a
               href="https://uobasrah.edu.iq"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:underline"
+              dir="ltr"
             >
               uobasrah.edu.iq
             </a>

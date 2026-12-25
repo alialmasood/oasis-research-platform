@@ -242,7 +242,7 @@ export function ResearchTable({
     "ديسمبر",
   ];
 
-  const mobileTrigger = "h-8 rounded-lg bg-white w-full text-[11px] px-2";
+  const mobileTrigger = "h-8 rounded-lg bg-white w-full text-xs px-2";
 
   return (
     <div className="space-y-3 md:space-y-4 min-w-0">
@@ -253,7 +253,7 @@ export function ResearchTable({
             placeholder="بحث..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="h-8 rounded-lg bg-white w-full text-[11px] px-2.5 min-w-0"
+            className="h-8 rounded-lg bg-white w-full text-xs px-2.5 min-w-0"
             aria-label="البحث"
           />
           <Select value={yearFilter} onValueChange={(v) => handleFilterChange("year", v)}>
@@ -524,7 +524,7 @@ export function ResearchTable({
                     <p className="text-[13px] font-semibold text-slate-900 line-clamp-2 leading-snug">
                       {r.title}
                     </p>
-                    <p className="text-[11px] text-slate-500 leading-snug truncate">
+                    <p className="text-xs text-slate-500 leading-snug truncate">
                       {metaBits.join(" · ")}
                     </p>
                   </button>
@@ -545,7 +545,7 @@ export function ResearchTable({
                         style={{ width: `${Math.min(100, r.progressPercent)}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-medium text-slate-600 tabular-nums shrink-0">
+                    <span className="text-xs font-medium text-slate-600 tabular-nums shrink-0">
                       {r.progressPercent}%
                     </span>
                   </div>
@@ -557,19 +557,19 @@ export function ResearchTable({
                       {activeCats.slice(0, 3).map((label) => (
                         <span
                           key={label}
-                          className="inline-flex items-center rounded-md bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                          className="inline-flex items-center rounded-md bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-600"
                         >
                           {label}
                         </span>
                       ))}
                       {activeCats.length > 3 && (
-                        <span className="text-[10px] text-slate-400 self-center">
+                        <span className="text-xs text-slate-500 self-center">
                           +{activeCats.length - 3}
                         </span>
                       )}
                     </div>
                     {(r.publishMonth || r.doi) && (
-                      <span className="text-[10px] text-slate-400 truncate shrink-0 max-w-[40%]">
+                      <span className="text-xs text-slate-500 truncate shrink-0 max-w-[40%]">
                         {[r.publishMonth ? monthNames[r.publishMonth] : null, r.doi]
                           .filter(Boolean)
                           .join(" · ")}
@@ -584,7 +584,7 @@ export function ResearchTable({
       </div>
 
       {/* جدول الحاسوب */}
-      <div className="hidden md:block rounded-2xl border bg-white overflow-hidden">
+      <div className="hidden md:block rounded-xl border bg-white overflow-hidden">
         <Table className="table-fixed w-full">
           <colgroup>
             {["7%", "30%", "7%", "6%", "8%", "8%", "7%", "4%", "5%", "4%", "5%", "5%"].map(
@@ -684,7 +684,7 @@ export function ResearchTable({
                   </TableCell>
                   <TableCell className="px-2 py-3 align-middle text-center whitespace-nowrap min-w-0">
                     {r.status === "COMPLETED" ? (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     ) : r.status === "IN_PROGRESS" && r.progressPercent != null ? (
                       <div className="flex items-center justify-center gap-1.5 min-w-0">
                         <div className="w-14 h-1.5 bg-slate-200 rounded-full overflow-hidden flex-shrink-0">
@@ -698,7 +698,7 @@ export function ResearchTable({
                         </span>
                       </div>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-3 align-middle text-center whitespace-nowrap text-sm text-slate-600">
@@ -718,7 +718,7 @@ export function ResearchTable({
                   </TableCell>
                   <TableCell className="px-4 py-3 align-middle text-center whitespace-nowrap">
                     {r.status === "IN_PROGRESS" ? (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     ) : r.publishStatus ? (
                       <Badge
                         className={
@@ -730,18 +730,18 @@ export function ResearchTable({
                         {publishStatusLabels[r.publishStatus]}
                       </Badge>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-3 align-middle text-center whitespace-nowrap">
                     {r.status === "IN_PROGRESS" || r.publishStatus !== "PUBLISHED" ? (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     ) : r.publishType ? (
                       <Badge variant="secondary" className="text-xs">
                         {publishTypeLabels[r.publishType]}
                       </Badge>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-3 align-middle text-center whitespace-nowrap">
@@ -750,7 +750,7 @@ export function ResearchTable({
                         {r.scopusQuartile}
                       </Badge>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-3 align-middle text-center whitespace-nowrap">

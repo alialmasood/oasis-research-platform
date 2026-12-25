@@ -85,7 +85,7 @@ export function IntegrityBadge({
         {integrityLabel(key)}
       </Badge>
       {notes?.trim() ? (
-        <span className="text-[10px] text-slate-500 leading-snug line-clamp-2" dir="ltr">
+        <span className="text-xs text-slate-500 leading-snug line-clamp-2" dir="ltr">
           {notes}
         </span>
       ) : null}

@@ -28,7 +28,7 @@ export type ScholarDashboardMetrics = SourceMetricTriplet & {
 export type DashboardSourceMetrics = {
   orcid: OrcidDashboardMetrics;
   scopus: ScopusDashboardMetrics;
-  googleScholar: ScholarDashboardMetrics;
+  scholar: ScholarDashboardMetrics;
 };
 
 const EMPTY_TRIPLET: SourceMetricTriplet = {
@@ -44,7 +44,7 @@ export const EMPTY_SOURCE_METRICS: DashboardSourceMetrics = {
     citingDocuments: null,
     statusLabel: null,
   },
-  googleScholar: {
+  scholar: {
     ...EMPTY_TRIPLET,
     i10: null,
     statusLabel: null,
@@ -69,7 +69,7 @@ function DesktopMetricCell({
 }) {
   return (
     <div className="min-w-0 text-center px-1">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
+      <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
         {label}
       </p>
       <p
@@ -88,7 +88,6 @@ function DesktopSourceCard({
   title,
   subtitle,
   statusLabel,
-  accentBar,
   accentBadge,
   accentText,
   metrics,
@@ -96,36 +95,31 @@ function DesktopSourceCard({
   title: string;
   subtitle: string;
   statusLabel: string | null;
-  accentBar: string;
   accentBadge: string;
   accentText: string;
   metrics: DesktopMetric[];
 }) {
   return (
     <article className="group relative min-w-0 h-full overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_4px_14px_rgba(15,23,42,0.06)]">
-      <span
-        className={cn("absolute inset-y-0 start-0 w-[3px]", accentBar)}
-        aria-hidden
-      />
       <div className="flex h-full flex-col gap-3 px-3.5 py-3.5 ps-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span
                 className={cn(
-                  "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white",
+                  "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide text-white",
                   accentBadge
                 )}
               >
                 {title}
               </span>
               {statusLabel ? (
-                <span className="truncate text-[10px] font-medium text-slate-400">
+                <span className="truncate text-xs font-medium text-slate-500">
                   {statusLabel}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+            <p className="mt-1.5 text-xs leading-snug text-slate-500">
               {subtitle}
             </p>
           </div>
@@ -161,12 +155,12 @@ function MobileMetricChip({
 }) {
   return (
     <div className="inline-flex items-baseline gap-1 min-w-0">
-      <span className="text-[9px] text-slate-500 whitespace-nowrap">
+      <span className="text-xs text-slate-500 whitespace-nowrap">
         {label}
       </span>
       <span
         className={cn(
-          "text-[13px] font-black tabular-nums leading-none",
+          "text-[13px] font-bold tabular-nums leading-none",
           valueClass
         )}
       >
@@ -205,14 +199,14 @@ function MobileSourceRow({
       <div className="shrink-0 flex flex-col items-start justify-center gap-0.5 min-w-[4.25rem] ps-1.5 pe-2">
         <span
           className={cn(
-            "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white",
+            "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold tracking-wide text-white",
             brandBadge
           )}
         >
           {title}
         </span>
         {statusLabel ? (
-          <span className="text-[8px] text-slate-500 px-0.5 leading-none">
+          <span className="text-xs text-slate-500 px-0.5 leading-none">
             {statusLabel}
           </span>
         ) : null}
@@ -272,7 +266,7 @@ export function SourceMetricsStrip({
           metrics={[
             { label: "h-index", value: fmt(metrics.scopus.hIndex) },
             { label: "Citations", value: fmt(metrics.scopus.citations) },
-            { label: "Docs", value: fmt(metrics.scopus.publications) },
+            { label: "الوثائق", value: fmt(metrics.scopus.publications) },
             { label: "Citing", value: fmt(metrics.scopus.citingDocuments) },
           ]}
         />
@@ -283,30 +277,27 @@ export function SourceMetricsStrip({
           brandBadge="bg-[#4285F4]"
           brandText="text-[#1f4fb8]"
           title="Scholar"
-          statusLabel={metrics.googleScholar.statusLabel}
+          statusLabel={metrics.scholar.statusLabel}
           metrics={[
-            { label: "h-index", value: fmt(metrics.googleScholar.hIndex) },
-            { label: "Citations", value: fmt(metrics.googleScholar.citations) },
-            { label: "Pubs", value: fmt(metrics.googleScholar.publications) },
-            { label: "i10", value: fmt(metrics.googleScholar.i10) },
+            { label: "h-index", value: fmt(metrics.scholar.hIndex) },
+            { label: "Citations", value: fmt(metrics.scholar.citations) },
+            { label: "البحوث", value: fmt(metrics.scholar.publications) },
+            { label: "i10", value: fmt(metrics.scholar.i10) },
           ]}
         />
       </Link>
 
-      {/* حاسوب فقط: ORCID + Scopus + Scholar بمظهر رسمي */}
+      {/* حاسوب فقط: ORCID + Scopus + Google Scholar بمظهر رسمي */}
       <div className="hidden md:block">
         <div className="mb-2 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Research Profiles
-            </p>
             <p className="mt-0.5 text-sm font-semibold text-slate-800">
               المؤشرات البحثية
             </p>
           </div>
           <Link
             href="/researcher/research-data"
-            className="shrink-0 text-[11px] font-medium text-[#1556a0] hover:text-[#0b3a6e] hover:underline underline-offset-2"
+            className="shrink-0 text-xs font-medium text-[#1556a0] hover:text-[#0b3a6e] hover:underline underline-offset-2"
           >
             عرض التفاصيل
           </Link>
@@ -316,14 +307,13 @@ export function SourceMetricsStrip({
             title="ORCID"
             subtitle="الهوية البحثية المعتمدة"
             statusLabel={metrics.orcid.statusLabel}
-            accentBar="bg-[#A6CE39]"
             accentBadge="bg-[#A6CE39]"
             accentText="text-[#4d6414]"
             metrics={[
-              { label: "Works", value: fmt(metrics.orcid.works) },
-              { label: "With DOI", value: fmt(metrics.orcid.withDoi) },
+              { label: "الأعمال", value: fmt(metrics.orcid.works) },
+              { label: "مع DOI", value: fmt(metrics.orcid.withDoi) },
               {
-                label: "Coverage",
+                label: "التغطية",
                 value:
                   metrics.orcid.works != null &&
                   metrics.orcid.works > 0 &&
@@ -339,34 +329,32 @@ export function SourceMetricsStrip({
             title="Scopus"
             subtitle="مؤشرات Elsevier الرسمية"
             statusLabel={metrics.scopus.statusLabel}
-            accentBar="bg-[#E9711C]"
             accentBadge="bg-[#E9711C]"
             accentText="text-[#9a4a10]"
             metrics={[
               { label: "h-index", value: fmt(metrics.scopus.hIndex) },
               { label: "Citations", value: fmt(metrics.scopus.citations) },
-              { label: "Documents", value: fmt(metrics.scopus.publications) },
+              { label: "الوثائق", value: fmt(metrics.scopus.publications) },
               { label: "Citing", value: fmt(metrics.scopus.citingDocuments) },
             ]}
           />
           <DesktopSourceCard
             title="Scholar"
-            subtitle="Google Scholar metrics"
-            statusLabel={metrics.googleScholar.statusLabel}
-            accentBar="bg-[#4285F4]"
+            subtitle="مؤشرات ملف Google Scholar"
+            statusLabel={metrics.scholar.statusLabel}
             accentBadge="bg-[#4285F4]"
             accentText="text-[#1f4fb8]"
             metrics={[
-              { label: "h-index", value: fmt(metrics.googleScholar.hIndex) },
+              { label: "h-index", value: fmt(metrics.scholar.hIndex) },
               {
                 label: "Citations",
-                value: fmt(metrics.googleScholar.citations),
+                value: fmt(metrics.scholar.citations),
               },
               {
-                label: "Pubs",
-                value: fmt(metrics.googleScholar.publications),
+                label: "البحوث",
+                value: fmt(metrics.scholar.publications),
               },
-              { label: "i10", value: fmt(metrics.googleScholar.i10) },
+              { label: "i10", value: fmt(metrics.scholar.i10) },
             ]}
           />
         </div>

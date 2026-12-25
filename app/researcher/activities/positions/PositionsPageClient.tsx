@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -347,8 +348,8 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المنصب؟")) return;
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذا المنصب؟"))) return;
     startTransition(async () => {
       const result = await deletePosition(id);
       if (result.error) {
@@ -429,8 +430,8 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-red-600"
-          onClick={() => {
-            if (confirm("هل أنت متأكد من حذف هذا المنصب؟")) {
+          onClick={async () => {
+            if (await confirmDialog("هل أنت متأكد من حذف هذا المنصب؟")) {
               startTransition(async () => {
                 const res = await deletePosition(p.id);
                 if (res.error) showToast(res.error, "error");
@@ -456,10 +457,10 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">المناصب</h1>
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">المناصب</h1>
           <p className="hidden md:block text-sm text-slate-500 mt-1">سجّل مناصبك الأكاديمية والإدارية</p>
           <p
-            className="text-[11px] md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
+            className="text-xs md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
             aria-live="polite"
           >
             {getContextSummary(filteredForDisplay, stats)}
@@ -468,7 +469,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
         <Button
           onClick={() => handleOpenAdd()}
           size="sm"
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
+          className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
         >
           <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
           <span className="md:hidden">إضافة</span>
@@ -478,14 +479,14 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
 
       <PositionsKPICards stats={stats} />
 
-      <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
+      <div hidden={stats.total === 0}>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
         <div className="grid gap-2.5 md:gap-4 grid-cols-1 md:grid-cols-2">
           {/* موبايل: السنة + الجهات (شريطي) متجاوران */}
           <div className="grid grid-cols-2 gap-2 md:contents">
-            <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+            <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-2 md:p-6 pb-1 md:pb-3">
-                <CardTitle className="text-[11px] md:text-base font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs md:text-base font-semibold text-slate-900 leading-tight">
                   <span className="md:hidden">حسب السنة</span>
                   <span className="hidden md:inline">عدد المناصب حسب السنة</span>
                 </CardTitle>
@@ -518,9 +519,9 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
             </Card>
 
             {/* حاسوب: pie الجهات — على الموبايل ضمن زوج الدوائر أدناه */}
-            <Card className="hidden md:block border-slate-100 bg-white shadow-lg gap-0 overflow-hidden rounded-xl">
+            <Card className="hidden md:block border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-6 pb-3">
-                <CardTitle className="text-base font-semibold text-gray-900">أكثر الجهات (Top 5)</CardTitle>
+                <CardTitle className="text-base font-semibold text-slate-900">أكثر الجهات (Top 5)</CardTitle>
               </CardHeader>
               <CardContent className="p-6 pt-0">
                 <div className="h-[220px]">
@@ -541,9 +542,9 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               </CardContent>
             </Card>
 
-            <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+            <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-2 md:p-6 pb-1 md:pb-3">
-                <CardTitle className="text-[11px] md:text-base font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs md:text-base font-semibold text-slate-900 leading-tight">
                   <span className="md:hidden">الجهات</span>
                   <span className="hidden md:inline">أكثر الجهات (Bar)</span>
                 </CardTitle>
@@ -569,9 +570,9 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               </CardContent>
             </Card>
 
-            <Card className="hidden md:block border-slate-100 bg-white shadow-lg gap-0 overflow-hidden rounded-xl">
+            <Card className="hidden md:block border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-6 pb-3">
-                <CardTitle className="text-base font-semibold text-gray-900">توزيع المدد</CardTitle>
+                <CardTitle className="text-base font-semibold text-slate-900">توزيع المدد</CardTitle>
               </CardHeader>
               <CardContent className="p-6 pt-0">
                 <div className="h-[220px]">
@@ -608,7 +609,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
           <div className="grid grid-cols-2 gap-2 md:hidden">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-2 pb-1">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   الجهات (Top 5)
                 </CardTitle>
               </CardHeader>
@@ -627,7 +628,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="p-2 pb-1">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   توزيع المدد
                 </CardTitle>
               </CardHeader>
@@ -648,7 +649,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
         </div>
       </div>
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">جدول المناصب</div>
@@ -656,7 +657,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -666,7 +667,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -683,9 +684,9 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                 placeholder="بحث..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-[11px] px-2"
+                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-xs px-2"
               />
-              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-[11px] shrink-0">
+              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-xs shrink-0">
                 بحث
               </Button>
             </div>
@@ -699,7 +700,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                       loadPositions({ organization: v });
                     }}
                   >
-                    <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="الجهة">
+                    <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="الجهة">
                       <SelectValue placeholder="الجهة" />
                     </SelectTrigger>
                     <SelectContent>
@@ -720,7 +721,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                       loadPositions({ year: v });
                     }}
                   >
-                    <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="السنة">
+                    <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="السنة">
                       <SelectValue placeholder="السنة" />
                     </SelectTrigger>
                     <SelectContent>
@@ -808,7 +809,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
           {filteredForDisplay.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 md:py-20 px-4 md:px-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
               <div className="rounded-full bg-white border border-slate-200 p-4 md:p-6 mb-3 md:mb-5 shadow-sm">
-                <Briefcase className="h-8 w-8 md:h-14 md:w-14 text-slate-400" />
+                <Briefcase className="h-8 w-8 md:h-14 md:w-14 text-slate-500" />
               </div>
               <h3 className="text-sm md:text-xl font-semibold text-slate-800 mb-1 md:mb-2 text-center">
                 {search || organizationFilter !== "__all__" || yearFilter !== "__all__"
@@ -824,7 +825,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                 <Button
                   onClick={() => handleOpenAdd()}
                   size="sm"
-                  className="md:h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl shadow-sm"
+                  className="md:h-11 bg-primary hover:bg-blue-700 text-white rounded-xl shadow-sm"
                 >
                   <Plus className="h-4 w-4 md:h-5 md:w-5 ml-1 md:ml-2" />
                   إضافة أول منصب
@@ -833,7 +834,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
             </div>
           ) : (
             <>
-              <div className="hidden md:block rounded-2xl border border-slate-100 overflow-hidden">
+              <div className="hidden md:block rounded-xl border border-slate-100 overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <colgroup>
@@ -900,7 +901,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                                 </span>
                               )
                             ) : (
-                              <span className="text-slate-400 text-xs">—</span>
+                              <span className="text-slate-500 text-xs">—</span>
                             )}
                           </TableCell>
                         </TableRow>
@@ -922,7 +923,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                         <p className="text-[13px] font-semibold text-slate-900 line-clamp-2 leading-snug">
                           {p.title}
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {[p.organization, formatDate(p.positionDate)].filter(Boolean).join(" · ")}
                         </p>
                       </button>
@@ -930,18 +931,18 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                     </div>
                     <div className="mt-2.5 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">المدة</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate">
+                        <p className="text-xs text-slate-500">المدة</p>
+                        <p className="text-xs font-medium text-slate-800 truncate">
                           {formatDuration(p.durationYears, p.durationMonths, p.durationDays)}
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">الوصف</p>
+                        <p className="text-xs text-slate-500">الوصف</p>
                         {p.description ? (
                           p.description.length > 40 ? (
                             <button
                               type="button"
-                              className="text-[11px] font-medium text-blue-600 truncate block w-full text-right"
+                              className="text-xs font-medium text-blue-600 truncate block w-full text-right"
                               onClick={() => {
                                 setSelectedDescription(p.description || "");
                                 setDescriptionModalOpen(true);
@@ -950,10 +951,10 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                               عرض الوصف
                             </button>
                           ) : (
-                            <p className="text-[11px] font-medium text-slate-800 truncate">{p.description}</p>
+                            <p className="text-xs font-medium text-slate-800 truncate">{p.description}</p>
                           )
                         ) : (
-                          <p className="text-[11px] text-slate-400">—</p>
+                          <p className="text-xs text-slate-500">—</p>
                         )}
                       </div>
                     </div>
@@ -1010,7 +1011,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                   required
                   className="mt-1 h-9 md:h-10 text-sm"
                 />
-                <p className="text-[10px] md:text-xs text-slate-500 mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
+                <p className="text-xs text-slate-500 mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
               </div>
               <div className="min-w-0">
                 <Label htmlFor="organization" className="text-xs md:text-sm">الجهة *</Label>
@@ -1047,7 +1048,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 text-center">سنوات</p>
+                  <p className="text-xs text-slate-500 mt-0.5 text-center">سنوات</p>
                 </div>
                 <div className="min-w-0">
                   <Select
@@ -1067,7 +1068,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 text-center">أشهر</p>
+                  <p className="text-xs text-slate-500 mt-0.5 text-center">أشهر</p>
                 </div>
                 <div className="min-w-0">
                   <Select
@@ -1087,7 +1088,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 text-center">أيام</p>
+                  <p className="text-xs text-slate-500 mt-0.5 text-center">أيام</p>
                 </div>
               </div>
               {formData.durationYears === 0 &&
@@ -1112,7 +1113,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               <Button type="button" variant="outline" size="sm" className="h-9" onClick={handleCloseAdd}>
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] h-9">
+              <Button type="submit" size="sm" disabled={isPending} className="bg-primary hover:bg-blue-700 h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : editingPosition ? (
@@ -1144,19 +1145,19 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
               </h3>
               <div className="grid grid-cols-2 gap-1.5 md:hidden">
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">الجهة</p>
+                  <p className="text-xs text-slate-500">الجهة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate" dir="rtl">
                     {viewingPosition.organization}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">التاريخ</p>
+                  <p className="text-xs text-slate-500">التاريخ</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {formatDate(viewingPosition.positionDate)}
                   </p>
                 </div>
                 <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">المدة</p>
+                  <p className="text-xs text-slate-500">المدة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {formatDuration(
                       viewingPosition.durationYears,
@@ -1167,7 +1168,7 @@ export function PositionsPageClient({ initialPositions }: PositionsPageClientPro
                 </div>
                 {viewingPosition.description && (
                   <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">الوصف</p>
+                    <p className="text-xs text-slate-500">الوصف</p>
                     <p className="text-xs font-medium text-slate-900 whitespace-pre-wrap" dir="rtl">
                       {viewingPosition.description}
                     </p>

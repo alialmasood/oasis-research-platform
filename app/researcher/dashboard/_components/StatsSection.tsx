@@ -66,15 +66,15 @@ export function StatsSection({
   variant = "lifetime",
 }: StatsSectionProps) {
   const borderColor = variant === "lifetime" 
-    ? "border-l-4 border-l-blue-500" 
-    : "border-l-4 border-l-[#2563EB]";
+    ? "" 
+    : "";
 
   return (
-    <Card className={`border-slate-100 bg-white shadow-lg ${borderColor}`}>
+    <Card className={`border-slate-100 bg-white shadow-sm ${borderColor}`}>
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex-1">
-            <CardTitle className="text-xl font-semibold text-gray-900 mb-1">
+            <CardTitle className="text-xl font-semibold text-slate-900 mb-1">
               {title}
             </CardTitle>
             <CardDescription className="text-sm text-slate-500">
@@ -94,7 +94,7 @@ export function StatsSection({
       <CardContent className="space-y-6">
         {subsections.map((subsection, index) => (
           <div key={index}>
-            <h3 className="text-base font-semibold text-gray-800 mb-4">
+            <h3 className="text-base font-semibold text-slate-800 mb-4">
               {subsection.title}
             </h3>
             <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
@@ -115,7 +115,7 @@ export function StatsSection({
                 }
                 // For academic activities, use provided icon and color
                 const Icon = kpi.icon || BookOpen;
-                const color = kpi.color || "bg-gray-500";
+                const color = kpi.color || "bg-slate-500";
                 return (
                   <KpiCard
                     key={kpi.label}

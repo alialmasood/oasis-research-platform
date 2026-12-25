@@ -14,7 +14,13 @@ import {
   shouldUseHeadlessBrowser,
   type CaptureFailure,
 } from "./captureRuntime";
+import { shouldWaitForScholarVerification } from "./flags";
 import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
+import {
+  hasScholarMetrics,
+  isRealScholarPublication,
+  isScholarProfileHtml,
+} from "./googleScholarValidity";
 import type {
   GoogleScholarPayload,
   GoogleScholarPublication,
@@ -109,6 +115,31 @@ function absScholarUrl(href: string): string {
   return `https://scholar.google.com/${h}`;
 }
 
+/** صفحة الملف الافتراضية تعرض 20 بحثاً فقط؛ 100 هو أقصى ما تعرضه الصفحة الواحدة. */
+const SCHOLAR_PAGE_SIZE = 100;
+
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&#x([\da-f]{1,6});/gi, (m, hex: string) => codePoint(m, parseInt(hex, 16)))
+    .replace(/&#(\d{1,7});/g, (m, dec: string) => codePoint(m, Number(dec)))
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&amp;/gi, "&");
+}
+
+function codePoint(original: string, code: number): string {
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : original;
+}
+
+function htmlCellText(value: string | undefined): string {
+  return decodeHtmlEntities(String(value || "").replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Preserve anchors as `text <url>` so TXT publication parsing still works. */
 function stripHtmlToText(html: string): string {
   return html
@@ -141,7 +172,7 @@ function stripHtmlToText(html: string): string {
 }
 
 /** Direct HTML row scrape — reliable when CSS classes are present. */
-function parsePublicationsFromHtml(html: string): GoogleScholarPublication[] {
+export function parsePublicationsFromHtml(html: string): GoogleScholarPublication[] {
   const out: GoogleScholarPublication[] = [];
   const rowRe = /class=["']gsc_a_tr["'][^>]*>([\s\S]*?)<\/tr>/gi;
   let rowMatch: RegExpExecArray | null;
@@ -153,18 +184,11 @@ function parsePublicationsFromHtml(html: string): GoogleScholarPublication[] {
       /href=["']([^"']*view_op=view_citation[^"']*)["'][^>]*class=["']gsc_a_at["'][^>]*>([\s\S]*?)<\/a>/i
     );
     if (!titleM) continue;
-    const title = String(titleM[2] || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const title = htmlCellText(titleM[2]);
     if (!title) continue;
-    const url = absScholarUrl(titleM[1] || "");
+    const url = absScholarUrl(decodeHtmlEntities(titleM[1] || ""));
     const gray = [...row.matchAll(/class=["']gs_gray["'][^>]*>([\s\S]*?)<\/div>/gi)].map(
-      (m) =>
-        String(m[1] || "")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .trim()
+      (m) => htmlCellText(m[1])
     );
     const citedM =
       row.match(/class=["']gsc_a_ac["'][^>]*>([\s\S]*?)<\/a>/i) ||
@@ -202,6 +226,38 @@ function parsePublicationsFromHtml(html: string): GoogleScholarPublication[] {
     });
   }
   return out;
+}
+
+/**
+ * جدول المؤشرات (#gsc_rsb_st): ستة أرقام مرتبة — Citations ثم h-index ثم i10-index،
+ * ولكل منها "All" ثم "Since". الترتيب ثابت مهما كانت لغة الصفحة.
+ */
+export function parseMetricsFromHtml(
+  html: string
+): Pick<
+  GoogleScholarDomMetrics,
+  | "citationsAll"
+  | "citationsRecent"
+  | "hIndexAll"
+  | "hIndexRecent"
+  | "i10IndexAll"
+  | "i10IndexRecent"
+> | null {
+  const cells = [
+    ...html.matchAll(/class=["']?gsc_rsb_std["']?[^>]*>([\s\S]*?)<\/td>/gi),
+  ].map((m) => {
+    const digits = htmlCellText(m[1]).replace(/[^\d]/g, "");
+    return digits ? Number(digits) : null;
+  });
+  if (cells.length < 6) return null;
+  return {
+    citationsAll: cells[0]!,
+    citationsRecent: cells[1]!,
+    hIndexAll: cells[2]!,
+    hIndexRecent: cells[3]!,
+    i10IndexAll: cells[4]!,
+    i10IndexRecent: cells[5]!,
+  };
 }
 
 function metricsFromParsedText(
@@ -266,7 +322,7 @@ async function tryGoogleScholarTextFirst(
   userId: string,
   runId: string
 ): Promise<GoogleScholarCaptureAttempt | null> {
-  const url = buildGoogleScholarProfileUrl(userId);
+  const url = `${buildGoogleScholarProfileUrl(userId)}&pagesize=${SCHOLAR_PAGE_SIZE}`;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25_000);
@@ -292,6 +348,14 @@ async function tryGoogleScholarTextFirst(
     }
     if (!res.ok) return null;
     const html = await res.text();
+    // Google تعيد أحياناً صفحة تحقق برمز 200؛ لا تُقرأ كملف باحث بل يُكمل المتصفح.
+    if (!isScholarProfileHtml(html)) {
+      logCaptureEvent("gs_capture", "text_first_not_a_profile", {
+        runId,
+        user: userId,
+      });
+      return null;
+    }
     const text = stripHtmlToText(html);
     const parsed = parseGoogleScholarProfileText(text);
     const htmlPubs = parsePublicationsFromHtml(html);
@@ -313,9 +377,10 @@ async function tryGoogleScholarTextFirst(
           publications: [],
           publicationsTruncated: false,
         };
-    if (htmlPubs.length > (metrics.publications?.length || 0)) {
+    Object.assign(metrics, parseMetricsFromHtml(html) ?? {});
+    if (htmlPubs.length >= (metrics.publications?.length || 0)) {
       metrics.publications = htmlPubs;
-      metrics.publicationsTruncated = htmlPubs.length >= 200;
+      metrics.publicationsTruncated = htmlPubs.length >= SCHOLAR_PAGE_SIZE;
     }
     if (
       metrics.citationsAll == null &&
@@ -383,7 +448,9 @@ function parseMetricsPayload(raw: unknown): GoogleScholarDomMetrics | null {
   };
   if (obj.ok !== true || !obj.metrics) return null;
   const m = obj.metrics;
-  const publications = normalizePubs(m.publications);
+  const publications = normalizePubs(m.publications).filter(
+    isRealScholarPublication
+  );
   let fromDom: GoogleScholarDomMetrics | null = {
     ...m,
     verifiedEmail:
@@ -488,7 +555,7 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
     try {
       const existing = await readFile(lockPath, "utf8");
       const ts = Number(String(existing).split("-").pop());
-      if (Number.isFinite(ts) && Date.now() - ts > 180_000) {
+      if (Number.isFinite(ts) && Date.now() - ts > 240_000) {
         await writeFile(lockPath, token, "utf8");
       } else {
         return null;
@@ -534,10 +601,11 @@ export async function runGoogleScholarScreenshotDomAttempt(
   });
 
   const fromText = await tryGoogleScholarTextFirst(id, runId);
-  // Metrics-only text_first must NOT skip the Playwright pipeline — stripped/partial
-  // HTML often yields citations/h-index but zero publication rows.
+  // The direct request is enough only when it has BOTH the metrics table and the
+  // publication rows; a partial page must still go through the browser pipeline.
   if (
     fromText?.ok &&
+    hasScholarMetrics(fromText.metrics) &&
     (fromText.metrics.publications?.length || 0) > 0
   ) {
     return fromText;
@@ -572,13 +640,17 @@ export async function runGoogleScholarScreenshotDomAttempt(
     }
 
     const runDir = await createIsolatedRunDir(pocOutputDir(), runId);
+    const waitHuman =
+      shouldWaitForScholarVerification() && !shouldUseHeadlessBrowser();
     const launch = resolveCaptureProcess({
       scriptArgs: [
         "pipeline.mjs",
         "--user",
         id,
         "--cleanup",
-        "--no-wait-human",
+        ...(waitHuman
+          ? ["--wait-human", "--wait-human-ms", "120000"]
+          : ["--no-wait-human"]),
       ],
     });
     try {
@@ -594,7 +666,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
               ...process.env,
               GS_POC_ALLOW_AUTOMATED: "1",
               GS_OCR_CLEANUP: "1",
-              GS_WAIT_HUMAN: "0",
+              GS_WAIT_HUMAN: waitHuman ? "1" : "0",
               GS_TEXT_ONLY: "1",
               GS_POC_OUT_DIR: runDir,
               GS_POC_RUN_ID: runId,
@@ -610,7 +682,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
         const timer = setTimeout(() => {
           timedOut = true;
           child.kill();
-        }, 180_000);
+        }, 210_000);
         child.stdout.on("data", (c: Buffer) => {
           stdout += c.toString("utf8");
         });
@@ -639,7 +711,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
           failure: {
             kind: "timeout",
             stage: "pipeline_timeout",
-            detail: "capture exceeded 180s",
+            detail: "capture exceeded 210s",
             retryable: true,
           },
         };
@@ -750,6 +822,8 @@ export async function runGoogleScholarScreenshotDomAttempt(
         stage: failure.stage,
         httpStatus: failure.httpStatus ?? null,
         detail: failure.detail,
+        page: (parsed as { page?: unknown } | null)?.page,
+        finalUrl: (parsed as { finalUrl?: unknown } | null)?.finalUrl,
       });
       // Prefer metrics-only text fallback over total failure.
       if (textFallback?.ok) {

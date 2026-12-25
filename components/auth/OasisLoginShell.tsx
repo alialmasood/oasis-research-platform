@@ -137,7 +137,7 @@ export function OasisLoginShell({
   }, [skipIntro]);
 
   useEffect(() => {
-    const id = window.setTimeout(() => setImageReady(true), 2500);
+    const id = window.setTimeout(() => setImageReady(true), 800);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -191,7 +191,7 @@ export function OasisLoginShell({
         panel.style.height = "";
       }
 
-      // 450ms — Logo Zoom (850ms): 0.28 → 1.08 → 1
+      // 50ms — Logo Zoom (450ms): 0.28 → 1.08 → 1
       schedule(() => {
         setLogoOn(true);
         requestAnimationFrame(() => {
@@ -207,14 +207,14 @@ export function OasisLoginShell({
                 { opacity: 1, transform: "scale(1.08)", offset: 0.68 },
                 { opacity: 1, transform: "scale(1)" },
               ],
-              { duration: 850, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+              { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
             );
             if (a) animsRef.current.push(a);
           });
         });
-      }, 450);
+      }, 50);
 
-      // 750ms — Ring draw (~2100ms → complete ~2850)
+      // 100ms — Ring draw (700ms)
       schedule(() => {
         setRingOn(true);
         requestAnimationFrame(() => {
@@ -227,18 +227,18 @@ export function OasisLoginShell({
             const a = runAnim(
               circle,
               [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
-              { duration: 2100, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
+              { duration: 700, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
             );
             if (a) animsRef.current.push(a);
           });
         });
-      }, 750);
+      }, 100);
 
       // Brand reveal — separate from logo
-      schedule(() => setTitleOn(true), 1350);
-      schedule(() => setEnglishOn(true), 1600);
+      schedule(() => setTitleOn(true), 200);
+      schedule(() => setEnglishOn(true), 300);
 
-      // 3350 — Split (1400ms) after ~500ms hold; ring fades in first ~280ms
+      // 850 — Split (600ms); ring fades in first ~280ms
       schedule(() => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -264,7 +264,7 @@ export function OasisLoginShell({
               const a = runAnim(
                 el,
                 [{ left: "0%" }, { left: "52%" }],
-                { duration: 1400, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }
+                { duration: 600, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }
               );
               if (a) {
                 animsRef.current.push(a);
@@ -278,7 +278,7 @@ export function OasisLoginShell({
               const a = runAnim(
                 el,
                 [{ height: "100%" }, { height: "32vh" }],
-                { duration: 1400, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }
+                { duration: 600, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }
               );
               if (a) {
                 animsRef.current.push(a);
@@ -291,16 +291,16 @@ export function OasisLoginShell({
             }
           });
         });
-      }, 3350);
+      }, 850);
 
-      // 3650 — form content (~300ms after split start)
-      schedule(() => setFormContentOn(true), 3650);
+      // 950 — form content (~100ms after split start)
+      schedule(() => setFormContentOn(true), 950);
 
       schedule(() => {
         setPhase("ready");
         setRingOn(false);
         markIntroSeen();
-      }, 4750);
+      }, 1500);
     }, 0);
     timers.push(bootId);
 

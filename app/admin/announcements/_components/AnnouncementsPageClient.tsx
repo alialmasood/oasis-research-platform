@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useMemo, useState, useTransition } from "react";
 import { Megaphone, ImageIcon, Pencil, Trash2, Plus, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,7 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
   return (
     <div className="space-y-8" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">إدارة الإعلانات</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy">إدارة الإعلانات</h1>
         <p className="mt-1 text-sm text-slate-500">
           إدارة الشريط الإخباري وإعلانات لوحة تحكم الباحث
         </p>
@@ -143,14 +144,14 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
       ) : null}
 
       {/* قسم الشريط الإخباري */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <section className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="flex items-center gap-2 border-b border-slate-100 bg-gradient-to-l from-[#0b3a6e]/10 to-white px-4 py-3">
           <Megaphone className="h-4 w-4 text-[#1556a0]" />
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
               إعلانات الشريط الإخباري
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               تظهر أعلى صفحات الباحث بعد الحفظ مباشرة
             </p>
           </div>
@@ -243,7 +244,7 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
                       <p className="text-sm font-medium text-slate-900">
                         {item.title}
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         أولوية {item.priority}
                         {item.isActive ? " · نشط" : " · متوقف"}
                       </p>
@@ -252,7 +253,7 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
                           href={item.linkUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-blue-700 mt-1"
+                          className="inline-flex items-center gap-1 text-xs text-blue-700 mt-1"
                           dir="ltr"
                         >
                           <Link2 className="h-3 w-3" />
@@ -284,8 +285,8 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
                         variant="ghost"
                         className="h-8 w-8 text-red-600"
                         disabled={pending}
-                        onClick={() => {
-                          if (!confirm("حذف هذا الخبر؟")) return;
+                        onClick={async () => {
+                          if (!(await confirmDialog("حذف هذا الخبر؟"))) return;
                           startTransition(async () => {
                             const res = await deleteNewsAction(item.id);
                             if ("error" in res && res.error) {
@@ -312,14 +313,14 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
       </section>
 
       {/* قسم إعلانات اللوحة */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <section className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="flex items-center gap-2 border-b border-slate-100 bg-gradient-to-l from-orange-50 to-white px-4 py-3">
           <ImageIcon className="h-4 w-4 text-orange-700" />
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
               إدارة إعلانات لوحة التحكم
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               تظهر في بطاقة الإعلانات على هاتف الباحث (الصورة تُضغط تلقائياً إلى
               WebP)
             </p>
@@ -441,10 +442,10 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
                     <p className="text-sm font-medium text-slate-900">
                       {item.title}
                     </p>
-                    <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                    <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
                       {item.summary}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 mt-1">
                       أولوية {item.priority}
                       {item.isActive ? " · نشط" : " · متوقف"}
                     </p>
@@ -475,8 +476,8 @@ export function AnnouncementsPageClient({ initialNews, initialAds }: Props) {
                       variant="ghost"
                       className="h-8 w-8 text-red-600"
                       disabled={pending}
-                      onClick={() => {
-                        if (!confirm("حذف هذا الإعلان؟")) return;
+                      onClick={async () => {
+                        if (!(await confirmDialog("حذف هذا الإعلان؟"))) return;
                         startTransition(async () => {
                           const res = await deleteAdAction(item.id);
                           if ("error" in res && res.error) {

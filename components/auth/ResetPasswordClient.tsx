@@ -169,7 +169,7 @@ export function ResetPasswordClient() {
             تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.
           </p>
         </div>
-        <Button asChild className="w-full h-12 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
+        <Button asChild className="w-full h-12 rounded-xl bg-primary text-white hover:bg-blue-700">
           <Link href="/login">العودة إلى تسجيل الدخول</Link>
         </Button>
       </div>
@@ -179,7 +179,7 @@ export function ResetPasswordClient() {
   if (verifyState === "verifying") {
     return (
       <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
         <p className="text-sm">جاري التحقق من رابط الاستعادة...</p>
       </div>
     );
@@ -193,7 +193,7 @@ export function ResetPasswordClient() {
           <p className="text-sm leading-relaxed text-slate-600">{verifyMessage}</p>
         </div>
         <div className="flex flex-col gap-2">
-          <Button asChild className="w-full h-12 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
+          <Button asChild className="w-full h-12 rounded-xl bg-primary text-white hover:bg-blue-700">
             <Link href="/login">العودة إلى تسجيل الدخول</Link>
           </Button>
           <Button asChild variant="secondary" className="w-full h-11 rounded-xl">
@@ -219,7 +219,7 @@ export function ResetPasswordClient() {
             كلمة المرور الجديدة
           </Label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               id="newPassword"
               type={showPassword ? "text" : "password"}
@@ -230,11 +230,11 @@ export function ResetPasswordClient() {
                 if (formError) setFormError("");
               }}
               disabled={loading}
-              className="h-12 rounded-xl border-slate-200 bg-white pr-10 pl-10 text-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 focus-visible:border-[#2563EB]"
+              className="h-12 rounded-xl border-slate-200 bg-white pr-10 pl-10 text-sm focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
             />
             <button
               type="button"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
             >
@@ -246,7 +246,7 @@ export function ResetPasswordClient() {
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <div className={`h-full ${strength.color}`} style={{ width: strength.width }} />
               </div>
-              <p className="text-[11px] text-slate-500">قوة كلمة المرور: {strength.label}</p>
+              <p className="text-xs text-slate-500">قوة كلمة المرور: {strength.label}</p>
             </div>
           )}
         </div>
@@ -256,7 +256,7 @@ export function ResetPasswordClient() {
             تأكيد كلمة المرور الجديدة
           </Label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               id="confirmPassword"
               type={showConfirm ? "text" : "password"}
@@ -267,11 +267,11 @@ export function ResetPasswordClient() {
                 if (formError) setFormError("");
               }}
               disabled={loading}
-              className="h-12 rounded-xl border-slate-200 bg-white pr-10 pl-10 text-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 focus-visible:border-[#2563EB]"
+              className="h-12 rounded-xl border-slate-200 bg-white pr-10 pl-10 text-sm focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
             />
             <button
               type="button"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
               onClick={() => setShowConfirm((v) => !v)}
               aria-label={showConfirm ? "إخفاء تأكيد كلمة المرور" : "إظهار تأكيد كلمة المرور"}
             >
@@ -288,7 +288,7 @@ export function ResetPasswordClient() {
 
         <Button
           type="submit"
-          className="w-full h-12 rounded-xl bg-[#2563EB] text-white font-semibold hover:bg-[#1D4ED8]"
+          className="w-full h-12 rounded-xl bg-primary text-white font-semibold hover:bg-blue-700"
           disabled={loading}
         >
           {loading ? (

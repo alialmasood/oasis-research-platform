@@ -115,8 +115,8 @@ export default async function ResearcherComparisonPage({
             <div className="flex items-center gap-1.5 shrink-0">
               <RaisePointsHelpButton />
               <div className="h-8 min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-50 border border-slate-200 px-2">
-                <span className="text-[10px] font-medium text-slate-500">النقاط</span>
-                <span className="text-sm font-black tabular-nums text-slate-900 leading-none">
+                <span className="text-xs font-medium text-slate-500">النقاط</span>
+                <span className="text-sm font-bold tabular-nums text-slate-900 leading-none">
                   {data.currentUser.totalPoints}
                 </span>
               </div>
@@ -130,25 +130,25 @@ export default async function ResearcherComparisonPage({
                 <p className="font-semibold text-slate-900 text-[13px] leading-snug">
                   {data.currentUser.academicTitle} {data.currentUser.fullName}
                 </p>
-                <p className="text-[10px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {data.currentUser.collegeName} — {data.currentUser.departmentName}
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 <div className="rounded-lg border border-amber-200 bg-amber-50/50 px-1.5 py-1.5 text-center min-h-[52px] flex flex-col justify-center">
-                  <p className="text-[9px] text-slate-500 mb-0.5">الجامعة</p>
+                  <p className="text-xs text-slate-500 mb-0.5">الجامعة</p>
                   <p className="text-base font-bold text-slate-900 tabular-nums">
                     {data.ranks.universityRank}
                   </p>
                 </div>
                 <div className="rounded-lg border border-blue-200 bg-blue-50/50 px-1.5 py-1.5 text-center min-h-[52px] flex flex-col justify-center">
-                  <p className="text-[9px] text-slate-500 mb-0.5">الكلية</p>
+                  <p className="text-xs text-slate-500 mb-0.5">الكلية</p>
                   <p className="text-base font-bold text-slate-900 tabular-nums">
                     {data.ranks.collegeRank}
                   </p>
                 </div>
                 <div className="rounded-lg border border-violet-200 bg-violet-50/50 px-1.5 py-1.5 text-center min-h-[52px] flex flex-col justify-center">
-                  <p className="text-[9px] text-slate-500 mb-0.5">القسم</p>
+                  <p className="text-xs text-slate-500 mb-0.5">القسم</p>
                   <p className="text-base font-bold text-slate-900 tabular-nums">
                     {data.ranks.departmentRank}
                   </p>
@@ -158,21 +158,21 @@ export default async function ResearcherComparisonPage({
             <div className="p-2.5 grid grid-cols-1 gap-1.5 bg-slate-50/40">
               <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 flex items-center justify-between gap-2 min-h-[52px]">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-medium text-slate-500 mb-0.5">أفضل سنة</p>
+                  <p className="text-xs font-medium text-slate-500 mb-0.5">أفضل سنة</p>
                   <p className="text-sm font-bold text-slate-900 tabular-nums">{bestActivityYearLabel}</p>
                 </div>
                 <div className="min-w-0 flex-1 text-end border-r border-slate-100 pr-2">
-                  <p className="text-[10px] font-medium text-slate-500 mb-0.5">الاتجاه</p>
-                  <p className="text-[10px] text-slate-800 leading-snug line-clamp-2">{positionTrendLabel}</p>
+                  <p className="text-xs font-medium text-slate-500 mb-0.5">الاتجاه</p>
+                  <p className="text-xs text-slate-800 leading-snug line-clamp-2">{positionTrendLabel}</p>
                 </div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 flex flex-col justify-center min-h-[48px]">
-                <p className="text-[10px] font-medium text-slate-500 mb-0.5">التوصية</p>
-                <p className="text-[10px] text-slate-700 leading-snug line-clamp-2">{positionMotivationLabel}</p>
+                <p className="text-xs font-medium text-slate-500 mb-0.5">التوصية</p>
+                <p className="text-xs text-slate-700 leading-snug line-clamp-2">{positionMotivationLabel}</p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 flex flex-col justify-center min-h-[48px]">
-                <p className="text-[10px] font-medium text-slate-500 mb-0.5">تحليل ذكي</p>
-                <p className="text-[10px] text-slate-700 leading-snug line-clamp-2">{smartInsightLabel}</p>
+                <p className="text-xs font-medium text-slate-500 mb-0.5">تحليل ذكي</p>
+                <p className="text-xs text-slate-700 leading-snug line-clamp-2">{smartInsightLabel}</p>
               </div>
             </div>
           </div>
@@ -181,16 +181,9 @@ export default async function ResearcherComparisonPage({
 
       {/* موقعك الحالي — حاسوب فقط: ترتيب رسمي مضغوط */}
       <Card className="hidden md:block relative overflow-hidden border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl gap-0">
-        <span
-          className="pointer-events-none absolute inset-y-0 start-0 w-[3px] bg-[#1e3a5f]"
-          aria-hidden
-        />
         <CardHeader className="px-4 ps-5 pt-3.5 pb-2.5 border-b border-slate-100">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                Standing
-              </p>
               <CardTitle className="mt-0.5 text-[15px] font-semibold text-slate-900">
                 موقعك الحالي
               </CardTitle>
@@ -198,10 +191,10 @@ export default async function ResearcherComparisonPage({
             <div className="flex items-center gap-2 shrink-0">
               <RaisePointsHelpButton />
               <div className="h-9 min-w-[8.5rem] inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3">
-                <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400">
+                <span className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500">
                   النقاط
                 </span>
-                <span className="text-base font-semibold tabular-nums text-[#1e3a5f] leading-none">
+                <span className="text-base font-semibold tabular-nums text-navy leading-none">
                   {data.currentUser.totalPoints}
                 </span>
               </div>
@@ -222,7 +215,7 @@ export default async function ResearcherComparisonPage({
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60">
                 <div className="grid grid-cols-3 divide-x divide-x-reverse divide-slate-200">
                   <div className="px-2.5 py-2.5 text-center">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-amber-700/80 leading-none">
+                    <p className="text-xs font-medium uppercase tracking-[0.06em] text-amber-700/80 leading-none">
                       الجامعة
                     </p>
                     <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
@@ -230,7 +223,7 @@ export default async function ResearcherComparisonPage({
                     </p>
                   </div>
                   <div className="px-2.5 py-2.5 text-center">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-blue-700/80 leading-none">
+                    <p className="text-xs font-medium uppercase tracking-[0.06em] text-blue-700/80 leading-none">
                       الكلية
                     </p>
                     <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
@@ -238,7 +231,7 @@ export default async function ResearcherComparisonPage({
                     </p>
                   </div>
                   <div className="px-2.5 py-2.5 text-center">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-violet-700/80 leading-none">
+                    <p className="text-xs font-medium uppercase tracking-[0.06em] text-violet-700/80 leading-none">
                       القسم
                     </p>
                     <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
@@ -251,7 +244,7 @@ export default async function ResearcherComparisonPage({
 
             <div className="col-span-7 p-4 grid grid-cols-2 gap-2.5 bg-slate-50/40">
               <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                   أفضل سنة
                 </p>
                 <p className="mt-1.5 text-base font-semibold tabular-nums leading-none text-slate-900">
@@ -259,7 +252,7 @@ export default async function ResearcherComparisonPage({
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                   الاتجاه
                 </p>
                 <p className="mt-1.5 text-xs font-medium leading-snug text-slate-700 line-clamp-2">
@@ -267,7 +260,7 @@ export default async function ResearcherComparisonPage({
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                   التوصية
                 </p>
                 <p className="mt-1.5 text-xs leading-snug text-slate-700 line-clamp-3">
@@ -275,7 +268,7 @@ export default async function ResearcherComparisonPage({
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                   تحليل ذكي
                 </p>
                 <p className="mt-1.5 text-xs leading-snug text-slate-700 line-clamp-3">
@@ -302,7 +295,7 @@ export default async function ResearcherComparisonPage({
         activitiesCount={data.overview.activitiesCount}
       />
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg overflow-hidden gap-0 rounded-xl md:rounded-2xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm overflow-hidden gap-0 rounded-xl md:rounded-xl">
         <CardContent className="p-0">
           <div className="grid grid-cols-1 md:grid-cols-2 md:items-stretch">
             <div className="p-3 md:p-5 border-b md:border-b-0 md:border-l border-slate-200 space-y-2 md:space-y-3">
@@ -311,20 +304,20 @@ export default async function ResearcherComparisonPage({
               </h3>
               <div className="grid grid-cols-2 gap-1.5 md:gap-3">
                 <div className="rounded-xl border border-slate-100 px-2.5 py-2 md:px-4 md:py-3 min-h-[64px] h-full">
-                  <p className="text-[10px] md:text-xs text-slate-500">متوسط الكلية</p>
+                  <p className="text-xs text-slate-500">متوسط الكلية</p>
                   <p className="text-base md:text-lg font-semibold text-slate-900">
                     {data.overview.collegeAveragePoints}
                   </p>
-                  <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 md:mt-1">
+                  <p className="text-xs text-slate-500 mt-0.5 md:mt-1">
                     فرقك: {data.currentUser.totalPoints - data.overview.collegeAveragePoints}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-100 px-2.5 py-2 md:px-4 md:py-3 min-h-[64px] h-full">
-                  <p className="text-[10px] md:text-xs text-slate-500">متوسط القسم</p>
+                  <p className="text-xs text-slate-500">متوسط القسم</p>
                   <p className="text-base md:text-lg font-semibold text-slate-900">
                     {data.overview.departmentAveragePoints}
                   </p>
-                  <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 md:mt-1">
+                  <p className="text-xs text-slate-500 mt-0.5 md:mt-1">
                     فرقك: {data.currentUser.totalPoints - data.overview.departmentAveragePoints}
                   </p>
                 </div>
@@ -335,7 +328,7 @@ export default async function ResearcherComparisonPage({
               <h3 className="text-sm md:text-base font-semibold text-slate-900">
                 خطوتك التالية لرفع ترتيبك
               </h3>
-              <p className="text-[11px] md:text-sm text-slate-700 leading-relaxed line-clamp-3 md:line-clamp-none">
+              <p className="text-xs md:text-sm text-slate-700 leading-relaxed line-clamp-3 md:line-clamp-none">
                 {data.nextStep.estimatedCollegeRankGain > 0 ? (
                   <>
                     إذا رفعت معيار {data.nextStep.metricLabel} +{data.nextStep.pointsToAdd} نقطة
@@ -365,7 +358,7 @@ export default async function ResearcherComparisonPage({
             asChild
             variant="outline"
             size="sm"
-            className="h-8 rounded-lg shrink-0 text-[10px] px-2"
+            className="h-8 rounded-lg shrink-0 text-xs px-2"
           >
             <Link href={{ pathname: "/researcher/comparison/top-university", query: linkQuery }}>
               عرض الكل
@@ -374,7 +367,7 @@ export default async function ResearcherComparisonPage({
         </CardHeader>
         <CardContent className="px-3 pb-3">
           {data.top10University.length === 0 ? (
-            <div className="text-[10px] text-slate-500">لا توجد بيانات كافية لبناء الترتيب.</div>
+            <div className="text-xs text-slate-500">لا توجد بيانات كافية لبناء الترتيب.</div>
           ) : (
             <div className="grid gap-1.5 grid-cols-2">
               {data.top10University.map((entry, index) => (
@@ -406,7 +399,7 @@ export default async function ResearcherComparisonPage({
         <SimilarFaculty items={data.similar} />
       </div>
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
         <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
           <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
             مقارنات تخصصية
@@ -417,13 +410,13 @@ export default async function ResearcherComparisonPage({
             <TabsList className="h-auto w-full flex flex-nowrap md:flex-wrap justify-start gap-1 rounded-xl bg-slate-100 p-1 sm:w-fit overflow-x-auto">
               <TabsTrigger
                 value="title"
-                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-[10px] md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-xs md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
               >
                 نفس اللقب العلمي
               </TabsTrigger>
               <TabsTrigger
                 value="specialization"
-                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-[10px] md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-xs md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
               >
                 نفس التخصص
                 <span className="hidden md:inline">
@@ -436,7 +429,7 @@ export default async function ResearcherComparisonPage({
 
             <TabsContent value="title">
               {data.specialization.sameAcademicTitle.length === 0 ? (
-                <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-[10px] md:text-sm text-slate-500 text-center px-4">
+                <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-xs md:text-sm text-slate-500 text-center px-4">
                   لا توجد بيانات كافية لنفس اللقب العلمي.
                 </div>
               ) : (
@@ -456,7 +449,7 @@ export default async function ResearcherComparisonPage({
 
             <TabsContent value="specialization">
               {data.specialization.sameSpecialization.length === 0 ? (
-                <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-[10px] md:text-sm text-slate-500 text-center px-4">
+                <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-xs md:text-sm text-slate-500 text-center px-4">
                   لا توجد بيانات كافية لنفس التخصص.
                 </div>
               ) : (

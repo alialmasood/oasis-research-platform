@@ -15,7 +15,7 @@ type BadgesPanelProps = {
 
 export function BadgesPanel({ badges }: BadgesPanelProps) {
   return (
-    <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg h-full flex flex-col gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+    <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm h-full flex flex-col gap-0 overflow-hidden rounded-xl md:rounded-xl">
       <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
         <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
           الشارات المكتسبة
@@ -23,7 +23,7 @@ export function BadgesPanel({ badges }: BadgesPanelProps) {
       </CardHeader>
       <CardContent className="flex-1 px-3 md:px-6 pb-3 md:pb-6">
         {badges.length === 0 ? (
-          <div className="h-full min-h-[96px] md:min-h-[140px] flex items-center justify-center text-[10px] md:text-sm text-slate-500 text-center px-2 md:px-4">
+          <div className="h-full min-h-[96px] md:min-h-[140px] flex items-center justify-center text-xs md:text-sm text-slate-500 text-center px-2 md:px-4">
             أضف المزيد من الإنجازات لتحصل على شارات جديدة.
           </div>
         ) : (
@@ -40,11 +40,11 @@ export function BadgesPanel({ badges }: BadgesPanelProps) {
                   {badgeIcons[badge.code] ?? "🏅"}
                 </span>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-[11px] md:text-sm font-semibold text-slate-900 leading-snug">
+                  <p className="text-xs md:text-sm font-semibold text-slate-900 leading-snug">
                     {badge.label}
                   </p>
                   {badge.description ? (
-                    <p className="text-[10px] md:text-xs text-slate-500 leading-snug line-clamp-2 md:line-clamp-none">
+                    <p className="text-xs text-slate-500 leading-snug line-clamp-2 md:line-clamp-none">
                       {badge.description}
                     </p>
                   ) : null}

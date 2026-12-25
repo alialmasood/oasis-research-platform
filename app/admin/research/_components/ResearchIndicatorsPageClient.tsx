@@ -16,18 +16,18 @@ const gapIcons = {
 
 const gapStyles = {
   no_research: {
-    border: "border-r-amber-500",
-    iconBg: "bg-amber-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-amber-600",
   },
   no_scopus: {
-    border: "border-r-cyan-500",
-    iconBg: "bg-cyan-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-cyan-600",
   },
   no_academic_activity: {
-    border: "border-r-indigo-500",
-    iconBg: "bg-indigo-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-indigo-600",
   },
 } as const;
@@ -44,11 +44,11 @@ export function ResearchIndicatorsPageClient({ data }: ResearchIndicatorsPageCli
         description="تدريسيون نشطون بلا نشاط بحثي في معايير محددة — على مستوى الجامعة"
       />
 
-      <Card className="gap-0 border-slate-100 border-r-4 border-r-[#2563EB] bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+      <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-sm">
         <CardContent className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="rounded-lg bg-[#2563EB]/10 p-2 sm:p-2.5">
-              <Users className="h-4 w-4 text-[#2563EB] sm:h-5 sm:w-5" />
+            <div className="rounded-lg bg-primary/10 p-2 sm:p-2.5">
+              <Users className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-slate-800 sm:text-sm">إجمالي التدريسيين النشطين</p>
@@ -79,7 +79,7 @@ export function ResearchIndicatorsPageClient({ data }: ResearchIndicatorsPageCli
             <Card
               key={metric.id}
               className={cn(
-                "gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:col-span-1 sm:gap-6 sm:py-6 sm:shadow-lg",
+                "gap-0 border border-slate-100 bg-white py-0 shadow-sm sm:col-span-1 sm:gap-6 sm:py-6 sm:shadow-sm",
                 metric.id === "no_academic_activity" && "col-span-2",
                 styles.border
               )}
@@ -89,7 +89,7 @@ export function ResearchIndicatorsPageClient({ data }: ResearchIndicatorsPageCli
                   <div className={cn("rounded-lg p-1.5 sm:p-2", styles.iconBg)}>
                     <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", styles.iconColor)} />
                   </div>
-                  <span className="text-xs tabular-nums text-slate-400" dir="ltr">
+                  <span className="text-xs tabular-nums text-slate-500" dir="ltr">
                     {formatNumber(pct)}%
                   </span>
                 </div>

@@ -76,21 +76,20 @@ messaging.onBackgroundMessage((payload) => {
     (payload.data && payload.data.notificationId) ||
     title + ":" + bodyText;
 
-  // If FCM already displayed a system notification via webpush.notification,
-  // skip a second showNotification for the same id.
-  const alreadyShown = payload.notification && payload.notification.title;
-  if (alreadyShown) {
-    return;
-  }
-
-  self.registration.showNotification(title, {
+  // العرض يتم من عامل الخدمة دائماً حتى يظهر الإشعار على أيقونة التطبيق
+  // عندما تكون المنصة في الخلفية أو مغلقة.
+  const shown = self.registration.showNotification(title, {
     body: bodyText,
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     tag: String(notificationId),
-    renotify: false,
+    renotify: true,
     data: { link: String(link), notificationId: String(notificationId) },
   });
+  if (self.navigator && typeof self.navigator.setAppBadge === "function") {
+    return shown.then(() => self.navigator.setAppBadge()).catch(() => shown);
+  }
+  return shown;
 });
 
 self.addEventListener("notificationclick", (event) => {

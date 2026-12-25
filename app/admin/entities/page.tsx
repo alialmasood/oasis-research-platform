@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/pageGuards";
 import {
   DEPARTMENTS_BY_ENTITY,
   ENTITIES,
@@ -24,7 +25,8 @@ function buildGroups(predicate: (name: string) => boolean): EntityGroupView[] {
   });
 }
 
-export default function AdminEntitiesPage() {
+export default async function AdminEntitiesPage() {
+  await requireAdminPage();
   const structure = getUniversityStructureCounts();
   const colleges = buildGroups(isCollegeEntity);
   const centers = buildGroups(isCenterEntity);

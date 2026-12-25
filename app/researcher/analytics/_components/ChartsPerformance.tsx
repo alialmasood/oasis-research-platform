@@ -19,7 +19,7 @@ export function ChartsPerformance({ data }: ChartsPerformanceProps) {
     return (
       <>
         <div className="md:hidden rounded-xl border border-slate-100 bg-white shadow-sm h-[168px]" />
-        <div className="hidden md:block rounded-2xl border border-slate-100 bg-white shadow-lg h-[280px]" />
+        <div className="hidden md:block rounded-xl border border-slate-100 bg-white shadow-sm h-[280px]" />
       </>
     );
   }
@@ -64,11 +64,11 @@ export function ChartsPerformance({ data }: ChartsPerformanceProps) {
               key={item.label}
               className={`rounded-xl border px-2.5 py-2 md:px-3.5 md:py-3 min-h-[64px] md:min-h-0 h-full ${item.tone}`}
             >
-              <p className="text-[10px] md:text-xs text-slate-500 truncate">{item.label}</p>
+              <p className="text-xs text-slate-500 truncate">{item.label}</p>
               <p className="text-base md:text-xl font-bold tabular-nums text-slate-900 mt-0.5 md:mt-1">
                 {item.value}
               </p>
-              <p className="text-[10px] md:text-[11px] text-slate-500 mt-0.5 md:mt-1 line-clamp-1 md:line-clamp-none">
+              <p className="text-xs text-slate-500 mt-0.5 md:mt-1 line-clamp-1 md:line-clamp-none">
                 {item.hint}
               </p>
             </div>

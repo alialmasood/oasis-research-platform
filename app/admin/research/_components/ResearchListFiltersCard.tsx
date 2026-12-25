@@ -69,12 +69,12 @@ export function ResearchListFiltersCard({
   } = options;
 
   return (
-    <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+    <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-sm">
       <CardContent className="px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-slate-700">
-              <Filter className="h-4 w-4 text-[#2563EB]" />
+              <Filter className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">البحث والتصفية</span>
             </div>
             <ResearchExportBar filters={data.filters} totalCount={data.pagination.totalCount} />
@@ -95,12 +95,12 @@ export function ResearchListFiltersCard({
                   : "max-w-[280px] min-w-[160px] flex-[2]"
               )}
             >
-              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="عنوان، باحث، DOI، الناشر..."
-                className="h-9 pr-9 text-sm border-slate-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
+                className="h-9 pr-9 text-sm border-slate-200 focus:border-primary focus:ring-primary/20"
               />
             </div>
 
@@ -234,7 +234,7 @@ export function ResearchListFiltersCard({
                 </Button>
               )}
 
-              <span className="text-xs text-slate-400 whitespace-nowrap tabular-nums" dir="ltr">
+              <span className="text-xs text-slate-500 whitespace-nowrap tabular-nums" dir="ltr">
                 {formatNumber(data.pagination.totalCount)} بحث
               </span>
             </div>

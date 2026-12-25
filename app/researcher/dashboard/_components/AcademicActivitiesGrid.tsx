@@ -21,15 +21,15 @@ function ActivityCard({
   return (
     <div className="rounded-xl p-2.5 flex items-center gap-2 bg-slate-50/60 border border-slate-100 min-w-0">
       <div
-        className={`${activity.color} size-8 rounded-lg flex items-center justify-center flex-shrink-0`}
+        className={`bg-blue-50 size-8 rounded-lg flex items-center justify-center flex-shrink-0`}
       >
-        <Icon className="h-3.5 w-3.5 text-white" />
+        <Icon className="h-3.5 w-3.5 text-blue-600" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-base font-bold text-gray-900 tabular-nums leading-none">
+        <div className="text-base font-bold text-slate-900 tabular-nums leading-none">
           {activity.value}
         </div>
-        <p className="mt-0.5 text-[10px] text-slate-500 leading-tight line-clamp-2">
+        <p className="mt-0.5 text-xs text-slate-500 leading-tight line-clamp-2">
           {activity.label}
         </p>
       </div>
@@ -42,7 +42,7 @@ export function AcademicActivitiesGrid({ activities }: AcademicActivitiesGridPro
 
   if (!hasData) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg p-3 md:p-6 shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 md:p-6 shadow-sm">
         <EmptyState
           title="لا توجد نشاطات أكاديمية"
           description="لم يتم إضافة أي نشاطات أكاديمية بعد. ابدأ بإضافة أول نشاط لك."
@@ -55,7 +55,7 @@ export function AcademicActivitiesGrid({ activities }: AcademicActivitiesGridPro
   }
 
   return (
-    <div className="bg-transparent md:bg-white border-0 md:border md:border-gray-200 rounded-none md:rounded-lg p-0 md:p-6 shadow-none md:shadow-sm">
+    <div className="bg-transparent border-0 rounded-none md:rounded-lg p-0 shadow-none">
       {/* هاتف: شبكة بطاقات 2×N */}
       <div className="grid grid-cols-2 gap-2 md:hidden">
         {activities.map((activity) => (
@@ -77,16 +77,16 @@ export function AcademicActivitiesGrid({ activities }: AcademicActivitiesGridPro
           return (
             <div
               key={activity.label}
-              className="rounded-xl p-4 flex items-center gap-1.5 bg-white shadow-sm border border-slate-100 min-w-0"
+              className="rounded-lg p-2.5 flex items-center gap-2 bg-white border border-slate-100 min-w-0"
             >
               <div
-                className={`${activity.color} size-8 rounded-full flex items-center justify-center flex-shrink-0`}
+                className={`bg-blue-50 size-8 rounded-full flex items-center justify-center flex-shrink-0`}
               >
-                <Icon className="h-3.5 w-3.5 text-white" />
+                <Icon className="h-3.5 w-3.5 text-blue-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xl font-semibold text-gray-900">{activity.value}</div>
-                <p className="text-sm text-slate-500 leading-tight line-clamp-2">
+                <div className="text-xl font-semibold text-slate-900">{activity.value}</div>
+                <p className="text-xs text-slate-600 leading-snug">
                   {activity.label}
                 </p>
               </div>

@@ -82,8 +82,18 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
       }
       const data = (await res.json()) as { count?: number };
       if (requestId !== countRequestIdRef.current) return;
-      setCount(typeof data.count === "number" ? data.count : 0);
+      const nextCount = typeof data.count === "number" ? data.count : 0;
+      setCount(nextCount);
       setCountError(false);
+      const badgeNav = navigator as Navigator & {
+        setAppBadge?: (count?: number) => Promise<void>;
+        clearAppBadge?: () => Promise<void>;
+      };
+      if (nextCount > 0) {
+        void badgeNav.setAppBadge?.(nextCount)?.catch(() => undefined);
+      } else {
+        void badgeNav.clearAppBadge?.()?.catch(() => undefined);
+      }
     } catch (error) {
       if (isAbortError(error)) return;
       if (requestId !== countRequestIdRef.current) return;
@@ -251,13 +261,13 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
                 {item.body}
               </p>
             ) : null}
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               {formatRelativeAr(item.createdAt)}
             </p>
           </div>
           {!item.isRead ? (
             <span
-              className="mt-1 h-2 w-2 rounded-full bg-[#2563EB] shrink-0"
+              className="mt-1 h-2 w-2 rounded-full bg-primary shrink-0"
               aria-label="غير مقروء"
             />
           ) : null}
@@ -271,7 +281,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
             asChild
             className={cn(
               "rounded-none px-3 py-2.5 cursor-pointer focus:bg-slate-50",
-              !item.isRead && "bg-[#2563EB]/[0.04]"
+              !item.isRead && "bg-primary/[0.04]"
             )}
           >
             <Link
@@ -291,7 +301,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
           key={item.id}
           className={cn(
             "rounded-none px-3 py-2.5 cursor-pointer focus:bg-slate-50",
-            !item.isRead && "bg-[#2563EB]/[0.04]"
+            !item.isRead && "bg-primary/[0.04]"
           )}
           onSelect={() => {
             if (!item.isRead) void markOneRead(item.id);
@@ -338,7 +348,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          <Bell className="h-5 w-5 text-gray-600" />
+          <Bell className="h-5 w-5 text-slate-600" />
           {showBadge ? (
             <span className="absolute -top-0.5 -left-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-red-500 text-[10px] leading-[1.1rem] text-white text-center font-medium">
               {badgeText}
@@ -363,7 +373,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs text-[#2563EB]"
+            className="h-7 px-2 text-xs text-primary"
             disabled={markingAll || count === 0 || unauthorized}
             onClick={() => void markAllRead()}
           >
@@ -382,7 +392,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
 
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5">
-          <DropdownMenuItem asChild className="justify-center text-sm text-[#2563EB] font-medium">
+          <DropdownMenuItem asChild className="justify-center text-sm text-primary font-medium">
             <Link href={inboxHref} onClick={() => setOpen(false)}>
               عرض جميع الإشعارات
             </Link>
@@ -390,7 +400,7 @@ export function NotificationBell({ inboxHref }: NotificationBellProps) {
         </div>
 
         {countError ? (
-          <div className="px-3 py-2 text-[11px] text-amber-700 border-t border-slate-100">
+          <div className="px-3 py-2 text-xs text-amber-700 border-t border-slate-100">
             تعذر تحديث عداد الإشعارات
           </div>
         ) : null}

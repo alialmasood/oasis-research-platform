@@ -107,9 +107,9 @@ export function ResearchScopusChartsSection({ stats }: { stats: ResearchStats })
 
 function ChartCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+    <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-sm">
       <CardHeader className="px-3 pb-1 pt-3 sm:px-6 sm:pb-3 sm:pt-0">
-        <CardTitle className="text-sm font-semibold text-gray-900 sm:text-base">{title}</CardTitle>
+        <CardTitle className="text-sm font-semibold text-slate-900 sm:text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="px-2 pb-3 sm:px-6 sm:pb-0">
         <div className="h-[190px] sm:h-[220px]">{children}</div>

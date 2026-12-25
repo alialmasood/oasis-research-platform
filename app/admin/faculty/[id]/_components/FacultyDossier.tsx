@@ -15,7 +15,7 @@ function Num({ value }: { value: number | null | undefined }) {
 function Stat({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
         <Num value={value} />
       </p>
@@ -40,14 +40,14 @@ function PublicationList({
           <li key={`${item.title}-${index}`} className="rounded-lg border border-slate-100 px-3 py-2">
             <p className="text-sm font-medium leading-snug text-slate-900">
               {item.url ? (
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:text-[#2563EB]">
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
                   {item.title}
                 </a>
               ) : (
                 item.title
               )}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               {item.year != null ? <span dir="ltr">{item.year}</span> : "بدون سنة"}
               {item.detail ? ` · ${item.detail}` : ""}
             </p>
@@ -55,7 +55,7 @@ function PublicationList({
         ))}
       </ul>
       {total > items.length ? (
-        <p className="mt-2 text-[11px] text-slate-400">
+        <p className="mt-2 text-xs text-slate-500">
           يُعرض أحدث <span dir="ltr">{formatNumber(items.length)}</span> من{" "}
           <span dir="ltr">{formatNumber(total)}</span>
         </p>
@@ -82,7 +82,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
             href={dossier.cvPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1e3a8a] px-3 text-sm font-medium text-white hover:bg-[#1e40af]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-navy px-3 text-sm font-medium text-white hover:bg-[#1e40af]"
           >
             <ExternalLink className="h-4 w-4" />
             فتح السيرة الذاتية
@@ -133,7 +133,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-[#1e3a8a] hover:bg-slate-100"
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-navy hover:bg-slate-100"
                       >
                         {link.label}
                         <ExternalLink className="h-3 w-3" />
@@ -177,7 +177,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                     <ul className="space-y-1 text-sm text-slate-800">
                       {dossier.languages.map((item) => (
                         <li key={item.name}>
-                          {item.name} <span className="text-slate-400">· {item.level}</span>
+                          {item.name} <span className="text-slate-500">· {item.level}</span>
                         </li>
                       ))}
                     </ul>
@@ -195,7 +195,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                     <ul className="space-y-1 text-sm text-slate-800">
                       {dossier.skills.map((item) => (
                         <li key={item.name}>
-                          {item.name} <span className="text-slate-400">· {item.level}</span>
+                          {item.name} <span className="text-slate-500">· {item.level}</span>
                         </li>
                       ))}
                     </ul>
@@ -231,7 +231,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                         <li key={`${item.title}-${index}`} className="text-sm text-slate-800">
                           <span className="font-medium">{item.title}</span>
                           {item.year != null ? (
-                            <span className="text-slate-400" dir="ltr">
+                            <span className="text-slate-500" dir="ltr">
                               {" "}
                               · {item.year}
                             </span>
@@ -242,7 +242,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                     </ul>
                   )}
                   {section.totalCount > section.items.length ? (
-                    <p className="mt-2 text-[11px] text-slate-400">
+                    <p className="mt-2 text-xs text-slate-500">
                       تُعرض أحدث <span dir="ltr">{formatNumber(section.items.length)}</span> سجلات من أصل{" "}
                       <span dir="ltr">{formatNumber(section.totalCount)}</span>.
                     </p>
@@ -275,7 +275,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                       href={source.profileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-[#2563EB]"
+                      className="inline-flex items-center gap-1 text-xs text-primary"
                     >
                       فتح صفحة المصدر
                       <ExternalLink className="h-3 w-3" />
@@ -377,7 +377,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                         <span className="text-slate-700">{row.label}</span>
                         <span className="shrink-0 text-slate-900">
                           <span dir="ltr">{formatNumber(row.value)}</span>
-                          <span className="text-slate-400"> · الترتيب </span>
+                          <span className="text-slate-500"> · الترتيب </span>
                           <span dir="ltr">{formatNumber(row.rank)}</span>
                         </span>
                       </li>
@@ -404,12 +404,12 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                         <li key={peer.userId} className="rounded-lg border border-slate-100 px-3 py-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <Link href={`/admin/faculty/${peer.userId}`} className="text-sm font-medium text-[#1e3a8a]">
+                              <Link href={`/admin/faculty/${peer.userId}`} className="text-sm font-medium text-navy">
                                 {peer.name}
                               </Link>
-                              <p className="text-[11px] text-slate-500">{peer.department}</p>
+                              <p className="text-xs text-slate-500">{peer.department}</p>
                               {peer.sharedTags.length > 0 ? (
-                                <p className="text-[11px] text-slate-400">{peer.sharedTags.join(" · ")}</p>
+                                <p className="text-xs text-slate-500">{peer.sharedTags.join(" · ")}</p>
                               ) : null}
                             </div>
                             <p className="shrink-0 text-sm tabular-nums text-slate-900" dir="ltr">
@@ -444,13 +444,13 @@ function PeerCard({ title, peers }: { title: string; peers: DossierPeer[] }) {
             {peers.map((peer, index) => (
               <li key={peer.id} className="flex items-start justify-between gap-2 text-sm">
                 <div className="min-w-0">
-                  <span className="text-slate-400" dir="ltr">
+                  <span className="text-slate-500" dir="ltr">
                     {index + 1}.{" "}
                   </span>
-                  <Link href={`/admin/faculty/${peer.id}`} className="font-medium text-[#1e3a8a]">
+                  <Link href={`/admin/faculty/${peer.id}`} className="font-medium text-navy">
                     {peer.name}
                   </Link>
-                  <p className="text-[11px] text-slate-500">{peer.department}</p>
+                  <p className="text-xs text-slate-500">{peer.department}</p>
                 </div>
                 <span className="shrink-0 tabular-nums text-slate-900" dir="ltr">
                   {formatNumber(peer.points)}

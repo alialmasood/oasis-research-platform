@@ -46,7 +46,7 @@ export function InsightsCard({ suggestions, weeklyTasks }: InsightsCardProps) {
         <CardHeader className="p-3 md:p-6 pb-2">
           <div className="flex items-center gap-2 min-w-0">
             <Lightbulb className="h-4 w-4 text-amber-600 shrink-0" />
-            <CardTitle className="text-sm md:text-base font-semibold text-gray-900 truncate">
+            <CardTitle className="text-sm md:text-base font-semibold text-slate-900 truncate">
               اقتراحات لتحسين نقاطك
             </CardTitle>
           </div>
@@ -81,7 +81,7 @@ export function InsightsCard({ suggestions, weeklyTasks }: InsightsCardProps) {
                   <Icon
                     className={`h-3.5 w-3.5 md:h-4 md:w-4 ${colorClass.icon} mt-0.5 flex-shrink-0`}
                   />
-                  <p className="text-xs md:text-sm text-gray-700 leading-relaxed break-words">
+                  <p className="text-xs md:text-sm text-slate-700 leading-relaxed break-words">
                     {text}
                   </p>
                 </div>
@@ -123,11 +123,11 @@ export function InsightsCard({ suggestions, weeklyTasks }: InsightsCardProps) {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs md:text-sm text-gray-900 leading-relaxed break-words">
+                      <p className="text-xs md:text-sm text-slate-900 leading-relaxed break-words">
                         {task.task}
                       </p>
                       <Badge
-                        className={`mt-1.5 text-[10px] md:text-xs ${
+                        className={`mt-1.5 text-xs md:text-xs ${
                           task.status === "in-progress"
                             ? "bg-blue-100 text-blue-700 border-blue-200"
                             : "bg-slate-100 text-slate-600 border-slate-200"

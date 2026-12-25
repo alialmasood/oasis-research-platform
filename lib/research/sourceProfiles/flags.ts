@@ -126,11 +126,44 @@ export function getResearchGateScreenshotTtlMs(
   return 10 * dayMs;
 }
 
-/** Google Scholar citations profile capture (DOM / screenshot). */
+/**
+ * Google Scholar as an independent source (sync + tab).
+ * Default ON — metrics are read from the researcher's Scholar profile,
+ * the same way Scopus Preview metrics are captured. Set
+ * GOOGLE_SCHOLAR_SOURCE_ENABLED=false to turn the source off.
+ */
+export function isGoogleScholarSourceEnabled(
+  env: SourceProfilesEnv = process.env
+): boolean {
+  const raw = (env.GOOGLE_SCHOLAR_SOURCE_ENABLED || "").trim().toLowerCase();
+  if (!raw) return true;
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+/** OpenAlex counts change slowly and requests have a daily budget. */
+export const OPENALEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * على جهاز المطوّر تُفتح نافذة متصفح مرئية: إن طلبت Google تحققاً ننتظر أن يكمله
+ * الشخص الجالس أمام الجهاز. على الخادم لا يوجد من يكمله، فلا ننتظر.
+ */
+export function shouldWaitForScholarVerification(): boolean {
+  const raw = process.env.GOOGLE_SCHOLAR_WAIT_HUMAN?.trim().toLowerCase();
+  if (raw) return ["1", "true", "yes", "on"].includes(raw);
+  return process.env.NODE_ENV !== "production" && process.platform !== "linux";
+}
+
+/**
+ * Google Scholar citations profile capture. Requires source enabled.
+ * Default ON when the source is on, matching Scopus page capture.
+ * Set GOOGLE_SCHOLAR_SCREENSHOT_ENABLED=false to turn capture off.
+ */
 export function isGoogleScholarScreenshotEnabled(
   env: SourceProfilesEnv = process.env
 ): boolean {
+  if (!isGoogleScholarSourceEnabled(env)) return false;
   const raw = (env.GOOGLE_SCHOLAR_SCREENSHOT_ENABLED || "").trim().toLowerCase();
+  if (!raw) return true;
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 

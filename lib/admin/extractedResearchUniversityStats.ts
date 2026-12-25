@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/db";
-import { normalizeDoi, titleYearKey } from "@/lib/research/intelligence/normalize";
+import { groupPublications } from "@/lib/research/publicationDedupe";
 import {
   classifyPublicationType,
   type UnifiedPublicationType,
 } from "@/lib/research/intelligence/publicationTypes";
+import { cleanScholarPayload } from "@/lib/research/sourceProfiles/googleScholarValidity";
 import type {
   GoogleScholarPayload,
   OrcidPayload,
@@ -52,7 +53,6 @@ export type UniversityExtractedResearchStats = {
 };
 
 type UnifiedRow = {
-  key: string;
   year: number | null;
   type: UnifiedPublicationType;
   sources: Set<string>;
@@ -81,7 +81,7 @@ function parseScholar(payload: unknown): GoogleScholarPayload | null {
   if (!obj || obj.source !== "GOOGLE_SCHOLAR" || !Array.isArray(obj.publications)) {
     return null;
   }
-  return payload as GoogleScholarPayload;
+  return cleanScholarPayload(payload as GoogleScholarPayload);
 }
 
 function classifyType(sourceNative: string | null | undefined, title: string) {
@@ -94,70 +94,50 @@ function mergeUserPublications(
   scopus: ScopusPayload | null,
   scholar: GoogleScholarPayload | null
 ): UnifiedRow[] {
-  const map = new Map<string, UnifiedRow>();
-
-  const upsert = (item: {
+  type Item = {
     title: string;
     year: number | null;
     doi: string | null;
     typeNative: string | null;
     source: string;
-  }) => {
-    const title = item.title?.trim();
-    if (!title) return;
-    const doi = normalizeDoi(item.doi);
-    const tKey = titleYearKey(title, item.year);
-    if (!doi && tKey.startsWith("::")) return;
-    const key = doi ? `doi:${doi}` : `t:${tKey}`;
-
-    const type = classifyType(item.typeNative, title);
-    const prev = map.get(key);
-    if (!prev) {
-      map.set(key, {
-        key,
-        year: item.year,
-        type,
-        sources: new Set([item.source]),
-        userId,
-      });
-      return;
-    }
-    prev.sources.add(item.source);
-    prev.year = prev.year ?? item.year;
-    if (prev.type === "UNKNOWN" || prev.type === "OTHER") {
-      prev.type = type;
-    }
   };
-
-  for (const w of orcid?.works ?? []) {
-    upsert({
+  const items: Item[] = [
+    ...(orcid?.works ?? []).map((w) => ({
       title: w.title,
       year: w.year,
       doi: w.doi,
       typeNative: w.type,
       source: "ORCID",
-    });
-  }
-  for (const d of scopus?.documents ?? []) {
-    upsert({
+    })),
+    ...(scopus?.documents ?? []).map((d) => ({
       title: d.title,
       year: d.year,
       doi: d.doi,
       typeNative: d.aggregationType,
       source: "SCOPUS",
-    });
-  }
-  for (const p of scholar?.publications ?? []) {
-    upsert({
+    })),
+    ...(scholar?.publications ?? []).map((p) => ({
       title: p.title,
       year: p.year,
       doi: null,
       typeNative: null,
       source: "GOOGLE_SCHOLAR",
-    });
-  }
+    })),
+  ].filter((item) => item.title?.trim());
 
-  return [...map.values()];
+  return groupPublications(items, (item) => item).map((group) => {
+    const types = group.map((item) =>
+      classifyType(item.typeNative, item.title.trim())
+    );
+    return {
+      year: group.find((item) => item.year != null)?.year ?? null,
+      type:
+        types.find((t) => t !== "UNKNOWN" && t !== "OTHER") ??
+        types[types.length - 1]!,
+      sources: new Set(group.map((item) => item.source)),
+      userId,
+    };
+  });
 }
 
 /**
@@ -169,7 +149,8 @@ export async function getUniversityExtractedResearchStats(
 ): Promise<UniversityExtractedResearchStats> {
   const caches = await prisma.researcherSourceProfileCache.findMany({
     where: {
-      status: "READY",
+      // SYNCING: صفوف قديمة علقت بهذه الحالة مع أن بياناتها محفوظة وصالحة.
+      status: { in: ["READY", "SYNCING"] },
       source: { in: ["ORCID", "SCOPUS", "GOOGLE_SCHOLAR"] },
     },
     select: {

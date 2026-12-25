@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Edit, User, Languages, Code, Calendar, Briefcase } from "lucide-react";
+import { Edit, User, Languages, Code, Calendar, Briefcase, Globe } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { formatNumber } from "@/lib/utils";
 import {
   PieChart as RechartsPieChart,
   Pie,
@@ -166,25 +167,31 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
     {
       key: "age",
       label: "العمر",
-      value: age !== null ? `${age} سنة` : "غير محدد",
+      value: age !== null ? `${formatNumber(age)} سنة` : "غير محدد",
       icon: Calendar,
+    },
+    {
+      key: "nationality",
+      label: "القومية",
+      value: profileCv?.nationality?.trim() || "غير محدد",
+      icon: Globe,
     },
     {
       key: "languages",
       label: "اللغات",
-      value: String(profileCv?.languages.length ?? 0),
+      value: formatNumber(profileCv?.languages.length ?? 0),
       icon: Languages,
     },
     {
       key: "skills",
       label: "المهارات",
-      value: String(profileCv?.skills.length ?? 0),
+      value: formatNumber(profileCv?.skills.length ?? 0),
       icon: Code,
     },
     {
       key: "experiences",
       label: "الخبرات",
-      value: String(profileCv?.experiences.length ?? 0),
+      value: formatNumber(profileCv?.experiences.length ?? 0),
       icon: Briefcase,
     },
   ];
@@ -195,8 +202,8 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
         <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-slate-200 pb-3 md:pb-4 -mx-4 px-4 pt-3 md:-mx-6 md:px-6 md:pt-4">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="text-base md:text-2xl font-bold text-gray-900 truncate">السيرة الذاتية</h1>
-              <p className="text-[11px] md:text-sm text-gray-500 mt-0.5 md:mt-1 line-clamp-1">
+              <h1 className="text-lg md:text-2xl font-bold text-navy truncate">السيرة الذاتية</h1>
+              <p className="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1 line-clamp-1">
                 ابدأ بإنشاء سيرتك الذاتية المختصرة
               </p>
             </div>
@@ -212,7 +219,7 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
           </div>
         </div>
 
-        <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm gap-0">
+        <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm gap-0">
           <CardContent className="p-6 md:p-12">
             <EmptyState
               icon={User}
@@ -233,8 +240,8 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-slate-200 pb-3 md:pb-4 -mx-4 px-4 pt-3 md:-mx-6 md:px-6 md:pt-4">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-base md:text-2xl font-bold text-gray-900 truncate">السيرة الذاتية</h1>
-            <p className="text-[11px] md:text-sm text-gray-500 mt-0.5 md:mt-1 line-clamp-1">
+            <h1 className="text-lg md:text-2xl font-bold text-navy truncate">السيرة الذاتية</h1>
+            <p className="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1 line-clamp-1">
               عرض معلوماتك الشخصية والمهارات والخبرات
             </p>
           </div>
@@ -250,27 +257,36 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
         </div>
       </div>
 
-      {/* KPI Cards — موبايل: شبكة مضغوطة 2 أعمدة */}
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-2 md:gap-4">
-        {kpiItems.map((item, index) => {
+      {/* KPI Cards — هاتف: شبكة 2×3 متساوية. من sm: صفوف أوضح حتى 6 بطاقات */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-3">
+        {kpiItems.map((item) => {
           const Icon = item.icon;
           return (
             <Card
               key={item.key}
-              className={`rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden ${
-                index === kpiItems.length - 1 ? "col-span-2 md:col-span-1 lg:col-span-1" : ""
-              }`}
+              className="rounded-xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden"
             >
-              <CardContent className="p-2.5 md:p-4">
-                <div className="flex items-center gap-2 md:gap-3 min-w-0">
-                  <div className="p-1.5 md:p-2 rounded-lg bg-blue-50 shrink-0">
-                    <Icon className="h-3.5 w-3.5 md:h-5 md:w-5 text-blue-600" />
+              <CardContent className="p-0">
+                <div className="flex flex-col items-center justify-center gap-1.5 px-2 py-3 text-center sm:hidden">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50">
+                    <Icon className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <p className="text-[11px] leading-none text-slate-500">
+                    {item.label}
+                  </p>
+                  <p className="w-full truncate text-sm font-semibold leading-tight text-slate-900">
+                    {item.value}
+                  </p>
+                </div>
+                <div className="hidden sm:flex items-center gap-3 min-w-0 p-3 md:p-4">
+                  <div className="p-2 rounded-lg bg-blue-50 shrink-0">
+                    <Icon className="h-5 w-5 text-blue-600" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] md:text-xs text-slate-500 mb-0.5 md:mb-1 truncate">
+                    <p className="text-xs text-slate-500 mb-1 truncate">
                       {item.label}
                     </p>
-                    <p className="text-xs md:text-sm font-semibold text-gray-900 truncate">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
                       {item.value}
                     </p>
                   </div>
@@ -286,10 +302,10 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
         <div>
           {/* عناوين الأقسام تظهر على الحاسوب فقط؛ الموبايل يعتمد عناوين البطاقات */}
           <div className="hidden lg:grid grid-cols-12 gap-6 mb-4">
-            <h2 className="text-lg font-semibold text-gray-900 col-span-7">
+            <h2 className="text-lg font-semibold text-slate-900 col-span-7">
               المعلومات الشخصية
             </h2>
-            <h2 className="text-lg font-semibold text-gray-900 col-span-5">
+            <h2 className="text-lg font-semibold text-slate-900 col-span-5">
               اللغات ومستوى الإتقان
             </h2>
           </div>
@@ -304,7 +320,7 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
         </div>
 
         <div>
-          <h2 className="hidden md:block text-lg font-semibold text-gray-900 mb-4">
+          <h2 className="hidden md:block text-lg font-semibold text-slate-900 mb-4">
             المهارات والخبرات
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
@@ -324,14 +340,14 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
 
       {/* Charts Section */}
       <div>
-        <h2 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">
+        <h2 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">
           تحليل المهارات واللغات
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
           {profileCv.languages.length > 0 ? (
-            <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
+            <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
               <CardHeader className="p-3 md:p-6 pb-2 md:pb-4">
-                <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
+                <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
                   توزيع مستويات اللغات
                 </CardTitle>
               </CardHeader>
@@ -375,10 +391,10 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
                       )}
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div className="text-center">
-                          <div className="text-2xl md:text-3xl font-bold text-gray-900">
-                            {profileCv.languages.length}
+                          <div className="text-2xl md:text-3xl font-bold text-slate-900">
+                            {formatNumber(profileCv.languages.length)}
                           </div>
-                          <div className="text-[10px] md:text-xs text-slate-500 mt-0.5 md:mt-1">
+                          <div className="text-xs text-slate-500 mt-0.5 md:mt-1">
                             إجمالي اللغات
                           </div>
                         </div>
@@ -390,15 +406,15 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
                         return (
                           <div
                             key={index}
-                            className="inline-flex items-center gap-1.5 md:gap-2.5 px-2 md:px-3 py-1.5 md:py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-[11px] md:text-sm"
+                            className="inline-flex items-center gap-1.5 md:gap-2.5 px-2 md:px-3 py-1.5 md:py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs md:text-sm"
                           >
                             <div
                               className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full flex-shrink-0"
                               style={{ backgroundColor: item.color }}
                             />
-                            <span className="text-gray-700 font-medium">{item.name}</span>
-                            <span className="text-slate-600 font-semibold">{item.value}</span>
-                            <span className="text-slate-500 text-[10px] md:text-xs">({percentage}%)</span>
+                            <span className="text-slate-700 font-medium">{item.name}</span>
+                            <span className="text-slate-600 font-semibold">{formatNumber(item.value)}</span>
+                            <span className="text-slate-500 text-xs ">({percentage}%)</span>
                           </div>
                         );
                       })}
@@ -412,9 +428,9 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
           ) : null}
 
           {profileCv.skills.length > 0 ? (
-            <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
+            <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
               <CardHeader className="p-3 md:p-6 pb-2 md:pb-4">
-                <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
+                <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
                   مستويات المهارات
                 </CardTitle>
               </CardHeader>
@@ -467,9 +483,9 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
 
       {/* Experiences Timeline */}
       {sortedExperiences.length > 0 && (
-        <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
+        <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm gap-0 overflow-hidden">
           <CardHeader className="p-3 md:p-6 pb-2 md:pb-4">
-            <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
+            <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
               الخط الزمني للخبرات
             </CardTitle>
           </CardHeader>
@@ -501,25 +517,25 @@ export function CvClient({ initialProfileCv }: CvClientProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between mb-1">
                         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                          <h4 className="text-xs md:text-sm font-semibold text-gray-900">
+                          <h4 className="text-xs md:text-sm font-semibold text-slate-900">
                             {exp.title}
                           </h4>
                           <Badge
                             variant="outline"
-                            className={`text-[10px] md:text-xs ${experienceTypeColor}`}
+                            className={`text-xs md:text-xs ${experienceTypeColor}`}
                           >
                             {experienceType}
                           </Badge>
                         </div>
-                        <span className="text-[10px] md:text-xs text-slate-500 shrink-0">
+                        <span className="text-xs text-slate-500 shrink-0">
                           {startDate.getFullYear()} - {endDate ? endDate.getFullYear() : "حتى الآن"}
                         </span>
                       </div>
-                      <p className="text-[11px] md:text-xs text-slate-600 mb-0.5 md:mb-1">
+                      <p className="text-xs text-slate-600 mb-0.5 md:mb-1">
                         {exp.organization}
                       </p>
                       {exp.description && (
-                        <p className="text-[11px] md:text-xs text-slate-500 leading-relaxed">
+                        <p className="text-xs text-slate-500 leading-relaxed">
                           {exp.description}
                         </p>
                       )}

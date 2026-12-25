@@ -48,6 +48,7 @@ model User {
 
   departmentRelation Department?      @relation("UserDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
   userRoles       UserRole[]
+  emailVerification EmailVerification?
   publications    Publication[]
   conferences     Conference[]
   books           Book[]
@@ -135,6 +136,17 @@ model AcademicVisibilitySettings {
 // ============================================
 // Password Reset & Auth Rate Limiting
 // ============================================
+
+/// تأكيد ملكية البريد للحسابات المسجَّلة ذاتياً. الحسابات الأقدم بلا صف هنا ولا تتأثر.
+model EmailVerification {
+  userId     String    @id @map("user_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  verifiedAt DateTime? @map("verified_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_verifications")
+}
 
 model PasswordResetToken {
   id                   String    @id @default(cuid())

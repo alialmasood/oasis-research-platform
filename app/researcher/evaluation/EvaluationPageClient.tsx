@@ -350,11 +350,11 @@ export function EvaluationPageClient({
       {/* رأس الصفحة — موبايل (بدون تغيير جوهري) */}
       <div className="md:hidden flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base font-semibold text-gray-900 leading-snug truncate">
+          <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug truncate">
             التقييم والنقاط
           </h1>
           <p
-            className="text-[11px] text-slate-600 leading-snug mt-0.5 line-clamp-2"
+            className="text-xs text-slate-600 leading-snug mt-0.5 line-clamp-2"
             aria-live="polite"
           >
             <span className="font-semibold text-slate-900">{totalScore}</span>
@@ -382,7 +382,7 @@ export function EvaluationPageClient({
             value={exportScope}
             onValueChange={(v) => setExportScope(v as "current" | "overall")}
           >
-            <SelectTrigger className="h-8 w-[112px] border-slate-200 text-slate-700 text-[10px] px-1.5">
+            <SelectTrigger className="h-8 w-[112px] border-slate-200 text-slate-700 text-xs px-1.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -393,7 +393,7 @@ export function EvaluationPageClient({
           <Button
             variant="outline"
             size="sm"
-            className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 text-[11px]"
+            className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 text-xs"
             onClick={() => {
               const url = `/researcher/evaluation/print?year=${printYear}${
                 printMonth ? `&month=${printMonth}` : ""
@@ -411,10 +411,7 @@ export function EvaluationPageClient({
       <div className="hidden md:block">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Evaluation
-            </p>
-            <h1 className="mt-0.5 text-xl font-semibold text-slate-900 leading-snug">
+            <h1 className="text-lg md:text-2xl font-bold text-navy mt-0.5 leading-snug">
               التقييم والنقاط
             </h1>
             <p className="mt-1 text-sm text-slate-500 leading-snug">
@@ -428,12 +425,12 @@ export function EvaluationPageClient({
               aria-live="polite"
             >
               <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                   النتيجة الحالية
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-800 leading-none">
-                  <span className="tabular-nums text-[#1e3a5f]">{totalScore}</span>
-                  <span className="text-slate-400"> / 100</span>
+                  <span className="tabular-nums text-navy">{totalScore}</span>
+                  <span className="text-slate-500"> / 100</span>
                   <span className="mx-1.5 text-slate-300">·</span>
                   <span>{performanceLevel.label}</span>
                   {previousScore != null && scoreDelta != null ? (
@@ -487,8 +484,8 @@ export function EvaluationPageClient({
             variant={filterMode === "overall" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterMode("overall")}
-            className={`h-8 px-1.5 text-[10px] shrink-0 ${
-              filterMode === "overall" ? "bg-[#2563EB] hover:bg-[#1D4ED8]" : "bg-white"
+            className={`h-8 px-1.5 text-xs shrink-0 ${
+              filterMode === "overall" ? "bg-primary hover:bg-blue-700" : "bg-white"
             }`}
           >
             الإجمالي
@@ -497,8 +494,8 @@ export function EvaluationPageClient({
             variant={filterMode === "period" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterMode("period")}
-            className={`h-8 px-1.5 text-[10px] shrink-0 ${
-              filterMode === "period" ? "bg-[#2563EB] hover:bg-[#1D4ED8]" : "bg-white"
+            className={`h-8 px-1.5 text-xs shrink-0 ${
+              filterMode === "period" ? "bg-primary hover:bg-blue-700" : "bg-white"
             }`}
           >
             فترة
@@ -509,7 +506,7 @@ export function EvaluationPageClient({
                 value={selectedYear || "__none__"}
                 onValueChange={(v) => setSelectedYear(v === "__none__" ? "" : v)}
               >
-                <SelectTrigger className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1">
+                <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1">
                   <SelectValue placeholder="السنة" />
                 </SelectTrigger>
                 <SelectContent>
@@ -522,7 +519,7 @@ export function EvaluationPageClient({
                 </SelectContent>
               </Select>
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1">
+                <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1">
                   <SelectValue placeholder="الشهر" />
                 </SelectTrigger>
                 <SelectContent>
@@ -539,7 +536,7 @@ export function EvaluationPageClient({
             onClick={handleApplyFilter}
             disabled={isPending || (filterMode === "period" && !selectedYear)}
             size="sm"
-            className="h-8 px-2 text-[10px] shrink-0 bg-[#2563EB] hover:bg-[#1D4ED8]"
+            className="h-8 px-2 text-xs shrink-0 bg-primary hover:bg-blue-700"
           >
             {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "تطبيق"}
           </Button>
@@ -559,13 +556,13 @@ export function EvaluationPageClient({
                   فترة التقييم
                 </p>
                 <span
-                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-slate-400 cursor-help"
+                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-slate-500 cursor-help"
                   title="اختر الإجمالي أو فترة محددة ثم اضغط تطبيق لتحديث النتائج."
                 >
                   <Info className="h-2.5 w-2.5" />
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500 leading-none truncate">
+              <p className="mt-1 text-xs text-slate-500 leading-none truncate">
                 {filterMode === "overall"
                   ? "عرض كل البيانات"
                   : selectedYear
@@ -647,7 +644,7 @@ export function EvaluationPageClient({
               onClick={handleApplyFilter}
               disabled={isPending || (filterMode === "period" && !selectedYear)}
               size="sm"
-              className="h-8 px-3 text-xs bg-[#1e3a5f] hover:bg-[#163056]"
+              className="h-8 px-3 text-xs "
             >
               {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "تطبيق"}
             </Button>
@@ -661,19 +658,19 @@ export function EvaluationPageClient({
           <div className="bg-blue-50 p-1.5 rounded-lg">
             <Award className="h-3.5 w-3.5 text-blue-600" />
           </div>
-          <p className="text-[10px] font-medium text-slate-800 leading-tight">التقييم الشامل</p>
+          <p className="text-xs font-medium text-slate-800 leading-tight">التقييم الشامل</p>
         </div>
         <div className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-100 bg-white shadow-sm min-h-[72px] text-center">
           <div className="bg-emerald-50 p-1.5 rounded-lg">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
           </div>
-          <p className="text-[10px] font-medium text-slate-800 leading-tight">المعايير الدولية</p>
+          <p className="text-xs font-medium text-slate-800 leading-tight">المعايير الدولية</p>
         </div>
         <div className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-100 bg-white shadow-sm min-h-[72px] text-center">
           <div className="bg-amber-50 p-1.5 rounded-lg">
             <Target className="h-3.5 w-3.5 text-amber-600" />
           </div>
-          <p className="text-[10px] font-medium text-slate-800 leading-tight">أهداف الخطة</p>
+          <p className="text-xs font-medium text-slate-800 leading-tight">أهداف الخطة</p>
         </div>
       </div>
 
@@ -709,7 +706,7 @@ export function EvaluationPageClient({
       </div>
 
       {/* Hero — موبايل مضغوط */}
-      <Card className="md:hidden border-slate-100 bg-white shadow-sm border-r-4 border-r-blue-500 gap-0 overflow-hidden rounded-xl">
+      <Card className="md:hidden border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-2.5">
           <div className="flex items-center gap-2.5">
             <div
@@ -722,7 +719,7 @@ export function EvaluationPageClient({
               }`}
             >
               <span
-                className={`text-2xl font-black tabular-nums leading-none ${
+                className={`text-2xl font-bold tabular-nums leading-none ${
                   totalScore >= 80
                     ? "text-green-600"
                     : totalScore >= 60
@@ -732,15 +729,15 @@ export function EvaluationPageClient({
               >
                 {totalScore}
               </span>
-              <p className="text-[10px] text-slate-500 mt-0.5">/ 100 · {gradeLetter}</p>
+              <p className="text-xs text-slate-500 mt-0.5">/ 100 · {gradeLetter}</p>
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-[10px] text-slate-500">التقييم الكلي</p>
-              <Badge className={`${performanceLevel.className} text-[10px]`} variant="outline">
+              <p className="text-xs text-slate-500">التقييم الكلي</p>
+              <Badge className={`${performanceLevel.className} text-xs`} variant="outline">
                 {performanceLevel.label}
               </Badge>
               {scoreDelta != null && (
-                <div className="flex items-center gap-1 text-[10px]">
+                <div className="flex items-center gap-1 text-xs">
                   {scoreDelta >= 0 ? (
                     <TrendingUp className="h-3 w-3 text-green-600" />
                   ) : (
@@ -752,20 +749,20 @@ export function EvaluationPageClient({
                   </span>
                 </div>
               )}
-              <p className={`text-[10px] font-medium ${peerIndicator.className}`}>
+              <p className={`text-xs font-medium ${peerIndicator.className}`}>
                 {peerIndicator.label}
               </p>
             </div>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <div className="p-2 rounded-lg bg-slate-50 border border-slate-100 min-h-[56px] flex flex-col justify-center">
-              <p className="text-[10px] text-slate-500 mb-0.5">الخطة العلمية</p>
+              <p className="text-xs text-slate-500 mb-0.5">الخطة العلمية</p>
               <p className="text-sm font-bold text-slate-900 tabular-nums">
                 {achievementPercent != null ? `${achievementPercent}%` : "—"}
               </p>
             </div>
             <div className="p-2 rounded-lg bg-slate-50 border border-slate-100 min-h-[56px] flex flex-col justify-center">
-              <p className="text-[10px] text-slate-500 mb-0.5">المعايير الدولية</p>
+              <p className="text-xs text-slate-500 mb-0.5">المعايير الدولية</p>
               <p className="text-sm font-bold text-slate-900 tabular-nums">{internationalPercent}%</p>
             </div>
           </div>
@@ -774,15 +771,11 @@ export function EvaluationPageClient({
 
       {/* Hero — حاسوب فقط: بطاقة تقييم كلي مضغوطة ورسمية */}
       <Card className="hidden md:block relative overflow-hidden border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <span
-          className="pointer-events-none absolute inset-y-0 start-0 w-[3px] bg-[#1e3a5f]"
-          aria-hidden
-        />
         <CardContent className="p-4 ps-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <div
-                className={`flex h-[4.75rem] w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-2xl border ${
+                className={`flex h-[4.75rem] w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-xl border ${
                   totalScore >= 80
                     ? "border-emerald-100 bg-emerald-50/80"
                     : totalScore >= 60
@@ -801,27 +794,24 @@ export function EvaluationPageClient({
                 >
                   {totalScore}
                 </span>
-                <span className="mt-1 text-[10px] font-medium text-slate-500 leading-none">
+                <span className="mt-1 text-xs font-medium text-slate-500 leading-none">
                   / 100
                 </span>
               </div>
 
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                  Overall Score
-                </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <h2 className="text-[15px] font-semibold text-slate-900 leading-none">
                     التقييم الكلي
                   </h2>
                   <Badge
-                    className={`${performanceLevel.className} h-6 px-2 text-[10px]`}
+                    className={`${performanceLevel.className} h-6 px-2 text-xs`}
                     variant="outline"
                   >
                     {performanceLevel.label}
                   </Badge>
                   <span
-                    className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                    className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600"
                     title="تصنيف حرفي تقريبي مبني على التقييم من 100."
                   >
                     {gradeLetter}
@@ -869,7 +859,7 @@ export function EvaluationPageClient({
                       : undefined
                   }
                 >
-                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                  <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                     الخطة العلمية
                   </p>
                   <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
@@ -880,7 +870,7 @@ export function EvaluationPageClient({
                   className="min-w-[8.5rem] px-3.5 py-2.5"
                   title="المطابقة تعني استيفاء الحد الأدنى لكل معيار دولي (بحوث، مؤتمرات، إشراف)."
                 >
-                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400 leading-none">
+                  <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500 leading-none">
                     المعايير الدولية
                   </p>
                   <p className="mt-1.5 text-lg font-semibold tabular-nums leading-none text-slate-900">
@@ -901,22 +891,22 @@ export function EvaluationPageClient({
               <Target className="h-3.5 w-3.5 text-emerald-600" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold text-slate-800">نسبة الإنجاز من أهداف الخطة</p>
-              <p className="text-[10px] text-slate-500 truncate">
+              <p className="text-xs font-semibold text-slate-800">نسبة الإنجاز من أهداف الخطة</p>
+              <p className="text-xs text-slate-500 truncate">
                 {achievementPercent != null
                   ? "متوسط التقدم مقابل الأهداف"
                   : "لا توجد أهداف محددة"}
               </p>
             </div>
           </div>
-          <div className="text-xl font-black tabular-nums text-slate-900 shrink-0">
+          <div className="text-xl font-bold tabular-nums text-slate-900 shrink-0">
             {achievementPercent != null ? `${achievementPercent}%` : "--"}
           </div>
         </CardContent>
       </Card>
 
       {/* نسبة الإنجاز — سطح المكتب */}
-      <Card className="hidden md:block border-slate-100 bg-white shadow-lg">
+      <Card className="hidden md:block border-slate-100 bg-white shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Target className="h-4 w-4 text-emerald-600" />
@@ -925,7 +915,7 @@ export function EvaluationPageClient({
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between gap-4">
-            <div className="text-3xl font-black text-slate-900">
+            <div className="text-3xl font-bold text-slate-900">
               {achievementPercent != null ? `${achievementPercent}%` : "--"}
             </div>
             <div className="text-sm text-slate-600">
@@ -949,10 +939,10 @@ export function EvaluationPageClient({
                 <Icon className={`h-3.5 w-3.5 ${softText}`} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold tabular-nums text-gray-900 leading-none truncate">
+                <div className="text-sm font-bold tabular-nums text-slate-900 leading-none truncate">
                   {value}
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate">{label}</p>
+                <p className="mt-1 text-xs text-slate-500 leading-tight truncate">{label}</p>
               </div>
             </div>
           </div>
@@ -961,19 +951,19 @@ export function EvaluationPageClient({
 
       {/* KPI سطح المكتب */}
       <div className="hidden md:grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card className="border border-slate-100 border-r-4 border-r-blue-500 bg-white shadow-lg min-h-[92px]">
+        <Card className="border border-slate-100 bg-white shadow-sm min-h-[92px]">
           <CardContent className="p-4 h-full flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3 mb-2">
               <div className="bg-blue-500/10 p-2 rounded-lg flex-shrink-0">
                 <Award className="h-4 w-4 text-blue-600" />
               </div>
-              <div className="text-xl md:text-2xl font-black text-gray-900">{totalScore}</div>
+              <div className="text-xl md:text-2xl font-bold text-slate-900">{totalScore}</div>
             </div>
             <p className="text-xs text-slate-500 leading-tight">النقاط الإجمالية (من 100)</p>
           </CardContent>
         </Card>
         <Card
-          className="border border-slate-100 border-r-4 border-r-emerald-500 bg-white shadow-lg min-h-[92px]"
+          className="border border-slate-100 bg-white shadow-sm min-h-[92px]"
           title={
             achievementPercent == null
               ? "لم تُحدد أهداف في الخطة العلمية، لذلك لا تُحسب نسبة الإنجاز."
@@ -985,7 +975,7 @@ export function EvaluationPageClient({
               <div className="bg-emerald-500/10 p-2 rounded-lg flex-shrink-0">
                 <Target className="h-4 w-4 text-emerald-600" />
               </div>
-              <div className="text-xl md:text-2xl font-black text-gray-900">
+              <div className="text-xl md:text-2xl font-bold text-slate-900">
                 {achievementPercent != null ? `${achievementPercent}%` : "غير محدد بالخطة"}
               </div>
             </div>
@@ -993,7 +983,7 @@ export function EvaluationPageClient({
           </CardContent>
         </Card>
         <Card
-          className="border border-slate-100 border-r-4 border-r-purple-500 bg-white shadow-lg min-h-[92px]"
+          className="border border-slate-100 bg-white shadow-sm min-h-[92px]"
           title={
             goals == null
               ? "لم تُحدد أهداف في الخطة العلمية، لذلك لا يُحسب عدد الفئات المحققة."
@@ -1005,20 +995,20 @@ export function EvaluationPageClient({
               <div className="bg-purple-500/10 p-2 rounded-lg flex-shrink-0">
                 <CheckCircle2 className="h-4 w-4 text-purple-600" />
               </div>
-              <div className="text-xl md:text-2xl font-black text-gray-900">
+              <div className="text-xl md:text-2xl font-bold text-slate-900">
                 {goals != null ? `${categoriesMet} / ${categories.length}` : "غير محدد بالخطة"}
               </div>
             </div>
             <p className="text-xs text-slate-500 leading-tight">الفئات المحققة</p>
           </CardContent>
         </Card>
-        <Card className="border border-slate-100 border-r-4 border-r-amber-500 bg-white shadow-lg min-h-[92px]">
+        <Card className="border border-slate-100 bg-white shadow-sm min-h-[92px]">
           <CardContent className="p-4 h-full flex flex-col justify-between gap-2">
             <div className="flex items-start justify-between gap-3">
               <div className="bg-amber-500/10 p-2 rounded-lg flex-shrink-0">
                 <Calendar className="h-4 w-4 text-amber-600" />
               </div>
-              <div className="text-sm font-bold text-gray-900 leading-snug break-words min-w-0 text-end">
+              <div className="text-sm font-bold text-slate-900 leading-snug break-words min-w-0 text-end">
                 {periodLabel}
               </div>
             </div>
@@ -1029,14 +1019,14 @@ export function EvaluationPageClient({
 
       {/* الرسوم */}
       <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">توزيع النشاط</h3>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">توزيع النشاط</h3>
 
         {/* موبايل */}
         <div className="md:hidden space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   توزيع النشاط
                 </CardTitle>
               </CardHeader>
@@ -1060,16 +1050,16 @@ export function EvaluationPageClient({
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   ملخص التقييم
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 pt-1 flex items-center justify-center h-[130px]">
                 <div className="text-center">
-                  <div className="text-2xl font-black tabular-nums text-gray-900 leading-none">
+                  <div className="text-2xl font-bold tabular-nums text-slate-900 leading-none">
                     {totalScore}
                   </div>
-                  <p className="mt-2 text-[10px] text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500">
                     {performanceLevel.label}
                     {achievementPercent != null ? ` · ${achievementPercent}%` : ""}
                   </p>
@@ -1080,7 +1070,7 @@ export function EvaluationPageClient({
 
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب الفئة</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب الفئة</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -1102,7 +1092,7 @@ export function EvaluationPageClient({
           {goalVsAchievedData.length > 0 && (
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="px-2.5 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900">
+                <CardTitle className="text-xs font-semibold text-slate-900">
                   الإنجاز مقابل الهدف
                 </CardTitle>
               </CardHeader>
@@ -1124,9 +1114,9 @@ export function EvaluationPageClient({
         {/* سطح المكتب */}
         <div className="hidden md:block">
           <div className="grid grid-cols-12 gap-4">
-            <Card className="border border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-4">
+            <Card className="border border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-4">
               <CardContent className="pt-4 pb-4 px-4">
-                <h4 className="text-base font-semibold text-gray-900 mb-3">توزيع النشاط (دائري)</h4>
+                <h4 className="text-base font-semibold text-slate-900 mb-3">توزيع النشاط (دائري)</h4>
                 <div className="h-[300px]">
                   {chartData.length > 0 ? (
                     <PieChart
@@ -1144,9 +1134,9 @@ export function EvaluationPageClient({
                 </div>
               </CardContent>
             </Card>
-            <Card className="border border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-8">
+            <Card className="border border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-8">
               <CardContent className="pt-4 pb-4 px-4">
-                <h4 className="text-base font-semibold text-gray-900 mb-3">توزيع النشاط حسب الفئة</h4>
+                <h4 className="text-base font-semibold text-slate-900 mb-3">توزيع النشاط حسب الفئة</h4>
                 <div className="h-[300px]">
                   {barChartData.some((d) => d["عدد النشاطات"] > 0) ? (
                     <BarChart
@@ -1166,9 +1156,9 @@ export function EvaluationPageClient({
             </Card>
           </div>
           {goalVsAchievedData.length > 0 && (
-            <Card className="border border-slate-100 bg-white shadow-lg mt-4">
+            <Card className="border border-slate-100 bg-white shadow-sm mt-4">
               <CardContent className="pt-4 pb-4 px-4">
-                <h4 className="text-base font-semibold text-gray-900 mb-3">الإنجاز مقابل الهدف</h4>
+                <h4 className="text-base font-semibold text-slate-900 mb-3">الإنجاز مقابل الهدف</h4>
                 <div className="h-[280px]">
                   <BarChart
                     data={goalVsAchievedData}
@@ -1187,7 +1177,7 @@ export function EvaluationPageClient({
       </div>
 
       {/* تفصيل الفئات */}
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardHeader className="px-3 pt-3 pb-2 md:px-6 md:pt-6 md:pb-3">
           <CardTitle className="text-sm md:text-base">
             <span className="md:hidden">تفصيل الفئات</span>
@@ -1198,7 +1188,7 @@ export function EvaluationPageClient({
         </CardHeader>
         <CardContent className="px-3 pb-3 md:px-6 md:pb-6">
           {tableRows.every((r) => r.pct == null) && (
-            <p className="text-[11px] md:text-sm text-slate-600 mb-2 md:mb-3">
+            <p className="text-xs md:text-sm text-slate-600 mb-2 md:mb-3">
               حدّث أهداف الخطة العلمية لرؤية نسبة الإنجاز وشريط التقدم لكل فئة.
             </p>
           )}
@@ -1216,24 +1206,24 @@ export function EvaluationPageClient({
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {CATEGORY_LABELS[row.key]}
                   </p>
-                  <span className="text-[10px] text-slate-500 shrink-0">
+                  <span className="text-xs text-slate-500 shrink-0">
                     وزن {row.weight} · تأثير {row.weightImpact}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <div>
-                    <p className="text-[10px] text-slate-400">المنجز</p>
+                    <p className="text-xs text-slate-500">المنجز</p>
                     <p className="text-xs font-medium text-slate-800 tabular-nums">{row.achieved}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">الهدف</p>
+                    <p className="text-xs text-slate-500">الهدف</p>
                     <p className="text-xs font-medium text-slate-800 tabular-nums">
                       {row.goal != null ? row.goal : "—"}
                     </p>
                   </div>
                 </div>
                 <div className="mt-2">
-                  <p className="text-[10px] text-slate-400 mb-1">نسبة الإنجاز</p>
+                  <p className="text-xs text-slate-500 mb-1">نسبة الإنجاز</p>
                   {row.pct != null ? (
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
@@ -1243,7 +1233,7 @@ export function EvaluationPageClient({
                         />
                       </div>
                       <span
-                        className={`text-[10px] font-medium shrink-0 ${
+                        className={`text-xs font-medium shrink-0 ${
                           row.pct < 50
                             ? "text-red-700"
                             : row.pct < 80
@@ -1255,7 +1245,7 @@ export function EvaluationPageClient({
                       </span>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-slate-500">غير محدد بالخطة</span>
+                    <span className="text-xs text-slate-500">غير محدد بالخطة</span>
                   )}
                 </div>
               </div>
@@ -1332,13 +1322,13 @@ export function EvaluationPageClient({
       </Card>
 
       {/* المعايير الدولية */}
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardHeader className="px-3 pt-3 pb-2 md:px-6 md:pt-6 md:pb-3">
           <CardTitle className="text-sm md:text-base flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5 md:h-4 md:w-4 text-[#2563EB]" />
+            <TrendingUp className="h-3.5 w-3.5 md:h-4 md:w-4 text-primary" />
             مقارنة مع المعايير الدولية
             {internationalPercent === 100 && (
-              <Badge className="bg-green-100 text-green-800 border-green-200 text-[10px] md:text-xs" variant="outline">
+              <Badge className="bg-green-100 text-green-800 border-green-200 text-xs " variant="outline">
                 مستوفٍ
               </Badge>
             )}
@@ -1351,7 +1341,7 @@ export function EvaluationPageClient({
                 key={s.label}
                 className="flex items-center justify-between p-2 md:p-3 rounded-lg border border-slate-100 bg-slate-50/50 min-h-[48px] md:min-h-0"
               >
-                <span className="text-[10px] md:text-sm text-slate-700 leading-tight pl-2" dir="rtl">
+                <span className="text-xs md:text-sm text-slate-700 leading-tight pl-2" dir="rtl">
                   {s.label}
                 </span>
                 <div className="flex items-center gap-1.5 md:gap-2 shrink-0">

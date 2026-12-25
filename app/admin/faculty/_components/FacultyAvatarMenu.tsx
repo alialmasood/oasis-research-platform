@@ -44,9 +44,9 @@ export function FacultyAvatarMenu({ member }: FacultyAvatarMenuProps) {
             type="button"
             className={cn(
               "relative flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full",
-              "bg-[#2563EB]/10 border border-[#2563EB]/20",
-              "cursor-pointer transition-all hover:ring-2 hover:ring-[#2563EB]/30 hover:scale-105",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              "bg-primary/10 border border-primary/20",
+              "cursor-pointer transition-all hover:ring-2 hover:ring-primary/30 hover:scale-105",
+              "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             )}
             aria-label={`خيارات ${member.displayName}`}
           >
@@ -62,7 +62,7 @@ export function FacultyAvatarMenu({ member }: FacultyAvatarMenuProps) {
                 }
               />
             ) : (
-              <span className="text-xs font-semibold text-[#2563EB]">
+              <span className="text-xs font-semibold text-primary">
                 {getInitials(member.displayName)}
               </span>
             )}
@@ -74,14 +74,14 @@ export function FacultyAvatarMenu({ member }: FacultyAvatarMenuProps) {
             onClick={() => setAvatarOpen(true)}
             className="cursor-pointer gap-2"
           >
-            <ImageIcon className="h-4 w-4 text-[#2563EB]" />
+            <ImageIcon className="h-4 w-4 text-primary" />
             عرض الصورة الشخصية
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => router.push(`/admin/faculty/${member.id}`)}
             className="cursor-pointer gap-2"
           >
-            <UserCircle className="h-4 w-4 text-[#2563EB]" />
+            <UserCircle className="h-4 w-4 text-primary" />
             عرض بروفايل التدريسي
           </DropdownMenuItem>
         </DropdownMenuContent>

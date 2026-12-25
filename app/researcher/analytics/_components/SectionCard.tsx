@@ -11,7 +11,7 @@ type SectionCardProps = {
 export function SectionCard({ title, description, headerRight, children, className }: SectionCardProps) {
   return (
     <Card
-      className={`border-slate-100 bg-white shadow-sm md:shadow-lg h-full gap-3 md:gap-6 py-3 md:py-6 ${className ?? ""}`}
+      className={`border-slate-100 bg-white shadow-sm md:shadow-sm h-full gap-3 md:gap-6 py-3 md:py-6 ${className ?? ""}`}
     >
       <CardHeader className="pb-0 md:pb-3 px-3 md:px-6 pt-0">
         <div className="flex items-start justify-between gap-2 md:gap-3">
@@ -20,7 +20,7 @@ export function SectionCard({ title, description, headerRight, children, classNa
               {title}
             </CardTitle>
             {description ? (
-              <p className="text-[10px] md:text-xs text-slate-500 line-clamp-1 md:line-clamp-none">
+              <p className="text-xs text-slate-500 line-clamp-1 md:line-clamp-none">
                 {description}
               </p>
             ) : null}

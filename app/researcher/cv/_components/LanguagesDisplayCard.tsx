@@ -46,17 +46,17 @@ function languageCountLabel(count: number): string {
 
 export function LanguagesDisplayCard({ languages }: LanguagesDisplayCardProps) {
   return (
-    <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm h-full flex flex-col gap-0 overflow-hidden">
+    <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm h-full flex flex-col gap-0 overflow-hidden">
       <CardHeader className="p-3 md:p-6 pb-2.5 md:pb-3 border-b border-slate-100">
         <div className="flex items-center justify-between gap-2 md:gap-3">
-          <CardTitle className="text-sm md:text-base font-semibold text-gray-900 flex items-center gap-2 min-w-0">
+          <CardTitle className="text-sm md:text-base font-semibold text-slate-900 flex items-center gap-2 min-w-0">
             <span className="flex h-7 w-7 md:h-8 md:w-8 items-center justify-center rounded-lg bg-blue-50 shrink-0">
               <Languages className="h-3.5 w-3.5 md:h-4 md:w-4 text-blue-600" />
             </span>
             <span className="truncate">اللغات</span>
           </CardTitle>
           {languages.length > 0 && (
-            <span className="text-[10px] md:text-xs font-medium text-slate-500 bg-slate-50 border border-slate-100 rounded-full px-2 md:px-2.5 py-0.5 md:py-1 shrink-0">
+            <span className="text-xs font-medium text-slate-500 bg-slate-50 border border-slate-100 rounded-full px-2 md:px-2.5 py-0.5 md:py-1 shrink-0">
               {languageCountLabel(languages.length)}
             </span>
           )}
@@ -80,7 +80,7 @@ export function LanguagesDisplayCard({ languages }: LanguagesDisplayCardProps) {
                         {language.name}
                       </span>
                       <span
-                        className={`text-[10px] md:text-[11px] font-medium border rounded-full px-1.5 md:px-2 py-0.5 shrink-0 ${
+                        className={`text-xs md:text-xs font-medium border rounded-full px-1.5 md:px-2 py-0.5 shrink-0 ${
                           levelChipClass[language.level] ||
                           "bg-slate-100 text-slate-700 border-slate-200"
                         }`}
@@ -102,7 +102,7 @@ export function LanguagesDisplayCard({ languages }: LanguagesDisplayCardProps) {
             </ul>
 
             <div className="mt-3 md:mt-4 pt-2.5 md:pt-3 border-t border-slate-100">
-              <p className="text-[10px] md:text-[11px] text-slate-400 mb-1.5 md:mb-2">
+              <p className="text-xs text-slate-500 mb-1.5 md:mb-2">
                 مقياس الإتقان
               </p>
               <div className="grid grid-cols-4 md:grid-cols-2 gap-1 md:gap-1.5">
@@ -116,7 +116,7 @@ export function LanguagesDisplayCard({ languages }: LanguagesDisplayCardProps) {
                 ).map(([key, label]) => (
                   <div
                     key={key}
-                    className="flex items-center gap-1 md:gap-1.5 text-[10px] md:text-[11px] text-slate-500"
+                    className="flex items-center gap-1 md:gap-1.5 text-xs text-slate-500"
                   >
                     <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${levelBarClass[key]}`} />
                     <span className="truncate">{label}</span>
@@ -126,7 +126,7 @@ export function LanguagesDisplayCard({ languages }: LanguagesDisplayCardProps) {
             </div>
           </>
         ) : (
-          <p className="text-sm text-slate-400 text-center py-4 md:py-6">لا توجد لغات مضافة</p>
+          <p className="text-sm text-slate-500 text-center py-4 md:py-6">لا توجد لغات مضافة</p>
         )}
       </CardContent>
     </Card>

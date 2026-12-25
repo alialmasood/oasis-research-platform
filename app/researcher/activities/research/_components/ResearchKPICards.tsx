@@ -51,8 +51,8 @@ export function ResearchKPICards({
       shortLabel: "منجز",
       icon: CheckCircle2,
       color: "bg-green-500",
-      softBg: "bg-green-50",
-      softText: "text-green-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
       value: String(stats.totals.completed),
     },
     {
@@ -61,8 +61,8 @@ export function ResearchKPICards({
       shortLabel: "غير منجز",
       icon: Loader2,
       color: "bg-amber-500",
-      softBg: "bg-amber-50",
-      softText: "text-amber-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
       value: String(stats.totals.inProgress),
     },
     {
@@ -71,8 +71,8 @@ export function ResearchKPICards({
       shortLabel: "منشور",
       icon: FileEdit,
       color: "bg-purple-500",
-      softBg: "bg-purple-50",
-      softText: "text-purple-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
       value: String(stats.totals.published),
     },
     {
@@ -81,8 +81,8 @@ export function ResearchKPICards({
       shortLabel: "سكوبس",
       icon: Database,
       color: "bg-cyan-500",
-      softBg: "bg-cyan-50",
-      softText: "text-cyan-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
       value: String(stats.totals.scopus),
     },
     {
@@ -101,8 +101,8 @@ export function ResearchKPICards({
       shortLabel: "بحوث مستخرجة",
       icon: DownloadCloud,
       color: "bg-teal-600",
-      softBg: "bg-teal-50",
-      softText: "text-teal-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
       value: String(extractedCount),
       accent: "teal",
     },
@@ -127,10 +127,10 @@ export function ResearchKPICards({
               <Icon className={`h-4 w-4 ${softText}`} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-base font-bold leading-none tabular-nums text-gray-900">
+              <div className="text-base font-bold leading-none tabular-nums text-slate-900">
                 {value}
               </div>
-              <p className="mt-1 truncate text-[10px] leading-tight text-slate-500">
+              <p className="mt-1 truncate text-xs leading-tight text-slate-500">
                 {shortLabel}
               </p>
             </div>
@@ -143,7 +143,7 @@ export function ResearchKPICards({
         {items.map(({ id, label, icon: Icon, color, value, accent }) => (
           <Card
             key={id}
-            className={`h-full gap-0 overflow-hidden rounded-xl bg-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl ${
+            className={`py-0 gap-0 h-full gap-0 overflow-hidden rounded-xl bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-sm ${
               accent === "teal" ? "border-teal-100" : "border-slate-100"
             }`}
           >
@@ -152,11 +152,11 @@ export function ResearchKPICards({
                 <div className={`shrink-0 rounded-lg p-1.5 ${color}`}>
                   <Icon className="h-3.5 w-3.5 text-white" />
                 </div>
-                <div className="min-w-0 text-end text-lg font-black leading-none tabular-nums text-gray-900 sm:text-xl">
+                <div className="min-w-0 text-end text-lg font-bold leading-none tabular-nums text-slate-900 sm:text-xl">
                   {value}
                 </div>
               </div>
-              <p className="mt-auto line-clamp-2 min-h-[2.25rem] text-[11px] leading-snug text-slate-500 sm:text-xs">
+              <p className="mt-auto line-clamp-2 min-h-[2.25rem] text-xs leading-snug text-slate-500 ">
                 {label}
               </p>
             </CardContent>

@@ -99,7 +99,7 @@ export function FacultyCustomReportButton({ filters }: FacultyCustomReportButton
           setError(null);
           setOpen(true);
         }}
-        className="h-9 rounded-lg bg-[#2563EB] px-3 text-white hover:bg-[#1d4ed8]"
+        className="h-9 rounded-lg bg-primary px-3 text-white hover:bg-blue-700"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <SlidersHorizontal className="h-4 w-4" />}
         تقرير مخصص
@@ -135,7 +135,7 @@ export function FacultyCustomReportButton({ filters }: FacultyCustomReportButton
               >
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-[#2563EB]"
+                  className="h-4 w-4 accent-primary"
                   checked={columns.includes(column.key)}
                   onChange={() => toggle(column.key)}
                 />

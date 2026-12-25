@@ -96,7 +96,7 @@ export function OverviewCards(props: OverviewCardsProps) {
             <h3 className="text-sm font-semibold text-slate-800">الأعمال المكتشفة</h3>
             <PreviewBadge />
           </div>
-          <p className="text-[11px] text-slate-500">مؤشرات تجريبية من البيانات المخزّنة</p>
+          <p className="text-xs text-slate-500">مؤشرات تجريبية من البيانات المخزّنة</p>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 lg:grid-cols-4 lg:gap-3">
@@ -132,7 +132,7 @@ export function OverviewCards(props: OverviewCardsProps) {
           />
           <div className={cn(cardShell, "col-span-1 h-full px-3.5 py-3.5 min-[360px]:col-span-2")}>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium text-slate-500">تغطية الاستشهادات</p>
+              <p className="text-xs font-medium text-slate-500">تغطية الاستشهادات</p>
               <p className="text-lg font-semibold tabular-nums text-slate-900" dir="ltr">
                 {fmtPercent(citationCoveragePercent)}
               </p>
@@ -142,7 +142,7 @@ export function OverviewCards(props: OverviewCardsProps) {
               className="mt-3 h-2"
               aria-label="تغطية الاستشهادات"
             />
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
               النسبة من الأعمال ذات استشهادات OpenAlex المعروفة — القيم غير المتوفرة ليست صفراً
             </p>
           </div>
@@ -153,7 +153,7 @@ export function OverviewCards(props: OverviewCardsProps) {
         <div className={cn(cardShell, "min-w-0 overflow-hidden px-3 py-3.5 sm:px-3.5 lg:col-span-2")}>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-slate-800">الإنتاج العلمي حسب السنة</h4>
-            <span className="text-[10px] text-slate-400">عدد المنشورات</span>
+            <span className="text-xs text-slate-500">عدد المنشورات</span>
           </div>
           {chartData.length ? (
             <div className="h-40 w-full min-w-0 sm:h-44" dir="ltr">
@@ -183,7 +183,7 @@ export function OverviewCards(props: OverviewCardsProps) {
               </ResponsiveContainer>
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-slate-400">لا بيانات سنوية بعد</p>
+            <p className="py-10 text-center text-sm text-slate-500">لا بيانات سنوية بعد</p>
           )}
         </div>
 
@@ -209,7 +209,7 @@ export function OverviewCards(props: OverviewCardsProps) {
               className="text-slate-600 bg-slate-100"
             />
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-slate-500">
             التأكيد هنا يعني تأكيد ملكية الباحث للعمل فقط، وليس اعتماداً مؤسسياً للتقييم.
           </p>
         </div>

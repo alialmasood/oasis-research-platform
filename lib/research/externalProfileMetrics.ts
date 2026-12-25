@@ -146,8 +146,14 @@ function mailtoParam() {
 
 export function extractOrcid(raw?: string | null): string | null {
   if (!raw?.trim()) return null;
-  const match = raw.trim().match(ORCID_RE);
-  return match?.[1]?.toUpperCase() ?? null;
+  const value = raw.trim();
+  const match = value.match(ORCID_RE);
+  if (match?.[1]) return match[1].toUpperCase();
+  // بدون شرطات: المعرّف وحده أو بعد orcid.org/
+  const compact = value.match(/^(?:.*orcid\.org\/)?(\d{15}[\dX])\/?(?:[?#].*)?$/i);
+  return (
+    compact?.[1]?.toUpperCase().replace(/(.{4})(?=.)/g, "$1-") ?? null
+  );
 }
 
 /** استخراج Scopus Author ID من الرابط أو المعرف المجرد */
@@ -159,7 +165,9 @@ export function extractScopusAuthorId(raw?: string | null): string | null {
     value.match(/authorid[=:](\d{6,})/i) ||
     value.match(/authorId[=:](\d{6,})/) ||
     value.match(/[?&]authorID=(\d{6,})/i) ||
-    value.match(/authid\/detail\.uri\?[^#]*authorId=(\d{6,})/i);
+    value.match(/authid\/detail\.uri\?[^#]*authorId=(\d{6,})/i) ||
+    // روابط Scopus الأحدث: /pages/authors/57200000001
+    value.match(/scopus\.com\/(?:[^?#]*\/)?authors?\/(\d{6,})/i);
   return match?.[1] ?? null;
 }
 

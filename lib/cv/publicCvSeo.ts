@@ -6,6 +6,7 @@ import {
   toPublicInstitutionalEmail,
 } from "./publicAcademicProfile";
 import { formatCvDisplayName } from "./cvNameHonorific";
+import { splitDoi } from "./cvSections";
 
 const UNI_AR = "جامعة البصرة";
 const UNI_EN = "University of Basrah";
@@ -186,7 +187,8 @@ export function buildPublicCvJsonLd(input: {
         article.identifier = doiMatch[0];
         article.sameAs = `https://doi.org/${doiMatch[0]}`;
       }
-      if (r.subtitle) article.isPartOf = { "@type": "Periodical", name: r.subtitle };
+      const journal = splitDoi(r.subtitle).text;
+      if (journal) article.isPartOf = { "@type": "Periodical", name: journal };
       return article;
     });
 
@@ -208,7 +210,12 @@ export function buildPublicCvJsonLd(input: {
       ? { "@type": "Organization", name: data.identity.entity }
       : university,
     worksFor: university,
-    alumniOf: university,
+    alumniOf: data.degrees.length
+      ? data.degrees.map((d) => ({
+          "@type": "CollegeOrUniversity",
+          name: d.university,
+        }))
+      : undefined,
     knowsAbout: [
       data.identity.generalSpecialization,
       data.identity.specificSpecialization,

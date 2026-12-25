@@ -97,27 +97,27 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
         department={data.filters.department}
       />
 
-      <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-lg">
+      <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-sm">
         <CardContent className="px-3 py-2.5 sm:px-4 sm:py-3">
-          <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:flex-nowrap sm:items-center sm:overflow-x-auto">
+          <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center">
             <div className="hidden shrink-0 items-center gap-1.5 pl-1 text-slate-700 sm:flex">
-              <Filter className="h-4 w-4 text-[#2563EB]" />
+              <Filter className="h-4 w-4 text-primary" />
               <span className="whitespace-nowrap text-sm font-medium">
                 البحث والتصفية
               </span>
             </div>
 
-            <div className="relative min-w-0 max-sm:col-span-2 max-sm:w-full max-sm:max-w-none sm:min-w-[160px] sm:max-w-[240px] sm:flex-[2]">
-              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <div className="relative min-w-0 max-sm:col-span-2 max-sm:w-full max-sm:max-w-none sm:min-w-[160px] sm:max-w-[320px] sm:flex-[2]">
+              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="بحث في كل أعمدة الجدول..."
-                className="h-9 pr-9 text-sm border-slate-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
+                className="h-9 pr-9 text-sm border-slate-200 focus:border-primary focus:ring-primary/20"
               />
             </div>
 
-            <div className="min-w-0 max-sm:w-full sm:min-w-[120px] sm:max-w-[150px] sm:flex-1">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[120px] sm:max-w-[220px] sm:flex-1">
               <Select
                 value={data.filters.entity || ALL}
                 onValueChange={(value) =>
@@ -142,7 +142,7 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               </Select>
             </div>
 
-            <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[140px] sm:flex-1">
+            <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[200px] sm:flex-1">
               <Select
                 value={data.filters.department || ALL}
                 onValueChange={(value) =>
@@ -213,10 +213,10 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               </Button>
             )}
 
-            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
+            <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">
               {formatNumber(data.pagination.totalCount)} نتيجة
             </span>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:ms-auto">
               <FacultyGeneralReportButton />
               <FacultyCustomReportButton filters={data.filters} />
               <FacultyExportButton filters={data.filters} />

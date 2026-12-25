@@ -69,7 +69,7 @@ export function ExtractedResearchStatsSection({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm",
+        "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm",
         isPending && "opacity-70 pointer-events-none"
       )}
     >
@@ -77,7 +77,7 @@ export function ExtractedResearchStatsSection({
       <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
               تقرير إحصائي
             </p>
             <h2 className="mt-0.5 text-[15px] font-semibold text-slate-900">
@@ -89,7 +89,7 @@ export function ExtractedResearchStatsSection({
             </p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-end">
-            <p className="text-[10px] font-medium text-slate-400">فترة التقرير</p>
+            <p className="text-xs font-medium text-slate-500">فترة التقرير</p>
             <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">
               {periodLabel}
             </p>
@@ -107,7 +107,7 @@ export function ExtractedResearchStatsSection({
                 className={cn(
                   "h-8 rounded-md px-3 text-xs font-medium tabular-nums transition-colors",
                   active
-                    ? "bg-slate-900 text-white"
+                    ? "bg-primary text-white"
                     : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
                 )}
               >
@@ -172,14 +172,14 @@ export function ExtractedResearchStatsSection({
             <h3 className="text-[12px] font-semibold text-slate-700">
               العدد حسب المصدر
             </h3>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-xs text-slate-500">
               للمنشورات الموحّدة خلال {periodLabel}
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[32rem] text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-white text-[11px] text-slate-500">
+                <tr className="border-b border-slate-100 bg-white text-xs text-slate-500">
                   <th className="px-3.5 py-2.5 text-start font-medium">المصدر</th>
                   <th className="px-3.5 py-2.5 text-end font-medium">العدد</th>
                   <th className="px-3.5 py-2.5 text-end font-medium">النسبة</th>
@@ -205,7 +205,7 @@ export function ExtractedResearchStatsSection({
                       <td className="px-3.5 py-3">
                         <span
                           className={cn(
-                            "inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1",
+                            "inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ring-1",
                             style.badge
                           )}
                         >
@@ -235,7 +235,7 @@ export function ExtractedResearchStatsSection({
               </tbody>
             </table>
           </div>
-          <p className="border-t border-slate-100 px-3.5 py-2 text-[10px] leading-relaxed text-slate-400">
+          <p className="border-t border-slate-100 px-3.5 py-2 text-xs leading-relaxed text-slate-500">
             العدد حسب المصدر يعني عدد البحوث الموحّدة التي ظهرت في ذلك المصدر
             (قد يُحسب البحث الواحد في أكثر من مصدر إذا وُجد في عدة قواعد).
           </p>
@@ -247,7 +247,7 @@ export function ExtractedResearchStatsSection({
             <h3 className="text-[12px] font-semibold text-slate-700">
               التوزيع حسب نوع المنشور
             </h3>
-            <p className="text-[10px] tabular-nums text-slate-400">
+            <p className="text-xs tabular-nums text-slate-500">
               {formatNumber(stats.byType.length)} نوع
             </p>
           </div>
@@ -260,7 +260,7 @@ export function ExtractedResearchStatsSection({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[28rem] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-white text-[11px] text-slate-500">
+                  <tr className="border-b border-slate-100 bg-white text-xs text-slate-500">
                     <th className="px-3.5 py-2.5 text-start font-medium w-10">#</th>
                     <th className="px-3.5 py-2.5 text-start font-medium">النوع</th>
                     <th className="px-3.5 py-2.5 text-end font-medium">العدد</th>
@@ -279,7 +279,7 @@ export function ExtractedResearchStatsSection({
                     const widthPct = Math.round((row.count / maxType) * 100);
                     return (
                       <tr key={row.type} className="bg-white">
-                        <td className="px-3.5 py-2.5 text-[11px] tabular-nums text-slate-400">
+                        <td className="px-3.5 py-2.5 text-xs tabular-nums text-slate-500">
                           {formatNumber(index + 1)}
                         </td>
                         <td className="px-3.5 py-2.5 text-[13px] font-medium text-slate-800">

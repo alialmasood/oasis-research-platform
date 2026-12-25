@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -339,8 +340,8 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا السجل؟")) return;
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذا السجل؟"))) return;
     startTransition(async () => {
       const result = await deleteFieldVisit(id);
       if (result.error) {
@@ -395,8 +396,8 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-red-600"
-          onClick={() => {
-            if (confirm("هل أنت متأكد من حذف هذا السجل؟")) {
+          onClick={async () => {
+            if (await confirmDialog("هل أنت متأكد من حذف هذا السجل؟")) {
               startTransition(async () => {
                 const res = await deleteFieldVisit(row.id);
                 if (res.error) showToast(res.error, "error");
@@ -427,14 +428,14 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">
             الزيارات الميدانية والحقلية والأعمال التطوعية
           </h1>
           <p className="hidden md:block text-sm text-slate-500 mt-1">
             زيارة ميدانية لإشراف الطلبة، عمل تطوعي داخل الوزارة، أو خدمة/استشارة خارج الوزارة. الحد الأقصى للفقرة 30 درجة.
           </p>
           <p
-            className="text-[11px] md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
+            className="text-xs md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
             aria-live="polite"
           >
             {getContextSummary(filteredForDisplay, stats)}
@@ -443,7 +444,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
         <Button
           onClick={() => handleOpenAdd()}
           size="sm"
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
+          className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
         >
           <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
           <span className="md:hidden">إضافة</span>
@@ -453,14 +454,14 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
 
       <FieldVisitsKPICards stats={stats} />
 
-      <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
+      <div hidden={stats.total === 0}>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
 
         {/* موبايل: تخطيط متناسق */}
         <div className="md:hidden space-y-2">
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب السنة</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -482,7 +483,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
           <div className="grid grid-cols-2 gap-2">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   أنواع النشاط
                 </CardTitle>
               </CardHeader>
@@ -506,16 +507,16 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   ملخص النشاطات
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 pt-1 flex items-center justify-center h-[130px]">
                 <div className="text-center">
-                  <div className="text-2xl font-black tabular-nums text-gray-900 leading-none">
+                  <div className="text-2xl font-bold tabular-nums text-slate-900 leading-none">
                     {stats.total}
                   </div>
-                  <p className="mt-2 text-[10px] text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500">
                     {stats.totalPoints}/{MAX_SECTION_POINTS} درجة · {stats.fieldVisitCount} زيارة
                   </p>
                 </div>
@@ -525,7 +526,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
 
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب النوع</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب النوع</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -547,9 +548,9 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
 
         {/* حاسوب: التخطيط السابق */}
         <div className="hidden md:grid grid-cols-12 gap-4">
-          <Card className="border border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-8">
+          <Card className="border border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-8">
             <CardContent className="pt-4 pb-4 px-4">
-              <h4 className="text-base font-semibold text-gray-900 mb-3">عدد النشاطات حسب السنة</h4>
+              <h4 className="text-base font-semibold text-slate-900 mb-3">عدد النشاطات حسب السنة</h4>
               <div className="h-[300px] flex flex-col">
                 {stats.byYear.length > 0 ? (
                   <BarChart
@@ -567,9 +568,9 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               </div>
             </CardContent>
           </Card>
-          <Card className="border border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-4">
+          <Card className="border border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-4">
             <CardContent className="pt-4 pb-4 px-4">
-              <h4 className="text-base font-semibold text-gray-900 mb-3">توزيع أنواع النشاط</h4>
+              <h4 className="text-base font-semibold text-slate-900 mb-3">توزيع أنواع النشاط</h4>
               <div className="h-[300px] flex flex-col">
                 {stats.byType.length > 0 ? (
                   <PieChart
@@ -587,9 +588,9 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               </div>
             </CardContent>
           </Card>
-          <Card className="border border-slate-100 bg-white shadow-lg col-span-12">
+          <Card className="border border-slate-100 bg-white shadow-sm col-span-12">
             <CardContent className="pt-4 pb-4 px-4">
-              <h4 className="text-base font-semibold text-gray-900 mb-3">عدد النشاطات حسب النوع</h4>
+              <h4 className="text-base font-semibold text-slate-900 mb-3">عدد النشاطات حسب النوع</h4>
               <div className="h-[280px] flex flex-col">
                 {stats.byType.length > 0 ? (
                   <BarChart
@@ -612,18 +613,18 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
 
       {/* آخر زيارة ميدانية مضافة */}
       {items.length > 0 && (
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg border-l-4 border-l-blue-500 gap-0 overflow-hidden rounded-xl">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
           <CardContent className="p-2.5 md:p-4">
             <div className="flex items-center justify-between gap-2 md:gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 md:gap-2 mb-1 md:mb-2">
                   <Calendar className="h-3.5 w-3.5 md:h-4 md:w-4 text-blue-600 flex-shrink-0" />
-                  <span className="text-[10px] md:text-xs font-medium text-slate-500">آخر زيارة ميدانية مضافة</span>
+                  <span className="text-xs font-medium text-slate-500">آخر زيارة ميدانية مضافة</span>
                 </div>
                 <h3 className="text-xs md:text-base font-semibold text-slate-900 mb-0.5 md:mb-1 line-clamp-1" dir="rtl">
                   {items[0].title}
                 </h3>
-                <p className="text-[10px] md:text-sm text-slate-600 truncate">
+                <p className="text-xs md:text-sm text-slate-600 truncate">
                   {[
                     formatDate(items[0].activityDate),
                     TYPE_LABELS_SHORT[items[0].type] ?? TYPE_LABELS[items[0].type],
@@ -635,7 +636,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                 variant="outline"
                 size="sm"
                 onClick={() => handleView(items[0])}
-                className="flex-shrink-0 h-8 px-2.5 text-[11px] md:text-sm"
+                className="flex-shrink-0 h-8 px-2.5 text-xs md:text-sm"
               >
                 <Eye className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
                 عرض
@@ -645,7 +646,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
         </Card>
       )}
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">جدول الزيارات الميدانية والنشاطات</div>
@@ -653,7 +654,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -663,7 +664,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -684,13 +685,13 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                   placeholder="بحث..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 text-[10px] px-1.5"
+                  className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 text-xs px-1.5"
                 />
                 <Button
                   type="submit"
                   variant="secondary"
                   size="sm"
-                  className="h-7 rounded-md px-2 text-[10px] shrink-0"
+                  className="h-7 rounded-md px-2 text-xs shrink-0"
                 >
                   بحث
                 </Button>
@@ -703,7 +704,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                 }}
               >
                 <SelectTrigger
-                  className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                  className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                   aria-label="نوع النشاط"
                 >
                   <SelectValue placeholder="النوع" />
@@ -724,7 +725,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                   }}
                 >
                   <SelectTrigger
-                    className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                    className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                     aria-label="السنة"
                   >
                     <SelectValue placeholder="السنة" />
@@ -808,7 +809,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
           {filteredForDisplay.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 md:py-20 px-4 md:px-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
               <div className="rounded-full bg-white border border-slate-200 p-4 md:p-6 mb-4 md:mb-5 shadow-sm">
-                <MapPin className="h-10 w-10 md:h-14 md:w-14 text-slate-400" />
+                <MapPin className="h-10 w-10 md:h-14 md:w-14 text-slate-500" />
               </div>
               <h3 className="text-base md:text-xl font-semibold text-slate-800 mb-2">
                 {hasActiveFilters
@@ -824,7 +825,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                 <Button
                   onClick={() => handleOpenAdd()}
                   size="sm"
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl shadow-sm h-9 md:h-10"
+                  className="bg-primary hover:bg-blue-700 text-white rounded-xl shadow-sm h-9 md:h-10"
                 >
                   <Plus className="h-4 w-4 md:h-5 md:w-5 ml-2" />
                   إضافة زيارة ميدانية
@@ -833,7 +834,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
             </div>
           ) : (
             <>
-              <div className="hidden md:block rounded-2xl border border-slate-100 overflow-hidden">
+              <div className="hidden md:block rounded-xl border border-slate-100 overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <colgroup>
@@ -877,7 +878,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                             {row.documentationRef ? (
                               <span className="line-clamp-2">{row.documentationRef}</span>
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-slate-500">—</span>
                             )}
                           </TableCell>
                           <TableCell className="align-middle whitespace-nowrap">
@@ -908,7 +909,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                         <p className="text-[12px] font-semibold text-slate-900 line-clamp-1 leading-snug" dir="rtl">
                           {row.title}
                         </p>
-                        <p className="text-[10px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {[
                             formatDate(row.activityDate),
                             TYPE_LABELS_SHORT[row.type] ?? row.type,
@@ -920,14 +921,14 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                     </div>
                     <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">نوع النشاط</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate">
+                        <p className="text-xs text-slate-500">نوع النشاط</p>
+                        <p className="text-xs font-medium text-slate-800 truncate">
                           {TYPE_LABELS_SHORT[row.type] ?? TYPE_LABELS[row.type]}
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">التوثيق</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate" dir="rtl">
+                        <p className="text-xs text-slate-500">التوثيق</p>
+                        <p className="text-xs font-medium text-slate-800 truncate" dir="rtl">
                           {row.documentationRef || "—"}
                         </p>
                       </div>
@@ -996,7 +997,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                   required
                   className="mt-1 h-9 md:h-10 text-sm"
                 />
-                <p className="text-[10px] md:text-xs text-slate-500 mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
+                <p className="text-xs text-slate-500 mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
               </div>
               <div className="min-w-0">
                 <Label htmlFor="documentationRef" className="text-xs md:text-sm">التوثيق (اختياري)</Label>
@@ -1024,7 +1025,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               <Button type="button" variant="outline" size="sm" className="h-9" onClick={handleCloseAdd}>
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] h-9">
+              <Button type="submit" size="sm" disabled={isPending} className="bg-primary hover:bg-blue-700 h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : editingItem ? (
@@ -1055,7 +1056,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               <h3 className="text-sm md:text-lg font-semibold text-slate-900 line-clamp-2" dir="rtl">
                 {viewingItem.title}
               </h3>
-              <p className="text-[11px] md:text-xs text-slate-500 line-clamp-2" dir="rtl">
+              <p className="text-xs text-slate-500 line-clamp-2" dir="rtl">
                 {[
                   TYPE_LABELS_SHORT[viewingItem.type] ?? TYPE_LABELS[viewingItem.type],
                   formatDate(viewingItem.activityDate),
@@ -1064,26 +1065,26 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
               </p>
               <div className="grid grid-cols-2 gap-1.5 md:hidden">
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">نوع النشاط</p>
+                  <p className="text-xs text-slate-500">نوع النشاط</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {TYPE_LABELS_SHORT[viewingItem.type] ?? TYPE_LABELS[viewingItem.type]}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">الدرجة</p>
+                  <p className="text-xs text-slate-500">الدرجة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {POINTS[viewingItem.type] ?? 0} درجة
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0 col-span-2">
-                  <p className="text-[10px] text-slate-400">التاريخ</p>
+                  <p className="text-xs text-slate-500">التاريخ</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {formatDate(viewingItem.activityDate)}
                   </p>
                 </div>
                 {viewingItem.documentationRef && (
                   <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">التوثيق</p>
+                    <p className="text-xs text-slate-500">التوثيق</p>
                     <p className="text-xs font-medium text-slate-900" dir="rtl">
                       {viewingItem.documentationRef}
                     </p>
@@ -1091,7 +1092,7 @@ export function FieldVisitsPageClient({ initialItems }: FieldVisitsPageClientPro
                 )}
                 {viewingItem.description && (
                   <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">الوصف</p>
+                    <p className="text-xs text-slate-500">الوصف</p>
                     <p className="text-xs font-medium text-slate-900 whitespace-pre-wrap" dir="rtl">
                       {viewingItem.description}
                     </p>

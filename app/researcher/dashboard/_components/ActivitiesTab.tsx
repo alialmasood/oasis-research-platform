@@ -78,7 +78,7 @@ export function ActivitiesTab({ year, month }: ActivitiesTabProps) {
           return (
             <Card
               key={kpi.label}
-              className="border-slate-100 bg-white shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
+              className="border-slate-100 bg-white shadow-sm hover:shadow-sm hover:-translate-y-0.5 transition-all duration-300"
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-2">
@@ -86,7 +86,7 @@ export function ActivitiesTab({ year, month }: ActivitiesTabProps) {
                     <Icon className="h-4 w-4 text-white" />
                   </div>
                 </div>
-                <div className="text-2xl font-black text-gray-900 mb-1">{kpi.value}</div>
+                <div className="text-2xl font-bold text-slate-900 mb-1">{kpi.value}</div>
                 <p className="text-xs text-slate-500 leading-tight">{kpi.label}</p>
               </CardContent>
             </Card>
@@ -96,9 +96,9 @@ export function ActivitiesTab({ year, month }: ActivitiesTabProps) {
 
       {/* Charts */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="border-slate-100 bg-white shadow-lg">
+        <Card className="border-slate-100 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle className="text-base font-semibold text-gray-900">
+            <CardTitle className="text-base font-semibold text-slate-900">
               النشاطات حسب النوع
             </CardTitle>
           </CardHeader>
@@ -107,9 +107,9 @@ export function ActivitiesTab({ year, month }: ActivitiesTabProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-100 bg-white shadow-lg">
+        <Card className="border-slate-100 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle className="text-base font-semibold text-gray-900">
+            <CardTitle className="text-base font-semibold text-slate-900">
               النشاطات الشهرية
             </CardTitle>
           </CardHeader>

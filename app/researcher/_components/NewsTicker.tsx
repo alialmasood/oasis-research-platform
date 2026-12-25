@@ -76,7 +76,7 @@ export function NewsTicker({
         <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/15 text-white">
           <Megaphone className="h-3.5 w-3.5" />
         </span>
-        <span className="hidden sm:inline text-[11px] font-semibold text-white/90 whitespace-nowrap">
+        <span className="hidden sm:inline text-xs font-semibold text-white/90 whitespace-nowrap">
           أخبار
         </span>
       </div>

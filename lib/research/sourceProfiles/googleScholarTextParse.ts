@@ -2,6 +2,7 @@
  * Parse Google Scholar profile text (browser Save-as-TXT / body.innerText).
  * Layout-independent — preferred over brittle CSS-only scraping.
  */
+import { isRealScholarPublication } from "./googleScholarValidity";
 import type { GoogleScholarPublication } from "./types";
 
 export type ParsedGoogleScholarProfile = {
@@ -273,6 +274,9 @@ function parsePublications(text: string): {
 } {
   const lines = normalizeLines(text).map(stripJsNoise).filter(Boolean);
   const publications: GoogleScholarPublication[] = [];
+  const push = (p: GoogleScholarPublication) => {
+    if (isRealScholarPublication(p)) publications.push(p);
+  };
 
   // Start after header "Title" / "Cited by" table region.
   let start = lines.findIndex(
@@ -447,7 +451,7 @@ function parsePublications(text: string): {
         ? authors
         : null;
 
-    publications.push({
+    push({
       title,
       authors: authorsClean,
       venue,

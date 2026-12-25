@@ -38,7 +38,7 @@ export function FilterBadge({ year, month, type, compact = false }: FilterBadgeP
 
   if (compact) {
     return (
-      <Badge className="h-6 shrink-0 justify-center px-2 text-[10px] font-semibold bg-blue-600 text-white border-0 inline-flex items-center">
+      <Badge className="h-6 shrink-0 justify-center px-2 text-xs font-semibold bg-blue-600 text-white border-0 inline-flex items-center">
         مفلتر: {yearLabel} / {monthLabel}
         {typeLabel ? ` / ${typeLabel}` : ""}
       </Badge>
@@ -46,7 +46,7 @@ export function FilterBadge({ year, month, type, compact = false }: FilterBadgeP
   }
 
   return (
-    <Badge className="h-8 px-3 text-xs font-medium bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20 inline-flex items-center">
+    <Badge className="h-8 px-3 text-xs font-medium bg-primary/10 text-primary border-primary/20 inline-flex items-center">
       مفلتر: {yearLabel} / {monthLabel}
     </Badge>
   );

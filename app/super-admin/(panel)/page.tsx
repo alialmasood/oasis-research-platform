@@ -1,3 +1,4 @@
+import { requireSuperAdminPage } from "@/lib/auth/pageGuards";
 import Link from "next/link";
 import { SuperAdminShell } from "./SuperAdminShell";
 import { getPlatformStats } from "@/lib/superAdmin/users";
@@ -33,7 +34,7 @@ function StatCard({
           <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
             {value.toLocaleString("ar-IQ")}
           </p>
-          {hint ? <p className="mt-1 text-[11px] text-slate-400">{hint}</p> : null}
+          {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
         </div>
         <div
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconClass}`}
@@ -85,13 +86,14 @@ function ShortcutCard({
 }
 
 export default async function SuperAdminHomePage() {
+  await requireSuperAdminPage();
   const [platform, admins] = await Promise.all([getPlatformStats(), getAdminStats()]);
 
   return (
     <SuperAdminShell active="home">
       <div className="space-y-5">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
+          <h1 className="text-lg md:text-2xl font-bold text-navy">
             لوحة التحكم
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">

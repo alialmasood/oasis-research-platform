@@ -4,8 +4,6 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -50,7 +48,9 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.profile.avatarUrl);
   const [uploading, setUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [isEditingBasicInfo, setIsEditingBasicInfo] = useState(false);
+  const [editingBasicField, setEditingBasicField] = useState<
+    "fullNameAr" | "fullNameEn" | "academicTitle" | "phone" | "appointmentYear" | null
+  >(null);
   const [basicInfoForm, setBasicInfoForm] = useState<BasicInfoForm>(emptyBasicForm);
   const [basicInfoSaving, setBasicInfoSaving] = useState(false);
   const [basicInfoError, setBasicInfoError] = useState<string | null>(null);
@@ -138,14 +138,16 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const openFileInput = () => fileInputRef.current?.click();
 
   const arabicNameIncomplete = !isCompleteTripleArabicName(
-    isEditingBasicInfo ? basicInfoForm.fullNameAr : profile.user.fullNameAr
+    editingBasicField === "fullNameAr" ? basicInfoForm.fullNameAr : profile.user.fullNameAr
   );
   const arabicNamePartCount = splitArabicFullNameParts(
-    isEditingBasicInfo ? basicInfoForm.fullNameAr : profile.user.fullNameAr
+    editingBasicField === "fullNameAr" ? basicInfoForm.fullNameAr : profile.user.fullNameAr
   ).length;
   const avatarMissing = !avatarUrl;
 
-  const startEditingBasicInfo = () => {
+  const startEditingBasicField = (
+    field: "fullNameAr" | "fullNameEn" | "academicTitle" | "phone" | "appointmentYear"
+  ) => {
     setBasicInfoError(null);
     setBasicInfoForm({
       fullNameAr: profile.user.fullNameAr ?? "",
@@ -155,7 +157,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       employeeNumber: profile.user.employeeNumber ?? "",
       appointmentYear: profile.user.appointmentYear?.toString() ?? "",
     });
-    setIsEditingBasicInfo(true);
+    setEditingBasicField(field);
   };
 
   useEffect(() => {
@@ -169,7 +171,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     const avatarNeeded = !avatarUrl;
 
     if (wantName && nameNeeded) {
-      startEditingBasicInfo();
+      startEditingBasicField("fullNameAr");
       requestAnimationFrame(() => {
         basicInfoCardRef.current?.scrollIntoView({
           behavior: "smooth",
@@ -190,20 +192,55 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   }, [searchParams, profile.user.fullNameAr, avatarUrl, router]);
 
   const cancelEditingBasicInfo = () => {
-    setIsEditingBasicInfo(false);
+    setEditingBasicField(null);
     setBasicInfoError(null);
   };
 
   const saveBasicInfo = async () => {
+    if (!editingBasicField) return;
     setBasicInfoError(null);
-    if (!isCompleteTripleArabicName(basicInfoForm.fullNameAr)) {
+    if (
+      editingBasicField === "fullNameAr" &&
+      !isCompleteTripleArabicName(basicInfoForm.fullNameAr)
+    ) {
       setBasicInfoError(
         "يرجى إدخال الاسم الثلاثي بالعربية كاملاً (ثلاثة أسماء على الأقل)."
       );
       return;
     }
+    if (editingBasicField !== "fullNameAr" && !(profile.user.fullNameAr ?? "").trim()) {
+      setBasicInfoError("أكمل الاسم الثلاثي بالعربية أولاً.");
+      return;
+    }
+    if (editingBasicField !== "fullNameEn" && !(profile.user.fullNameEn ?? "").trim()) {
+      setBasicInfoError("أكمل الاسم الثلاثي بالإنجليزية أولاً.");
+      return;
+    }
+    const payload = {
+      fullNameAr:
+        editingBasicField === "fullNameAr"
+          ? basicInfoForm.fullNameAr
+          : (profile.user.fullNameAr ?? ""),
+      fullNameEn:
+        editingBasicField === "fullNameEn"
+          ? basicInfoForm.fullNameEn
+          : (profile.user.fullNameEn ?? ""),
+      academicTitle:
+        editingBasicField === "academicTitle"
+          ? basicInfoForm.academicTitle
+          : (profile.user.academicTitle ?? ""),
+      phone:
+        editingBasicField === "phone"
+          ? basicInfoForm.phone
+          : (profile.user.phone ?? ""),
+      employeeNumber: profile.user.employeeNumber ?? "",
+      appointmentYear:
+        editingBasicField === "appointmentYear"
+          ? basicInfoForm.appointmentYear
+          : (profile.user.appointmentYear?.toString() ?? ""),
+    };
     setBasicInfoSaving(true);
-    const result = await updateBasicInfo(basicInfoForm);
+    const result = await updateBasicInfo(payload);
     setBasicInfoSaving(false);
     if (result.error) {
       setBasicInfoError(result.error);
@@ -214,27 +251,27 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     } catch {
       /* ignore */
     }
-    const nextTitle = basicInfoForm.academicTitle || null;
+    const nextTitle = payload.academicTitle || null;
     setProfile((prev) => ({
       ...prev,
       user: {
         ...prev.user,
-        fullNameAr: basicInfoForm.fullNameAr.trim() || null,
-        fullNameEn: basicInfoForm.fullNameEn.trim() || null,
+        fullNameAr: payload.fullNameAr.trim() || null,
+        fullNameEn: payload.fullNameEn.trim() || null,
         academicTitle: nextTitle,
         nameHonorific: resolveCvNameHonorific({
           academicTitle: nextTitle,
           hasPhd: prev.hasPhd,
           locale: "ar",
         }),
-        phone: basicInfoForm.phone || null,
-        employeeNumber: basicInfoForm.employeeNumber || null,
-        appointmentYear: basicInfoForm.appointmentYear
-          ? parseInt(basicInfoForm.appointmentYear, 10)
+        phone: payload.phone || null,
+        employeeNumber: payload.employeeNumber || null,
+        appointmentYear: payload.appointmentYear
+          ? parseInt(payload.appointmentYear, 10)
           : null,
       },
     }));
-    setIsEditingBasicInfo(false);
+    setEditingBasicField(null);
     router.refresh();
   };
 
@@ -285,17 +322,8 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const academicHasNoDepts = academicDepts.length === 0;
 
   const isProfileComplete = completionPercent === 100;
-  const statusBadge = isProfileComplete
-    ? {
-        label: "مكتمل",
-        className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      }
-    : {
-        label: `قيد الإكمال · ${completionPercent}%`,
-        className: "bg-amber-50 text-amber-800 border-amber-200",
-      };
 
-  const labelClass = "text-[11px] md:text-xs font-medium text-slate-500";
+  const labelClass = "text-xs font-medium text-slate-500";
   const readonlyInputClass =
     "h-9 md:h-10 text-sm md:text-sm bg-slate-50 border-slate-200 text-slate-800 w-full min-w-0";
   const editInputClass = "h-9 md:h-10 text-sm w-full min-w-0";
@@ -305,7 +333,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     "flex flex-row items-center justify-between gap-2 md:gap-3 space-y-0 border-b border-slate-100 pb-2.5 md:pb-3";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-3 md:space-y-5 min-w-0">
+    <div className="w-full space-y-3 md:space-y-5 min-w-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -389,7 +417,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
 
               <div className="flex-1 min-w-0 space-y-1 pt-0.5">
                 {nameHonorific ? (
-                  <p className="text-xs font-bold leading-snug text-[#1e3a5f] break-words">
+                  <p className="text-xs font-bold leading-snug text-navy break-words">
                     {nameHonorific}
                   </p>
                 ) : null}
@@ -398,64 +426,52 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 </h1>
                 <div className="flex flex-wrap gap-1 pt-0.5">
                   {profile.user.department && (
-                    <span className="inline-flex max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                    <span className="inline-flex max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                       {profile.user.department}
                     </span>
                   )}
                   {profile.user.entity && (
-                    <span className="inline-flex max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                    <span className="inline-flex max-w-full truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                       {profile.user.entity}
                     </span>
                   )}
-                  <span className="inline-flex rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700 font-medium">
+                  <span className="inline-flex rounded-md bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700 font-medium">
                     جامعة البصرة
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Badge
-                  className={`h-7 px-2.5 text-[10px] font-medium border flex items-center gap-1 shrink-0 ${statusBadge.className}`}
+            <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <div
+                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 ${
+                  isProfileComplete ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                <span className="text-[11px] font-bold tabular-nums leading-none">
+                  {completionPercent}%
+                </span>
+                <span className="text-[10px] font-medium leading-none">
+                  {isProfileComplete ? "مكتمل" : "قيد الإكمال"}
+                </span>
+              </div>
+              {completionItems.map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex min-w-0 flex-col items-center justify-center gap-0.5 border-r border-slate-200 px-1 py-1.5 ${
+                    item.completed ? "bg-emerald-50/70 text-emerald-800" : "bg-amber-50/80 text-amber-800"
+                  }`}
                 >
-                  {isProfileComplete ? (
+                  {item.completed ? (
                     <CheckCircle2 className="h-3 w-3" />
                   ) : (
                     <AlertCircle className="h-3 w-3" />
                   )}
-                  {isProfileComplete ? "مكتمل" : "قيد الإكمال"}
-                </Badge>
-                <span className="text-lg font-black tabular-nums text-blue-600 leading-none">
-                  {completionPercent}%
-                </span>
-              </div>
-              <Progress value={completionPercent} className="h-2.5" />
-              <div className="grid grid-cols-3 gap-1.5">
-                {completionItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className={`rounded-lg px-1.5 py-1.5 text-center border flex flex-col items-center gap-0.5 ${
-                      item.completed
-                        ? "bg-emerald-50 border-emerald-100"
-                        : "bg-amber-50/70 border-amber-100"
-                    }`}
-                  >
-                    {item.completed ? (
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                    ) : (
-                      <AlertCircle className="h-3 w-3 text-amber-600" />
-                    )}
-                    <p
-                      className={`text-[10px] font-medium leading-none ${
-                        item.completed ? "text-emerald-800" : "text-amber-800"
-                      }`}
-                    >
-                      {item.shortLabel}
-                    </p>
-                  </div>
-                ))}
-              </div>
+                  <span className="max-w-full truncate text-[10px] font-medium leading-none">
+                    {item.shortLabel}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -506,7 +522,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
 
               <div className="flex-1 min-w-0 space-y-1">
                 {nameHonorific ? (
-                  <p className="text-sm font-bold leading-snug text-[#1e3a5f] break-words">
+                  <p className="text-sm font-bold leading-snug text-navy break-words">
                     {nameHonorific}
                   </p>
                 ) : null}
@@ -527,16 +543,38 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </div>
             </div>
 
-            <Badge
-              className={`h-8 px-3 text-xs font-medium border flex items-center gap-1.5 ${statusBadge.className}`}
+          </div>
+          <div className="mt-4 hidden md:grid grid-cols-4 overflow-hidden rounded-lg border border-slate-200">
+            <div
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-2 ${
+                isProfileComplete ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"
+              }`}
             >
-              {isProfileComplete ? (
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              ) : (
-                <AlertCircle className="h-3.5 w-3.5" />
-              )}
-              {statusBadge.label}
-            </Badge>
+              <span className="text-sm font-bold tabular-nums leading-none">
+                {completionPercent}%
+              </span>
+              <span className="text-[11px] font-medium leading-none">
+                {isProfileComplete ? "مكتمل" : "قيد الإكمال"}
+              </span>
+            </div>
+            {completionItems.map((item) => (
+              <div
+                key={item.label}
+                title={item.label}
+                className={`flex min-w-0 items-center justify-center gap-1.5 border-r border-slate-200 px-2 py-2 ${
+                  item.completed ? "bg-emerald-50/70 text-emerald-800" : "bg-amber-50/80 text-amber-800"
+                }`}
+              >
+                {item.completed ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="truncate text-xs font-medium leading-none">
+                  {item.label}
+                </span>
+              </div>
+            ))}
           </div>
           {avatarError && (
             <p className="text-sm text-red-600 mt-3">{avatarError}</p>
@@ -545,9 +583,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
       </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-5 items-start">
-        {/* المحتوى الرئيسي */}
-        <div className="lg:col-span-8 space-y-3 md:space-y-5 min-w-0">
+      <div className="space-y-3 md:space-y-5 min-w-0">
           {/* المعلومات الأساسية */}
           <div ref={basicInfoCardRef} id="basic-info" className="scroll-mt-20">
           <Card className={cardClass}>
@@ -555,40 +591,6 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               <CardTitle className="text-sm md:text-base font-semibold text-slate-900 min-w-0">
                 المعلومات الأساسية
               </CardTitle>
-              {!isEditingBasicInfo ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 shrink-0 border-slate-200 text-slate-700 px-2.5 md:px-3 text-xs"
-                  onClick={startEditingBasicInfo}
-                >
-                  <Edit className="h-3.5 w-3.5 ml-1 md:ml-1.5" />
-                  <span className="md:hidden">تعديل</span>
-                  <span className="hidden md:inline">تعديل البيانات</span>
-                </Button>
-              ) : (
-                <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                  <Button
-                    size="sm"
-                    className="h-8 px-2.5 md:px-3 text-xs"
-                    onClick={saveBasicInfo}
-                    disabled={basicInfoSaving}
-                  >
-                    <Save className="h-3.5 w-3.5 ml-1" />
-                    {basicInfoSaving ? "..." : "حفظ"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-2.5 md:px-3 text-xs"
-                    onClick={cancelEditingBasicInfo}
-                    disabled={basicInfoSaving}
-                  >
-                    <X className="h-3.5 w-3.5 ml-1" />
-                    إلغاء
-                  </Button>
-                </div>
-              )}
             </CardHeader>
             <CardContent className="px-3 md:px-5 py-3 md:py-4 space-y-3.5 md:space-y-5">
               {basicInfoError && (
@@ -608,13 +610,14 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                     نرجو إدخال ثلاثة أسماء على الأقل لضمان اكتمال السجلات
                     الأكاديمية.
                   </p>
-                  {!isEditingBasicInfo ? (
+                  {editingBasicField !== "fullNameAr" ? (
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       className="mt-2 h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                      onClick={startEditingBasicInfo}
+                      onClick={() => startEditingBasicField("fullNameAr")}
+                      disabled={editingBasicField !== null}
                     >
                       تعديل الاسم الآن
                     </Button>
@@ -623,23 +626,61 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               ) : null}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 md:gap-x-4 gap-y-2.5 md:gap-y-3.5">
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
-                  <Label className={labelClass}>الاسم الثلاثي (عربي)</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className={labelClass}>الاسم الثلاثي (عربي)</Label>
+                    {editingBasicField === "fullNameAr" ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={saveBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          <Save className="h-3.5 w-3.5 ml-1" />
+                          {basicInfoSaving ? "..." : "حفظ"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={cancelEditingBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          إلغاء
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-slate-600"
+                        onClick={() => startEditingBasicField("fullNameAr")}
+                        disabled={editingBasicField !== null}
+                      >
+                        <Edit className="h-3.5 w-3.5 ml-1" />
+                        تعديل
+                      </Button>
+                    )}
+                  </div>
                   <Input
                     value={
-                      isEditingBasicInfo
+                      editingBasicField === "fullNameAr"
                         ? basicInfoForm.fullNameAr
                         : (profile.user.fullNameAr ?? displayName)
                     }
-                    readOnly={!isEditingBasicInfo}
+                    readOnly={editingBasicField !== "fullNameAr"}
                     onChange={(e) =>
-                      isEditingBasicInfo &&
+                      editingBasicField === "fullNameAr" &&
                       setBasicInfoForm((f) => ({
                         ...f,
                         fullNameAr: e.target.value,
                       }))
                     }
                     className={
-                      isEditingBasicInfo
+                      editingBasicField === "fullNameAr"
                         ? `${editInputClass}${
                             arabicNameIncomplete
                               ? " border-amber-300 focus-visible:ring-amber-200"
@@ -652,38 +693,114 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                     placeholder="الاسم الثلاثي بالعربية"
                     aria-invalid={arabicNameIncomplete}
                   />
-                  {isEditingBasicInfo && arabicNameIncomplete ? (
-                    <p className="text-[11px] text-amber-700">
+                  {editingBasicField === "fullNameAr" && arabicNameIncomplete ? (
+                    <p className="text-xs text-amber-700">
                       أدخل ثلاثة أسماء مفصولة بمسافات.
                     </p>
                   ) : null}
                 </div>
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
-                  <Label className={labelClass}>الاسم الثلاثي (إنجليزي)</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className={labelClass}>الاسم الثلاثي (إنجليزي)</Label>
+                    {editingBasicField === "fullNameEn" ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={saveBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          <Save className="h-3.5 w-3.5 ml-1" />
+                          {basicInfoSaving ? "..." : "حفظ"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={cancelEditingBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          إلغاء
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-slate-600"
+                        onClick={() => startEditingBasicField("fullNameEn")}
+                        disabled={editingBasicField !== null}
+                      >
+                        <Edit className="h-3.5 w-3.5 ml-1" />
+                        تعديل
+                      </Button>
+                    )}
+                  </div>
                   <Input
                     value={
-                      isEditingBasicInfo
+                      editingBasicField === "fullNameEn"
                         ? basicInfoForm.fullNameEn
                         : (profile.user.fullNameEn ?? "")
                     }
-                    readOnly={!isEditingBasicInfo}
+                    readOnly={editingBasicField !== "fullNameEn"}
                     onChange={(e) =>
-                      isEditingBasicInfo &&
+                      editingBasicField === "fullNameEn" &&
                       setBasicInfoForm((f) => ({
                         ...f,
                         fullNameEn: e.target.value,
                       }))
                     }
                     className={
-                      isEditingBasicInfo ? editInputClass : readonlyInputClass
+                      editingBasicField === "fullNameEn" ? editInputClass : readonlyInputClass
                     }
                     placeholder="Full name in English"
                     dir="ltr"
                   />
                 </div>
                 <div className="space-y-1 md:space-y-1.5 min-w-0">
-                  <Label className={labelClass}>اللقب العلمي</Label>
-                  {isEditingBasicInfo ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className={labelClass}>اللقب العلمي</Label>
+                    {editingBasicField === "academicTitle" ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={saveBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          <Save className="h-3.5 w-3.5 ml-1" />
+                          {basicInfoSaving ? "..." : "حفظ"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={cancelEditingBasicInfo}
+                          disabled={basicInfoSaving}
+                        >
+                          إلغاء
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-slate-600"
+                        onClick={() => startEditingBasicField("academicTitle")}
+                        disabled={editingBasicField !== null}
+                      >
+                        <Edit className="h-3.5 w-3.5 ml-1" />
+                        تعديل
+                      </Button>
+                    )}
+                  </div>
+                  {editingBasicField === "academicTitle" ? (
                     <Select
                       value={basicInfoForm.academicTitle || ""}
                       onValueChange={(value) =>
@@ -715,7 +832,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                     value={profile.user.email}
                     readOnly
                     title={profile.user.email}
-                    className={`${readonlyInputClass} text-[11px] md:text-sm tracking-tight overflow-x-auto`}
+                    className={`${readonlyInputClass} text-xs md:text-sm tracking-tight overflow-x-auto`}
                     dir="ltr"
                   />
                 </div>
@@ -723,15 +840,59 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 {/* موبايل: الهاتف ثم الجنس + الميلاد بنفس السطر. حاسوب: 3 أعمدة كما كانت */}
                 <div className="sm:col-span-2 space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-x-4 sm:gap-y-3.5">
                   <div className="space-y-1 md:space-y-1.5 min-w-0">
-                    <Label className={labelClass}>رقم الهاتف</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className={labelClass}>رقم الهاتف</Label>
+                      {editingBasicField === "phone" ? (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={saveBasicInfo}
+                            disabled={basicInfoSaving}
+                          >
+                            <Save className="h-3.5 w-3.5 ml-1" />
+                            {basicInfoSaving ? "..." : "حفظ"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={cancelEditingBasicInfo}
+                            disabled={basicInfoSaving}
+                          >
+                            إلغاء
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-slate-600"
+                          onClick={() => startEditingBasicField("phone")}
+                          disabled={editingBasicField !== null}
+                        >
+                          <Edit className="h-3.5 w-3.5 ml-1" />
+                          تعديل
+                        </Button>
+                      )}
+                    </div>
                     <Input
-                      value={isEditingBasicInfo ? basicInfoForm.phone : (profile.user.phone ?? "")}
-                      readOnly={!isEditingBasicInfo}
+                      value={
+                        editingBasicField === "phone"
+                          ? basicInfoForm.phone
+                          : (profile.user.phone ?? "")
+                      }
+                      readOnly={editingBasicField !== "phone"}
                       onChange={(e) =>
-                        isEditingBasicInfo &&
+                        editingBasicField === "phone" &&
                         setBasicInfoForm((f) => ({ ...f, phone: e.target.value }))
                       }
-                      className={isEditingBasicInfo ? editInputClass : readonlyInputClass}
+                      className={
+                        editingBasicField === "phone" ? editInputClass : readonlyInputClass
+                      }
                       dir="ltr"
                     />
                   </div>
@@ -764,25 +925,67 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </div>
 
               <div className="border-t border-slate-100 pt-3 md:pt-4 space-y-2 md:space-y-3">
-                <p className="text-[11px] md:text-xs font-semibold text-slate-500 tracking-wide">
+                <p className="text-xs font-semibold text-slate-500 tracking-wide">
                   المعلومات الإدارية
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 md:gap-x-4 gap-y-3 md:gap-y-3.5">
                   <div className="space-y-1 md:space-y-1.5 min-w-0">
-                    <Label className={labelClass}>سنة التعيين</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className={labelClass}>سنة التعيين</Label>
+                      {editingBasicField === "appointmentYear" ? (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={saveBasicInfo}
+                            disabled={basicInfoSaving}
+                          >
+                            <Save className="h-3.5 w-3.5 ml-1" />
+                            {basicInfoSaving ? "..." : "حفظ"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={cancelEditingBasicInfo}
+                            disabled={basicInfoSaving}
+                          >
+                            إلغاء
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-slate-600"
+                          onClick={() => startEditingBasicField("appointmentYear")}
+                          disabled={editingBasicField !== null}
+                        >
+                          <Edit className="h-3.5 w-3.5 ml-1" />
+                          تعديل
+                        </Button>
+                      )}
+                    </div>
                     <Input
                       value={
-                        isEditingBasicInfo
+                        editingBasicField === "appointmentYear"
                           ? basicInfoForm.appointmentYear
                           : (profile.user.appointmentYear?.toString() ?? "")
                       }
-                      readOnly={!isEditingBasicInfo}
+                      readOnly={editingBasicField !== "appointmentYear"}
                       onChange={(e) =>
-                        isEditingBasicInfo &&
+                        editingBasicField === "appointmentYear" &&
                         setBasicInfoForm((f) => ({ ...f, appointmentYear: e.target.value }))
                       }
                       placeholder="مثال: 2020"
-                      className={isEditingBasicInfo ? editInputClass : readonlyInputClass}
+                      className={
+                        editingBasicField === "appointmentYear"
+                          ? editInputClass
+                          : readonlyInputClass
+                      }
                       dir="ltr"
                     />
                   </div>
@@ -846,14 +1049,14 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 <div className="grid grid-cols-2 gap-2.5 sm:contents rounded-xl sm:rounded-none border border-slate-200/80 sm:border-0 bg-slate-50/60 sm:bg-transparent p-2.5 sm:p-0">
                   <div className="space-y-1 md:space-y-1.5 min-w-0">
                     <Label className={`${labelClass} flex items-center gap-1`}>
-                      <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <Building2 className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                       الجامعة
                     </Label>
                     <Input value="جامعة البصرة" readOnly className={readonlyInputClass} />
                   </div>
                   <div className="space-y-1 md:space-y-1.5 min-w-0">
                     <Label className={`${labelClass} flex items-center gap-1`}>
-                      <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <Building2 className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                       <span className="sm:hidden">الكلية</span>
                       <span className="hidden sm:inline">الكلية / التشكيل</span>
                     </Label>
@@ -894,7 +1097,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                 {/* القسم بعرض كامل على الموبايل */}
                 <div className="rounded-xl sm:rounded-none border border-slate-200/80 sm:border-0 bg-slate-50/60 sm:bg-transparent p-2.5 sm:p-0 space-y-1 md:space-y-1.5 min-w-0">
                   <Label className={`${labelClass} flex items-center gap-1`}>
-                    <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <Building2 className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                     القسم
                   </Label>
                   {isEditingAcademic ? (
@@ -1022,66 +1225,6 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
               </div>
             </CardContent>
           </Card>
-        </div>
-
-        {/* اكتمال الملف — يظهر على الحاسوب؛ الموبايل يعرض النسبة ضمن بطاقة الهوية */}
-        <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-          <Card className={cardClass}>
-            <CardHeader className="px-5 pt-5 pb-3 border-b border-slate-100 space-y-0">
-              <CardTitle className="text-base font-semibold text-slate-900">
-                اكتمال الملف الشخصي
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-5 py-4 space-y-4">
-              <div className="rounded-lg bg-slate-50 border border-slate-100 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500">النسبة الإجمالية</span>
-                  <span className="text-xl font-bold tabular-nums text-blue-600">
-                    {completionPercent}%
-                  </span>
-                </div>
-                <Progress value={completionPercent} className="h-2.5" />
-              </div>
-
-              <ul className="space-y-2">
-                {completionItems.map((item) => (
-                  <li
-                    key={item.label}
-                    className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm ${
-                      item.completed
-                        ? "border-emerald-100 bg-emerald-50/50"
-                        : "border-amber-100 bg-amber-50/40"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      {item.completed ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
-                      ) : (
-                        <AlertCircle className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                      )}
-                      <span
-                        className={
-                          item.completed
-                            ? "text-slate-800 font-medium"
-                            : "text-slate-600"
-                        }
-                      >
-                        {item.label}
-                      </span>
-                    </span>
-                    <span
-                      className={`text-[11px] font-medium shrink-0 ${
-                        item.completed ? "text-emerald-700" : "text-amber-700"
-                      }`}
-                    >
-                      {item.completed ? "مكتمل" : "ناقص"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </aside>
       </div>
     </div>
   );

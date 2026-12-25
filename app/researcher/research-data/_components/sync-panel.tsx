@@ -100,7 +100,7 @@ export function SyncPanel({
               <Badge
                 variant="outline"
                 className={cn(
-                  "h-7 gap-1 px-2 text-[11px] font-medium",
+                  "h-7 gap-1 px-2 text-xs font-medium",
                   active
                     ? "border-blue-200 bg-blue-50 text-blue-700"
                     : syncStatus === "FAILED"
@@ -111,18 +111,18 @@ export function SyncPanel({
                 {active ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                 {statusLabel}
               </Badge>
-              <Badge variant="outline" className={cn("h-7 px-2 text-[11px] font-medium", quality.tone)}>
+              <Badge variant="outline" className={cn("h-7 px-2 text-xs font-medium", quality.tone)}>
                 {quality.label}
               </Badge>
             </div>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-xs text-slate-500">
               آخر نجاح:{" "}
               <span className="font-medium text-slate-700 tabular-nums" dir="ltr">
                 {fmtDate(lastSuccessAt)}
               </span>
             </p>
             {waitReason ? (
-              <p className="text-[10px] leading-snug text-slate-500">{waitReason}</p>
+              <p className="text-xs leading-snug text-slate-500">{waitReason}</p>
             ) : null}
           </div>
         </div>
@@ -133,7 +133,7 @@ export function SyncPanel({
               <span
                 key={s.source}
                 title={`${sourceLabel(s.source)}: ${AVAILABILITY_LABELS[s.availability] ?? s.availability}`}
-                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 text-[10px] font-medium text-slate-600"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600"
               >
                 <span className={cn("h-1.5 w-1.5 rounded-full", sourceDotTone(s.availability))} />
                 <span dir="ltr">{sourceLabel(s.source)}</span>
@@ -159,7 +159,7 @@ export function SyncPanel({
           تحديث
         </Button>
 
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-slate-600">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-600">
           <Badge
             variant="outline"
             className={cn(
@@ -179,7 +179,7 @@ export function SyncPanel({
             {quality.label}
           </Badge>
 
-          <span className="text-slate-400">|</span>
+          <span className="text-slate-500">|</span>
           <span>
             آخر نجاح:{" "}
             <span className="font-medium text-slate-700 tabular-nums" dir="ltr">
@@ -188,7 +188,7 @@ export function SyncPanel({
           </span>
           {waitReason ? (
             <>
-              <span className="text-slate-400">|</span>
+              <span className="text-slate-500">|</span>
               <span className="text-slate-500">{waitReason}</span>
             </>
           ) : null}
@@ -204,7 +204,7 @@ export function SyncPanel({
                 variant="outline"
                 title={`${sourceLabel(s.source)}: ${AVAILABILITY_LABELS[s.availability] ?? s.availability}`}
                 className={cn(
-                  "h-6 px-1.5 text-[10px] font-medium",
+                  "h-6 px-1.5 text-xs font-medium",
                   ok
                     ? "border-emerald-200/80 bg-emerald-50/80 text-emerald-700"
                     : partial
@@ -225,7 +225,7 @@ export function SyncPanel({
             value={progress?.percent ?? undefined}
             className={cn("h-1.5", active && progress?.percent == null && "animate-pulse")}
           />
-          <p className="text-[10px] text-slate-500">
+          <p className="text-xs text-slate-500">
             {progress?.message ||
               (progress?.percent != null
                 ? `${Math.round(progress.percent)}%`
@@ -237,7 +237,7 @@ export function SyncPanel({
       {notice ? (
         <p
           className={cn(
-            "mt-2 rounded-md border px-2.5 py-1.5 text-[11px] leading-relaxed",
+            "mt-2 rounded-md border px-2.5 py-1.5 text-xs leading-relaxed",
             notice.kind === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
               : "border-red-200 bg-red-50 text-red-700"

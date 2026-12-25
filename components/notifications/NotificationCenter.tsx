@@ -527,7 +527,7 @@ export function NotificationCenter({
   if (unauthorized) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-12 text-center">
-        <ShieldAlert className="mx-auto h-8 w-8 text-slate-400" />
+        <ShieldAlert className="mx-auto h-8 w-8 text-slate-500" />
         <p className="mt-3 text-sm text-slate-600">انتهت الجلسة. يرجى تسجيل الدخول مجددًا.</p>
       </div>
     );
@@ -547,8 +547,8 @@ export function NotificationCenter({
           className={cn(
             "shrink-0 h-9 md:h-10",
             markAllDisabled
-              ? "bg-slate-100 text-slate-400 border border-slate-200 hover:bg-slate-100 cursor-not-allowed opacity-80"
-              : "bg-[#2563EB] hover:bg-[#1d4ed8] text-white"
+              ? "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-100 cursor-not-allowed opacity-80"
+              : "bg-primary hover:bg-blue-700 text-white"
           )}
           disabled={markAllDisabled}
           aria-disabled={markAllDisabled}
@@ -606,7 +606,7 @@ export function NotificationCenter({
               className={cn(
                 "min-w-0 rounded-lg sm:rounded-xl border bg-white px-1.5 py-2 sm:px-4 sm:py-3 text-start transition-colors",
                 active
-                  ? "border-[#2563EB] ring-1 ring-[#2563EB]/30"
+                  ? "border-primary ring-1 ring-primary/30"
                   : "border-slate-200 hover:border-slate-300"
               )}
               aria-pressed={active}
@@ -614,7 +614,7 @@ export function NotificationCenter({
             >
               <div className="flex items-center gap-1 sm:gap-1.5 text-slate-500">
                 <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden />
-                <p className="text-[10px] sm:text-xs truncate leading-tight">
+                <p className="text-xs truncate leading-tight">
                   <span className="sm:hidden">{card.short}</span>
                   <span className="hidden sm:inline">{card.label}</span>
                 </p>
@@ -634,7 +634,7 @@ export function NotificationCenter({
             "h-9 rounded-lg px-3 text-sm font-medium",
             filters.type === "ADMIN_PRIVATE"
               ? "border border-slate-200 bg-white text-slate-600"
-              : "bg-[#2563EB] text-white"
+              : "bg-primary text-white"
           )}
         >
           كل الإشعارات
@@ -675,7 +675,7 @@ export function NotificationCenter({
             بحث
           </Label>
           <div className="relative mt-1">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
               id="notif-search"
               value={filters.q}
@@ -706,14 +706,14 @@ export function NotificationCenter({
               <Filter className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="font-medium">تصفية الإشعارات</span>
               {hasAdvancedFilters ? (
-                <span className="rounded-full bg-[#2563EB]/10 px-1.5 py-0.5 text-[10px] text-[#2563EB]">
+                <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
                   نشط
                 </span>
               ) : null}
             </span>
             <ChevronDown
               className={cn(
-                "h-4 w-4 text-slate-400 transition-transform",
+                "h-4 w-4 text-slate-500 transition-transform",
                 mobileFiltersOpen && "rotate-180"
               )}
               aria-hidden
@@ -805,7 +805,7 @@ export function NotificationCenter({
             {filters.type === "ADMIN_PRIVATE" ? (
               <div className="border-b border-amber-100 bg-amber-50 px-3 py-2 md:px-4">
                 <h2 className="text-sm font-semibold text-amber-900">إشعارات خاصة</h2>
-                <p className="text-[11px] text-amber-800">
+                <p className="text-xs text-amber-800">
                   {variant === "admin"
                     ? "الرسائل الخاصة المرسلة إلى الباحثين. تبقى محفوظة هنا."
                     : "الرسائل المباشرة الواردة من الإدارة."}
@@ -825,7 +825,7 @@ export function NotificationCenter({
                         key={item.id}
                         className={cn(
                           "px-3 md:px-4 py-2.5 transition-colors min-w-0",
-                          item.isRead ? "bg-white" : "bg-[#2563EB]/[0.04]"
+                          item.isRead ? "bg-white" : "bg-primary/[0.04]"
                         )}
                       >
                         <div className="flex items-start gap-2.5 md:gap-3 min-w-0">
@@ -848,13 +848,13 @@ export function NotificationCenter({
                                   <NotificationCategoryBadge type={item.type} />
                                   {!item.isRead && !item.sentCopy ? (
                                     <span
-                                      className="h-2 w-2 rounded-full bg-[#2563EB] shrink-0"
+                                      className="h-2 w-2 rounded-full bg-primary shrink-0"
                                       aria-label="غير مقروء"
                                     />
                                   ) : null}
                                 </div>
                                 {item.sentCopy && item.recipientName ? (
-                                  <p className="mt-0.5 text-[11px] font-medium text-amber-800">
+                                  <p className="mt-0.5 text-xs font-medium text-amber-800">
                                     إلى: {item.recipientName}
                                   </p>
                                 ) : null}
@@ -867,11 +867,11 @@ export function NotificationCenter({
 
                               {/* Desktop meta column (visually left in RTL) */}
                               <div className="hidden md:flex flex-col items-end gap-1.5 shrink-0 w-[9.5rem]">
-                                <p className="text-[11px] text-slate-500 text-end leading-tight">
+                                <p className="text-xs text-slate-500 text-end leading-tight">
                                   {formatRelativeAr(item.createdAt)}
                                 </p>
                                 <p
-                                  className="text-[10px] text-slate-400 text-end leading-tight"
+                                  className="text-xs text-slate-500 text-end leading-tight"
                                   title={item.createdAt}
                                 >
                                   {formatFullDateAr(item.createdAt)}
@@ -902,7 +902,7 @@ export function NotificationCenter({
                                       type="button"
                                       size="sm"
                                       variant="ghost"
-                                      className="h-7 min-h-7 px-2 text-xs text-[#2563EB]"
+                                      className="h-7 min-h-7 px-2 text-xs text-primary"
                                       disabled={markingId === item.id}
                                       aria-label="تعليم كمقروء"
                                       onClick={() => void markOneRead(item.id)}
@@ -920,7 +920,7 @@ export function NotificationCenter({
 
                             {/* Mobile meta + actions */}
                             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 md:hidden">
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-xs text-slate-500">
                                 {formatRelativeAr(item.createdAt)}
                               </p>
                               <div className="flex flex-wrap gap-1.5">
@@ -949,7 +949,7 @@ export function NotificationCenter({
                                     type="button"
                                     size="sm"
                                     variant="ghost"
-                                    className="h-8 min-h-8 px-2.5 text-xs text-[#2563EB]"
+                                    className="h-8 min-h-8 px-2.5 text-xs text-primary"
                                     disabled={markingId === item.id}
                                     aria-label="تعليم كمقروء"
                                     onClick={() => void markOneRead(item.id)}
@@ -993,7 +993,7 @@ export function NotificationCenter({
                   تحميل المزيد
                 </Button>
               ) : (
-                <p className="text-xs text-slate-400 py-1">لا مزيد من الإشعارات</p>
+                <p className="text-xs text-slate-500 py-1">لا مزيد من الإشعارات</p>
               )}
             </div>
           </div>

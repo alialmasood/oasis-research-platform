@@ -3,6 +3,7 @@ export type IndependentSource =
   | "SCOPUS"
   | "RESEARCHGATE"
   | "GOOGLE_SCHOLAR"
+  | "OPENALEX"
   | "WEB_OF_SCIENCE";
 
 export type SourceFetchStatus =
@@ -218,11 +219,42 @@ export type ResearchGatePayload = {
   notes: string[];
 };
 
+export type OpenAlexWorkRecord = {
+  doi: string;
+  title: string;
+  year: number | null;
+  citedBy: number;
+  url: string;
+  citationsByYear: Record<string, number>;
+};
+
+export type OpenAlexPayload = {
+  source: "OPENALEX";
+  /** ORCID — OpenAlex is looked up by the researcher's ORCID. */
+  externalId: string;
+  profileUrl: string;
+  displayName: string | null;
+  citations: NullableMetric;
+  hIndex: NullableMetric;
+  i10Index: NullableMetric;
+  worksCount: number;
+  citationsByYear: Record<string, number>;
+  /**
+   * author = OpenAlex author profile linked to the ORCID.
+   * works = computed by us from the researcher's own DOIs (no linked profile).
+   */
+  metricsSource: "author" | "works";
+  /** DOIs looked up in "works" mode; worksCount of them were found. */
+  doisRequested: number;
+  works: OpenAlexWorkRecord[];
+};
+
 export type SourcePayload =
   | OrcidPayload
   | ScopusPayload
   | ResearchGatePayload
   | GoogleScholarPayload
+  | OpenAlexPayload
   | ClarivatePayload;
 
 export type SourceProfileView = {

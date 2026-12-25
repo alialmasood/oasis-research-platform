@@ -1,11 +1,15 @@
 import { prisma } from "./db";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
+import { getSessionSecret } from "@/lib/auth/sessionSecret";
+import {
+  isPendingVerification,
+  sendVerificationEmail,
+  verifyPendingUser,
+  type VerificationSendOutcome,
+} from "@/lib/auth/emailVerification";
 import { SESSION_COOKIE_MAX_AGE_SECONDS } from "@/lib/sessionCookie";
 
-const secret = new TextEncoder().encode(
-  process.env.NEXTAUTH_SECRET || "default-secret-key-change-in-production"
-);
 
 /** مدة جلسة مستمرة — متوافقة مع كوكي الجلسة (30 يوماً) */
 export const SESSION_REMEMBER_MAX_AGE_SECONDS = SESSION_COOKIE_MAX_AGE_SECONDS;
@@ -151,7 +155,7 @@ export async function createSession(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(expiresIn)
-    .sign(secret);
+    .sign(getSessionSecret());
 
   return token;
 }
@@ -159,6 +163,8 @@ export async function createSession(
 export type VerifiedSessionToken = SessionUser & { sessionVersion: number };
 
 export async function verifySession(token: string): Promise<VerifiedSessionToken | null> {
+  // خارج try: مفتاح غير آمن في الإنتاج خطأ إعداد يجب أن يظهر، لا "جلسة غير صالحة".
+  const secret = getSessionSecret();
   try {
     const { payload } = await jwtVerify(token, secret);
     const isString = (value: unknown): value is string => typeof value === "string";
@@ -265,36 +271,67 @@ export async function resolveAuthenticatedSession(
   }
 }
 
+const LOGIN_SELECT = {
+  id: true,
+  email: true,
+  passwordHash: true,
+  fullNameAr: true,
+  fullNameEn: true,
+  isActive: true,
+  sessionVersion: true,
+} as const;
+
+/** المطابقة التامة أولاً، ثم بتجاهل حالة الأحرف إن دلّت على حساب واحد فقط. */
+async function findLoginUser(email: string) {
+  const exact = await prisma.user.findUnique({
+    where: { email },
+    select: LOGIN_SELECT,
+  });
+  if (exact) return exact;
+  const similar = await prisma.user.findMany({
+    where: { email: { equals: email.trim(), mode: "insensitive" } },
+    select: LOGIN_SELECT,
+    take: 2,
+  });
+  return similar.length === 1 ? similar[0]! : null;
+}
+
+/** كلمة المرور صحيحة لكن البريد لم يُؤكَّد بعد. */
+export class EmailNotVerifiedError extends Error {
+  constructor(readonly emailOutcome: VerificationSendOutcome) {
+    super("EMAIL_NOT_VERIFIED");
+  }
+}
+
 export async function loginUser(
   usernameOrEmail: string,
   password: string,
-  options?: { rememberMe?: boolean }
+  options?: { rememberMe?: boolean; verifyToken?: string }
 ): Promise<{ user: SessionUser; token: string; rememberMe: boolean } | null> {
+  getSessionSecret();
   try {
     const rememberMe = options?.rememberMe !== false;
 
     // البحث عن المستخدم بالبريد الإلكتروني (لأن username تم حذفه)
-    const user = await prisma.user.findUnique({
-      where: { email: usernameOrEmail },
-      select: {
-        id: true,
-        email: true,
-        passwordHash: true,
-        fullNameAr: true,
-        fullNameEn: true,
-        isActive: true,
-        sessionVersion: true,
-      },
-    });
-
-    if (!user || !user.isActive) {
-      return null;
-    }
+    const user = await findLoginUser(usernameOrEmail);
+    if (!user) return null;
+    // حساب معطّل من الإدارة يُرفض؛ أما المسجَّل حديثاً فينتظر تأكيد بريده.
+    if (!user.isActive && !(await isPendingVerification(user.id))) return null;
 
     // التحقق من كلمة المرور باستخدام bcryptjs
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       return null;
+    }
+
+    if (!user.isActive && !(await verifyPendingUser(user, options?.verifyToken))) {
+      throw new EmailNotVerifiedError(
+        await sendVerificationEmail({
+          id: user.id,
+          email: user.email,
+          name: user.fullNameAr || user.fullNameEn,
+        })
+      );
     }
 
     // Get user roles and permissions
@@ -319,6 +356,7 @@ export async function loginUser(
     );
     return { user: sessionUser, token, rememberMe };
   } catch (error) {
+    if (error instanceof EmailNotVerifiedError) throw error;
     console.error("Error in loginUser:", error);
     return null;
   }

@@ -31,7 +31,7 @@ const degreeLabels: Record<string, string> = {
 
 function formatDate(date: Date | string) {
   const d = new Date(date);
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString("ar-IQ-u-nu-latn", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -40,7 +40,7 @@ function formatDate(date: Date | string) {
 
 function formatShortDate(date: Date | string) {
   const d = new Date(date);
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString("ar-IQ-u-nu-latn", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -67,7 +67,7 @@ export function AcademicDegreesTable({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <Badge variant="outline" className="font-semibold text-[11px]">
+                  <Badge variant="outline" className="font-semibold text-xs">
                     {degreeLabels[degree.degree] || degree.degree}
                   </Badge>
                   <span className="text-xs font-bold tabular-nums text-blue-700">
@@ -78,7 +78,7 @@ export function AcademicDegreesTable({
                   {degree.majorGeneral}
                 </p>
                 {degree.majorSpecific && (
-                  <p className="text-[11px] text-slate-500 leading-snug">
+                  <p className="text-xs text-slate-500 leading-snug">
                     {degree.majorSpecific}
                   </p>
                 )}
@@ -113,26 +113,26 @@ export function AcademicDegreesTable({
 
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/80">
               <div className="min-w-0 flex items-start gap-1.5">
-                <GraduationCap className="h-3 w-3 text-slate-400 mt-0.5 shrink-0" />
+                <GraduationCap className="h-3 w-3 text-slate-500 mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400">الجامعة</p>
-                  <p className="text-[11px] font-medium text-slate-800 truncate">
+                  <p className="text-xs text-slate-500">الجامعة</p>
+                  <p className="text-xs font-medium text-slate-800 truncate">
                     {degree.university}
                   </p>
                 </div>
               </div>
               <div className="min-w-0 flex items-start gap-1.5">
-                <MapPin className="h-3 w-3 text-slate-400 mt-0.5 shrink-0" />
+                <MapPin className="h-3 w-3 text-slate-500 mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400">الدولة</p>
-                  <p className="text-[11px] font-medium text-slate-800 truncate">
+                  <p className="text-xs text-slate-500">الدولة</p>
+                  <p className="text-xs font-medium text-slate-800 truncate">
                     {degree.country}
                   </p>
                 </div>
               </div>
             </div>
 
-            <p className="text-[10px] text-slate-400">
+            <p className="text-xs text-slate-500">
               أُضيفت: {formatShortDate(degree.createdAt)}
             </p>
           </div>
@@ -196,13 +196,13 @@ export function AcademicDegreesTable({
                 </TableCell>
                 <TableCell className="text-right py-4 px-4">
                   <div className="space-y-0.5">
-                    <div className="text-sm text-gray-900 truncate">{degree.university}</div>
+                    <div className="text-sm text-slate-900 truncate">{degree.university}</div>
                     <div className="text-xs text-slate-500 truncate">{degree.country}</div>
                   </div>
                 </TableCell>
                 <TableCell className="text-right py-4 px-4">
                   <div className="space-y-0.5">
-                    <div className="text-sm font-medium text-gray-900 truncate">
+                    <div className="text-sm font-medium text-slate-900 truncate">
                       {degree.majorGeneral}
                     </div>
                     {degree.majorSpecific && (

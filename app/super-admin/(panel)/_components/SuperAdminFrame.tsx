@@ -84,9 +84,9 @@ function BrandBlock({ email }: { email?: string }) {
           />
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="text-[11px] text-slate-500">جامعة البصرة</p>
+          <p className="text-xs text-slate-500">جامعة البصرة</p>
           <p className="mt-0.5 text-sm font-semibold text-slate-900">واحة الباحث</p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#2563EB]">الإدارة العليا</p>
+          <p className="mt-0.5 text-xs font-medium text-primary">الإدارة العليا</p>
         </div>
       </div>
       <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5">
@@ -96,7 +96,7 @@ function BrandBlock({ email }: { email?: string }) {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-800">نطاق الإدارة العليا</p>
-            <p className="truncate text-[11px] text-slate-500" dir="ltr">
+            <p className="truncate text-xs text-slate-500" dir="ltr">
               {email || "—"}
             </p>
           </div>
@@ -128,7 +128,7 @@ export function SuperAdminFrame({
           <BrandBlock email={email} />
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-4">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             التنقل
           </p>
           <NavLinks active={active} />
@@ -147,7 +147,7 @@ export function SuperAdminFrame({
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">الإدارة العليا</p>
-              <p className="truncate text-[11px] text-slate-500" dir="ltr">
+              <p className="truncate text-xs text-slate-500" dir="ltr">
                 {email}
               </p>
             </div>

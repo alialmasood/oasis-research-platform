@@ -335,13 +335,13 @@ export function UsersPageClient({
       ) : null}
 
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
+        <h1 className="text-lg md:text-2xl font-bold text-navy">
           إدارة المستخدمين
         </h1>
         <p className="mt-1 text-[13px] text-slate-500">
           عرض وتعديل حسابات المنصة وتعطيلها أو إنهاء جلساتها.
         </p>
-        <p className="mt-1 text-[12px] text-slate-400">
+        <p className="mt-1 text-[12px] text-slate-500">
           {pagination.total.toLocaleString("ar-IQ")} مستخدم
         </p>
       </div>
@@ -350,7 +350,7 @@ export function UsersPageClient({
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
               aria-hidden
             />
             <Input
@@ -445,7 +445,7 @@ export function UsersPageClient({
                         <p className="text-slate-700" dir="ltr">
                           <span className="block max-w-[260px] truncate">{user.email}</span>
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-400" dir="ltr">
+                        <p className="mt-0.5 text-xs text-slate-500" dir="ltr">
                           <span className="block max-w-[260px] truncate">
                             {user.phone || "—"}
                           </span>
@@ -485,7 +485,7 @@ export function UsersPageClient({
                         {user.email}
                       </p>
                       {user.phone ? (
-                        <p className="mt-0.5 truncate text-xs text-slate-400" dir="ltr">
+                        <p className="mt-0.5 truncate text-xs text-slate-500" dir="ltr">
                           {user.phone}
                         </p>
                       ) : null}
@@ -494,7 +494,7 @@ export function UsersPageClient({
                       <RoleBadges roles={user.roles} />
                       <StatusBadge active={user.isActive} />
                     </div>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-slate-500">
                       {formatSuperAdminDate(user.createdAt)}
                     </p>
                   </div>
@@ -506,7 +506,7 @@ export function UsersPageClient({
         )}
 
         <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-500">
             صفحة {pagination.page.toLocaleString("ar-IQ")} من{" "}
             {Math.max(pagination.totalPages, 1).toLocaleString("ar-IQ")}
           </p>
@@ -551,44 +551,44 @@ export function UsersPageClient({
             <div className="space-y-3 text-sm">
               <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3">
                 <div>
-                  <p className="text-[11px] text-slate-500">الاسم</p>
+                  <p className="text-xs text-slate-500">الاسم</p>
                   <p className="font-medium text-slate-900">
                     {displayName(detailsUser)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-500">البريد</p>
+                  <p className="text-xs text-slate-500">البريد</p>
                   <p className="text-slate-800" dir="ltr">
                     {detailsUser.email}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-500">الهاتف</p>
+                  <p className="text-xs text-slate-500">الهاتف</p>
                   <p className="text-slate-800" dir="ltr">
                     {detailsUser.phone || "—"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-500">الأدوار</p>
+                  <p className="text-xs text-slate-500">الأدوار</p>
                   <div className="mt-1">
                     <RoleBadges roles={detailsUser.roles} />
                   </div>
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-500">الحالة</p>
+                  <p className="text-xs text-slate-500">الحالة</p>
                   <div className="mt-1">
                     <StatusBadge active={detailsUser.isActive} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div>
-                    <p className="text-[11px] text-slate-500">تاريخ الإنشاء</p>
+                    <p className="text-xs text-slate-500">تاريخ الإنشاء</p>
                     <p className="text-xs text-slate-700">
                       {formatSuperAdminDate(detailsUser.createdAt)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500">آخر تحديث</p>
+                    <p className="text-xs text-slate-500">آخر تحديث</p>
                     <p className="text-xs text-slate-700">
                       {formatSuperAdminDate(detailsUser.updatedAt)}
                     </p>

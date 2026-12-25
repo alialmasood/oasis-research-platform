@@ -5,6 +5,7 @@ import type { FullCvData } from "@/lib/cv/getFullCvData";
 import type { CvLocale } from "@/lib/cv/cvLocale";
 import { formatCvDisplayName } from "@/lib/cv/cvNameHonorific";
 import { CvDocument } from "@/components/cv/CvDocument";
+import { HtmlLocale } from "@/components/cv/HtmlLocale";
 import { CvToolbar } from "@/components/cv/CvToolbar";
 
 type CvExportClientProps = {
@@ -26,7 +27,8 @@ export function CvExportClient({ dataAr, dataEn, publicUrl }: CvExportClientProp
   }, [data, locale]);
 
   return (
-    <div className="min-h-screen bg-slate-100" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <div className="min-h-screen bg-slate-100 text-start print:bg-white" dir={locale === "ar" ? "rtl" : "ltr"}>
+      <HtmlLocale locale={locale} />
       <CvToolbar
         publicUrl={publicUrl}
         researcherName={displayName}
@@ -37,7 +39,7 @@ export function CvExportClient({ dataAr, dataEn, publicUrl }: CvExportClientProp
       />
 
       {/* الحاسوب فقط — على الهاتف الرابط يظهر مع زر اللغة في الشريط */}
-      <div className="cv-no-print mx-auto hidden max-w-[210mm] px-3 py-3 text-[12px] text-slate-600 sm:block">
+      <div className="cv-no-print mx-auto hidden max-w-[210mm] px-3 py-3 text-[13px] text-slate-600 sm:block">
         {publicUrl ? (
           <p>
             {locale === "en" ? "Public CV link:" : "رابط السيرة العامة:"}{" "}
@@ -59,7 +61,7 @@ export function CvExportClient({ dataAr, dataEn, publicUrl }: CvExportClientProp
         )}
       </div>
 
-      <div className="px-2 py-4 sm:px-4">
+      <div className="px-2 py-4 sm:px-4 print:p-0">
         <CvDocument
           key={locale}
           data={data}

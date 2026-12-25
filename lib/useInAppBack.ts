@@ -25,7 +25,7 @@ function isStandaloneApp(): boolean {
  * رجوع داخل المنصة:
  * - إن وُجد تاريخ داخلي: history.back()
  * - وإلا: الانتقال إلى fallback (بدل إغلاق تطبيق PWA)
- * وعلى الصفحات بلا تاريخ كافٍ يُزرع حاجز popstate لمنع الخروج بزر الرجوع في أندرويد.
+ * وفي التطبيق المثبّت يُزرع حاجز popstate لمنع الخروج بزر الرجوع في أندرويد.
  */
 export function useInAppBack(fallbackHref: string) {
   const router = useRouter();
@@ -45,16 +45,26 @@ export function useInAppBack(fallbackHref: string) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const needsGuard =
-      isStandaloneApp() || window.history.length <= 1 || !sameOriginReferrer();
+    // في المتصفح العادي يبقى زر الرجوع على سلوكه (مثل العودة إلى Google).
+    // الحاجز للتطبيق المثبّت فقط، حيث يغلق الرجوعُ التطبيقَ.
+    if (!isStandaloneApp()) return;
 
-    if (!needsGuard) return;
+    window.history.replaceState(
+      { ...window.history.state, oasisBackBase: true },
+      "",
+      window.location.href
+    );
+    window.history.pushState(
+      { oasisInAppBack: true as const },
+      "",
+      window.location.href
+    );
 
-    const state = { oasisInAppBack: true as const };
-    window.history.pushState(state, "", window.location.href);
-
-    const onPopState = () => {
-      router.replace(fallbackHref);
+    // popstate يُطلق أيضاً عند الضغط على رابط #قسم داخل الصفحة،
+    // لذلك لا نغادر إلا عند الرجوع فعلاً إلى ما قبل الحاجز.
+    const onPopState = (event: PopStateEvent) => {
+      const state = event.state as { oasisBackBase?: boolean } | null;
+      if (state?.oasisBackBase) router.replace(fallbackHref);
     };
 
     window.addEventListener("popstate", onPopState);

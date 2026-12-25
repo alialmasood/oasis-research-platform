@@ -18,7 +18,7 @@ export function Form21Actions() {
       <Button
         type="button"
         variant="outline"
-        className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-9 px-2.5 md:px-3 text-[11px] md:text-sm"
+        className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-9 px-2.5 md:px-3 text-xs md:text-sm"
         onClick={handlePrint}
       >
         <Printer className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
@@ -27,7 +27,7 @@ export function Form21Actions() {
       </Button>
       <Button
         type="button"
-        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-9 px-2.5 md:px-3 text-[11px] md:text-sm"
+        className="bg-primary hover:bg-blue-700 text-white h-8 md:h-9 px-2.5 md:px-3 text-xs md:text-sm"
         onClick={handleExportPDF}
       >
         <FileDown className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />

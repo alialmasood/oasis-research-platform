@@ -101,14 +101,14 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-gray-900">Insights</h2>
+      <h2 className="text-xl font-bold text-slate-900">Insights</h2>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Languages Distribution Chart */}
         {languages.length > 0 && (
-          <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
+          <Card className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
             <CardHeader className="pb-4 px-0">
-              <CardTitle className="text-base font-semibold text-gray-900">
+              <CardTitle className="text-base font-semibold text-slate-900">
                 توزيع مستويات اللغات
               </CardTitle>
             </CardHeader>
@@ -152,7 +152,7 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
                     )}
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div className="text-center">
-                        <div className="text-3xl font-bold text-gray-900">
+                        <div className="text-3xl font-bold text-slate-900">
                           {languages.length}
                         </div>
                         <div className="text-xs text-slate-500 mt-1">إجمالي اللغات</div>
@@ -171,7 +171,7 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
                             className="w-3 h-3 rounded-full flex-shrink-0"
                             style={{ backgroundColor: item.color }}
                           />
-                          <span className="text-gray-700 font-medium">{item.name}</span>
+                          <span className="text-slate-700 font-medium">{item.name}</span>
                           <span className="text-slate-600 font-semibold">{item.value}</span>
                           <span className="text-slate-500 text-xs">({percentage}%)</span>
                         </div>
@@ -188,9 +188,9 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
 
         {/* Skills Distribution Chart */}
         {skills.length > 0 && (
-          <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
+          <Card className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
             <CardHeader className="pb-4 px-0">
-              <CardTitle className="text-base font-semibold text-gray-900">
+              <CardTitle className="text-base font-semibold text-slate-900">
                 توزيع المهارات
               </CardTitle>
             </CardHeader>
@@ -239,9 +239,9 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
 
       {/* Experiences Timeline (Simple List) */}
       {experiences.length > 0 && (
-        <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
+        <Card className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 md:p-6">
           <CardHeader className="pb-4 px-0">
-            <CardTitle className="text-base font-semibold text-gray-900">
+            <CardTitle className="text-base font-semibold text-slate-900">
               الخط الزمني للخبرات
             </CardTitle>
           </CardHeader>
@@ -258,7 +258,7 @@ export function CvInsights({ languages, skills, experiences }: CvInsightsProps) 
                     <div className="flex-shrink-0 w-2 h-2 rounded-full bg-blue-600 mt-2" />
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <h4 className="text-sm font-semibold text-gray-900">{exp.title}</h4>
+                        <h4 className="text-sm font-semibold text-slate-900">{exp.title}</h4>
                         <span className="text-xs text-slate-500">
                           {startDate.getFullYear()} - {endDate ? endDate.getFullYear() : "حتى الآن"}
                         </span>

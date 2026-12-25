@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -368,8 +369,8 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا الإشراف؟")) return;
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذا الإشراف؟"))) return;
     startTransition(async () => {
       const result = await deleteSupervision(id);
       if (result.error) {
@@ -428,8 +429,8 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-red-600"
-          onClick={() => {
-            if (confirm("هل أنت متأكد من حذف هذا الإشراف؟")) {
+          onClick={async () => {
+            if (await confirmDialog("هل أنت متأكد من حذف هذا الإشراف؟")) {
               startTransition(async () => {
                 const res = await deleteSupervision(c.id);
                 if (res.error) showToast(res.error, "error");
@@ -484,10 +485,10 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">الإشراف على الطلبة</h1>
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">الإشراف على الطلبة</h1>
           <p className="hidden md:block text-sm text-slate-500 mt-1">سجّل إشرافاتك على الطلبة والنشاطات العلمية</p>
           <p
-            className="text-[11px] md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
+            className="text-xs md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
             aria-live="polite"
           >
             {getContextSummary(filteredForDisplay, stats)}
@@ -496,7 +497,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
         <Button
           onClick={() => handleOpenAdd()}
           size="sm"
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
+          className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
         >
           <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
           <span className="md:hidden">إضافة</span>
@@ -506,14 +507,14 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
 
       <SupervisionKPICards stats={stats} />
 
-      <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
+      <div hidden={stats.total === 0}>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
 
         {/* موبايل: تخطيط متناسق */}
         <div className="md:hidden space-y-2">
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب السنة</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -535,7 +536,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           <div className="grid grid-cols-2 gap-2">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   أنواع الدرجات
                 </CardTitle>
               </CardHeader>
@@ -559,16 +560,16 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   ملخص الإشرافات
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 pt-1 flex items-center justify-center h-[130px]">
                 <div className="text-center">
-                  <div className="text-2xl font-black tabular-nums text-gray-900 leading-none">
+                  <div className="text-2xl font-bold tabular-nums text-slate-900 leading-none">
                     {stats.total}
                   </div>
-                  <p className="mt-2 text-[10px] text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500">
                     {stats.completed} مكتمل · {stats.inProgress} غير مكتمل
                   </p>
                 </div>
@@ -578,7 +579,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
 
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">توزيع الحالات</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">توزيع الحالات</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -600,7 +601,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           {bySupervisionTypeData.length > 0 && (
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
               <CardHeader className="px-2.5 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900">أنواع الإشراف</CardTitle>
+                <CardTitle className="text-xs font-semibold text-slate-900">أنواع الإشراف</CardTitle>
               </CardHeader>
               <CardContent className="p-2.5 pt-1">
                 <div className="h-[132px]">
@@ -621,9 +622,9 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
         <div className="hidden md:grid grid-cols-12 gap-4">
           {/* الصف الأول: عدد الإشرافات حسب السنة (أكبر) + توزيع الأدوار (أصغر) */}
           {/* عدد الإشرافات حسب السنة (Bar) - col-span-12 lg:col-span-8 */}
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-8">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-8">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">عدد الإشرافات حسب السنة</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">عدد الإشرافات حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="h-[320px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -656,9 +657,9 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           </Card>
 
           {/* توزيع أنواع الدرجات (Pie) - col-span-12 lg:col-span-4 */}
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-4">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-4">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">توزيع أنواع الدرجات</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">توزيع أنواع الدرجات</CardTitle>
             </CardHeader>
             <CardContent className="h-[320px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -685,9 +686,9 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           </Card>
 
           {/* الصف الثاني: توزيع الحالات (Bar) - col-span-12 lg:col-span-6 */}
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-6">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-6">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">توزيع الحالات</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">توزيع الحالات</CardTitle>
             </CardHeader>
             <CardContent className="h-[280px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -715,9 +716,9 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
 
           {/* توزيع أنواع الإشراف (Bar) - col-span-12 lg:col-span-6 */}
           {bySupervisionTypeData.length > 0 && (
-            <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-6">
+            <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-6">
               <CardHeader className="pb-3">
-                <CardTitle className="text-base font-semibold text-gray-900">توزيع أنواع الإشراف</CardTitle>
+                <CardTitle className="text-base font-semibold text-slate-900">توزيع أنواع الإشراف</CardTitle>
               </CardHeader>
               <CardContent className="h-[280px] flex flex-col">
                 <div className="flex-1 min-h-0">
@@ -742,18 +743,18 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
 
       {/* آخر إشراف مضافة */}
       {supervisions.length > 0 && (
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg border-l-4 border-l-blue-500 gap-0 overflow-hidden rounded-xl">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
           <CardContent className="p-2.5 md:p-4">
             <div className="flex items-center justify-between gap-2 md:gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 md:gap-2 mb-1 md:mb-2">
                   <Calendar className="h-3.5 w-3.5 md:h-4 md:w-4 text-blue-600 flex-shrink-0" />
-                  <span className="text-[10px] md:text-xs font-medium text-slate-500">آخر إشراف مضافة</span>
+                  <span className="text-xs font-medium text-slate-500">آخر إشراف مضافة</span>
                 </div>
                 <h3 className="text-xs md:text-base font-semibold text-slate-900 mb-0.5 md:mb-1 line-clamp-1" dir="rtl">
                   {supervisions[0].studentName}
                 </h3>
-                <p className="text-[10px] md:text-sm text-slate-600 truncate">
+                <p className="text-xs md:text-sm text-slate-600 truncate">
                   {[
                     formatDate(supervisions[0].startDate),
                     degreeTypeLabels[supervisions[0].degreeType],
@@ -765,7 +766,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 variant="outline"
                 size="sm"
                 onClick={() => handleView(supervisions[0])}
-                className="flex-shrink-0 h-8 px-2.5 text-[11px] md:text-sm"
+                className="flex-shrink-0 h-8 px-2.5 text-xs md:text-sm"
               >
                 <Eye className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
                 عرض
@@ -775,7 +776,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
         </Card>
       )}
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">جدول الإشرافات</div>
@@ -783,7 +784,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -793,7 +794,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -814,13 +815,13 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                   placeholder="بحث..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 text-[10px] px-1.5"
+                  className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 text-xs px-1.5"
                 />
                 <Button
                   type="submit"
                   variant="secondary"
                   size="sm"
-                  className="h-7 rounded-md px-2 text-[10px] shrink-0"
+                  className="h-7 rounded-md px-2 text-xs shrink-0"
                 >
                   بحث
                 </Button>
@@ -833,7 +834,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 }}
               >
                 <SelectTrigger
-                  className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                  className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                   aria-label="نوع الدرجة"
                 >
                   <SelectValue placeholder="الدرجة" />
@@ -854,7 +855,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 }}
               >
                 <SelectTrigger
-                  className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                  className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                   aria-label="الحالة"
                 >
                   <SelectValue placeholder="الحالة" />
@@ -873,7 +874,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 }}
               >
                 <SelectTrigger
-                  className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                  className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                   aria-label="نوع الإشراف"
                 >
                   <SelectValue placeholder="الإشراف" />
@@ -893,7 +894,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                   }}
                 >
                   <SelectTrigger
-                    className="h-8 rounded-lg bg-white text-[10px] px-1.5 min-w-0 flex-1"
+                    className="h-8 rounded-lg bg-white text-xs px-1.5 min-w-0 flex-1"
                     aria-label="السنة"
                   >
                     <SelectValue placeholder="السنة" />
@@ -1025,7 +1026,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           {filteredForDisplay.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 md:py-20 px-4 md:px-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
               <div className="rounded-full bg-white border border-slate-200 p-4 md:p-6 mb-3 md:mb-5 shadow-sm">
-                <GraduationCap className="h-8 w-8 md:h-14 md:w-14 text-slate-400" />
+                <GraduationCap className="h-8 w-8 md:h-14 md:w-14 text-slate-500" />
               </div>
               <h3 className="text-sm md:text-xl font-semibold text-slate-800 mb-1 md:mb-2 text-center">
                 {hasActiveFilters ? "لا توجد نتائج" : "لم يتم تسجيل أي إشراف بعد"}
@@ -1039,7 +1040,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 <Button
                   onClick={() => handleOpenAdd()}
                   size="sm"
-                  className="md:h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl shadow-sm"
+                  className="md:h-11 bg-primary hover:bg-blue-700 text-white rounded-xl shadow-sm"
                 >
                   <Plus className="h-4 w-4 md:h-5 md:w-5 ml-1 md:ml-2" />
                   إضافة أول إشراف
@@ -1049,7 +1050,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
           ) : (
             <>
               {/* Desktop Table */}
-              <div className="hidden md:block rounded-2xl border border-slate-100 overflow-hidden">
+              <div className="hidden md:block rounded-xl border border-slate-100 overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <colgroup>
@@ -1112,7 +1113,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                                 {supervisionTypeLabels[c.supervisionType]}
                               </Badge>
                             ) : (
-                              <span className="text-slate-400 text-xs">—</span>
+                              <span className="text-slate-500 text-xs">—</span>
                             )}
                           </TableCell>
                         </TableRow>
@@ -1138,7 +1139,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                         <p className="text-[12px] font-semibold text-slate-900 line-clamp-1 leading-snug">
                           {c.studentName}
                         </p>
-                        <p className="text-[10px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {[formatDate(c.startDate), degreeTypeLabels[c.degreeType], statusLabels[c.status]].join(" · ")}
                         </p>
                       </button>
@@ -1146,19 +1147,19 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                     </div>
                     <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">عنوان الرسالة</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate" dir="rtl">
+                        <p className="text-xs text-slate-500">عنوان الرسالة</p>
+                        <p className="text-xs font-medium text-slate-800 truncate" dir="rtl">
                           {c.thesisTitle}
                         </p>
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">نوع الإشراف</p>
+                        <p className="text-xs text-slate-500">نوع الإشراف</p>
                         {c.supervisionType ? (
-                          <p className="text-[11px] font-medium text-slate-800 truncate">
+                          <p className="text-xs font-medium text-slate-800 truncate">
                             {supervisionTypeLabels[c.supervisionType]}
                           </p>
                         ) : (
-                          <p className="text-[11px] text-slate-400">—</p>
+                          <p className="text-xs text-slate-500">—</p>
                         )}
                       </div>
                     </div>
@@ -1297,7 +1298,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 <div className="min-w-0" />
               )}
             </div>
-            <p className="text-[10px] md:text-xs text-slate-500 -mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
+            <p className="text-xs text-slate-500 -mt-1">لا يمكن اختيار تاريخ في المستقبل</p>
             {formData.status === "COMPLETED" && (
               <div>
                 <Label htmlFor="endDate" className="text-xs md:text-sm">تاريخ الانتهاء *</Label>
@@ -1339,7 +1340,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
               <Button type="button" variant="outline" size="sm" className="h-9" onClick={handleCloseAdd}>
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] h-9">
+              <Button type="submit" size="sm" disabled={isPending} className="bg-primary hover:bg-blue-700 h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : editingSupervision ? (
@@ -1370,7 +1371,7 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
               <h3 className="text-sm md:text-lg font-semibold text-slate-900 line-clamp-2" dir="rtl">
                 {viewingSupervision.studentName}
               </h3>
-              <p className="text-[11px] md:text-xs text-slate-500 line-clamp-2" dir="rtl">
+              <p className="text-xs text-slate-500 line-clamp-2" dir="rtl">
                 {[
                   degreeTypeLabels[viewingSupervision.degreeType],
                   statusLabels[viewingSupervision.status],
@@ -1379,26 +1380,26 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
               </p>
               <div className="grid grid-cols-2 gap-1.5 md:hidden">
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">نوع الدرجة</p>
+                  <p className="text-xs text-slate-500">نوع الدرجة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {degreeTypeLabels[viewingSupervision.degreeType]}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">الحالة</p>
+                  <p className="text-xs text-slate-500">الحالة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {statusLabels[viewingSupervision.status]}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">تاريخ البداية</p>
+                  <p className="text-xs text-slate-500">تاريخ البداية</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">
                     {formatDate(viewingSupervision.startDate)}
                   </p>
                 </div>
                 {viewingSupervision.endDate && (
                   <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">تاريخ الانتهاء</p>
+                    <p className="text-xs text-slate-500">تاريخ الانتهاء</p>
                     <p className="text-xs font-semibold text-slate-900 truncate">
                       {formatDate(viewingSupervision.endDate)}
                     </p>
@@ -1406,21 +1407,21 @@ export function SupervisionPageClient({ initialSupervisions }: SupervisionPageCl
                 )}
                 {viewingSupervision.supervisionType && (
                   <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">نوع الإشراف</p>
+                    <p className="text-xs text-slate-500">نوع الإشراف</p>
                     <p className="text-xs font-semibold text-slate-900 truncate">
                       {supervisionTypeLabels[viewingSupervision.supervisionType]}
                     </p>
                   </div>
                 )}
                 <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">عنوان الرسالة/المشروع</p>
+                  <p className="text-xs text-slate-500">عنوان الرسالة/المشروع</p>
                   <p className="text-xs font-medium text-slate-900" dir="rtl">
                     {viewingSupervision.thesisTitle}
                   </p>
                 </div>
                 {viewingSupervision.description && (
                   <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">الوصف</p>
+                    <p className="text-xs text-slate-500">الوصف</p>
                     <p className="text-xs font-medium text-slate-900 whitespace-pre-wrap" dir="rtl">
                       {viewingSupervision.description}
                     </p>

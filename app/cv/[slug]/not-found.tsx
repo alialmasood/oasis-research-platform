@@ -7,7 +7,7 @@ export default function PublicCvNotFound() {
       dir="rtl"
     >
       <h1 className="text-xl font-semibold text-slate-900">السيرة غير متاحة</h1>
-      <p className="text-sm text-slate-500 max-w-md">
+      <p className="text-sm text-slate-600 max-w-md">
         الرابط غير صحيح أو أن الباحث أخفى سيرته الذاتية عن المشاركة العامة.
       </p>
       <Link
@@ -16,6 +16,10 @@ export default function PublicCvNotFound() {
       >
         العودة للرئيسية
       </Link>
+      <p className="mt-4 max-w-md text-sm text-slate-500" dir="ltr" lang="en">
+        This academic profile is not available. The link is incorrect or the
+        researcher has turned off public access.
+      </p>
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function SubSidebar({ isOpen, onClose, counts }: SubSidebarProps) {
       />
       <aside
         className={cn(
-          "fixed right-64 top-0 h-screen w-[280px] bg-white border-l border-gray-200 shadow-lg overflow-hidden z-30",
+          "fixed right-64 top-0 h-screen w-[280px] bg-white border-l border-slate-200 shadow-lg overflow-hidden z-30",
           "transition-all duration-[220ms] ease-out",
           isOpen 
             ? "opacity-100 translate-x-0" 
@@ -121,7 +121,7 @@ export function SubSidebar({ isOpen, onClose, counts }: SubSidebarProps) {
         <div className="flex justify-end p-3 flex-shrink-0">
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
             aria-label="إغلاق"
           >
             <X className="h-5 w-5" />
@@ -143,7 +143,7 @@ export function SubSidebar({ isOpen, onClose, counts }: SubSidebarProps) {
                   "group flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200",
                   isActive
                     ? "bg-blue-50 border-r-4 border-blue-500 text-blue-700 shadow-sm"
-                    : "text-gray-700 hover:bg-slate-50 hover:translate-x-1"
+                    : "text-slate-700 hover:bg-slate-50 hover:translate-x-1"
                 )}
               >
                 <div className="flex items-center gap-3 flex-1 min-w-0">

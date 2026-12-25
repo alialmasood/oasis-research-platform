@@ -34,6 +34,11 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* هوية المنصة: كحلي للعناوين، أزرق للأزرار، ذهبي للمسات قليلة */
+  --color-navy: #1e3a5f;
+  --color-gold: #c9a227;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -50,28 +55,28 @@
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: #0f172a;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: #0f172a;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #1e3a5f;
+  --muted: #f1f5f9;
+  --muted-foreground: #526077;
+  --accent: #eff6ff;
+  --accent-foreground: #1e3a5f;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #60a5fa;
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-3: #c9a227;
+  --chart-4: #1e3a5f;
+  --chart-5: #64748b;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -137,7 +142,14 @@
     direction: rtl;
   }
   
-  html[dir="rtl"] * {
+  /* المحاذاة تُورَّث، فتبقى العناوين داخل الحاويات المتوسطة في الوسط */
+  html[dir="rtl"] body {
+    text-align: right;
+  }
+  html[dir="rtl"] :where(button, th, caption, legend) {
+    text-align: inherit;
+  }
+  html[dir="rtl"] :where(input, textarea, select) {
     text-align: right;
   }
 }

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
+import { getSessionSecretText } from "./sessionSecret";
 
 export type RateLimitRule = {
   action: string;
@@ -69,7 +70,7 @@ export async function consumeRateLimit(rule: RateLimitRule): Promise<{
 
 export function hashIpForStorage(ip: string | null): string | null {
   if (!ip) return null;
-  const salt = process.env.NEXTAUTH_SECRET || "rate-limit-salt";
+  const salt = getSessionSecretText();
   return createHash("sha256").update(`${salt}|${ip}`).digest("hex");
 }
 

@@ -65,7 +65,7 @@ export function ProfileCompletionReminder({
         onEscapeKeyDown={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-md gap-0 overflow-hidden rounded-2xl border-slate-200 p-0 sm:max-w-md"
+        className="max-w-md gap-0 overflow-hidden rounded-xl border-slate-200 p-0 sm:max-w-md"
       >
         <div className="border-b border-amber-100 bg-gradient-to-l from-amber-50 to-white px-5 py-4">
           <DialogHeader className="gap-2 text-right">
@@ -76,7 +76,7 @@ export function ProfileCompletionReminder({
                 <UserRoundPen className="h-5 w-5" />
               )}
             </div>
-            <DialogTitle className="text-base font-bold text-[#1e3a5f] sm:text-lg">
+            <DialogTitle className="text-base font-bold text-navy sm:text-lg">
               {title}
             </DialogTitle>
             <DialogDescription asChild>

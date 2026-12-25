@@ -125,7 +125,7 @@ function ChartCard({
       <CardHeader className="px-3 pb-0 sm:px-4">
         <CardTitle className="text-sm font-semibold text-slate-800">{title}</CardTitle>
         {caption ? (
-          <p className="flex items-start gap-1 text-[11px] leading-snug text-slate-500">
+          <p className="flex items-start gap-1 text-xs leading-snug text-slate-500">
             <Info className="mt-0.5 h-3 w-3 shrink-0" />
             {caption}
           </p>
@@ -374,7 +374,7 @@ export function AnnualAnalytics({
                       {w.title}
                     </p>
                   )}
-                  <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">{yearLabel(w.year)}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{yearLabel(w.year)}</p>
                 </div>
                 <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm font-semibold tabular-nums text-slate-900" dir="ltr">
                   {fmtNum(w.citations)}
@@ -390,7 +390,7 @@ export function AnnualAnalytics({
       <Card className="gap-2 rounded-xl border-slate-200/70 py-4 shadow-sm">
         <CardHeader className="px-3 pb-0 sm:px-4">
           <CardTitle className="text-sm font-semibold text-slate-800">الجدول السنوي</CardTitle>
-          <p className="text-[11px] text-slate-500">انقر على سنة لعرض منشوراتها.</p>
+          <p className="text-xs text-slate-500">انقر على سنة لعرض منشوراتها.</p>
         </CardHeader>
         <CardContent className="px-2 sm:px-4">
           {tableRows.length ? (
@@ -418,7 +418,7 @@ export function AnnualAnalytics({
                           تغطية {fmtPercent(b.citationCoveragePercent)}
                         </span>
                       </div>
-                      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                         <dt className="text-slate-500">المنشورات</dt>
                         <dd className="tabular-nums text-slate-800" dir="ltr">
                           {fmtNum(b.publicationsCount)}

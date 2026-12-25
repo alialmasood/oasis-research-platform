@@ -7,6 +7,7 @@ export {
   isResearchGateSourceEnabled,
   isResearchGateScreenshotEnabled,
   getResearchGateScreenshotTtlMs,
+  isGoogleScholarSourceEnabled,
   isGoogleScholarScreenshotEnabled,
   getGoogleScholarScreenshotTtlMs,
   isWosScreenshotOcrEnabled,
@@ -22,13 +23,14 @@ export type {
   ResearchGateItem,
   GoogleScholarPayload,
   GoogleScholarPublication,
+  OpenAlexPayload,
   NullableMetric,
 } from "./types";
 export {
   syncIndependentSource,
   syncChangedSourceLinks,
   resolveExternalId,
-  maybeRefreshExpiredScopusScreenshotOcr,
+  refreshExpiredSources,
 } from "./sync";
 export {
   readIndependentSourceProfiles,

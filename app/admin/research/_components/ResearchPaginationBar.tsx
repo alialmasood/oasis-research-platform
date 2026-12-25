@@ -62,7 +62,7 @@ export function ResearchPaginationBar({
         </Button>
         {pageNumbers.map((item, index) =>
           item === "ellipsis" ? (
-            <span key={`e-${index}`} className="px-1 text-slate-400 text-sm">
+            <span key={`e-${index}`} className="px-1 text-slate-500 text-sm">
               …
             </span>
           ) : (
@@ -72,7 +72,7 @@ export function ResearchPaginationBar({
               size="sm"
               className={cn(
                 "h-8 min-w-8 px-2 text-xs",
-                item === page ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white" : "border-slate-200"
+                item === page ? "bg-primary hover:bg-blue-700 text-white" : "border-slate-200"
               )}
               asChild={item !== page}
             >

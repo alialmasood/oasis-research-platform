@@ -37,7 +37,7 @@ function PhoneField({
 }) {
   return (
     <div className={cn("rounded-lg bg-slate-50 px-2.5 py-2", wide && "col-span-2")}>
-      <p className="text-[10px] font-medium text-slate-400">{label}</p>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
       <div className="mt-0.5 break-words text-xs leading-snug text-slate-800">{children}</div>
     </div>
   );
@@ -76,12 +76,12 @@ function FacultyPhoneList({
                   </span>
                   <ChevronDown
                     className={cn(
-                      "h-4 w-4 shrink-0 text-slate-400 transition-transform",
+                      "h-4 w-4 shrink-0 text-slate-500 transition-transform",
                       open && "rotate-180"
                     )}
                   />
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+                <span className="mt-0.5 block truncate text-xs text-slate-500">
                   {member.entity || "بدون تشكيل"}
                 </span>
               </button>
@@ -117,7 +117,7 @@ function FacultyPhoneList({
                 </PhoneField>
                 <PhoneField label="الجنس">{member.gender || "—"}</PhoneField>
                 <div className="col-span-2 flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] tabular-nums text-slate-400" dir="ltr">
+                  <span className="text-xs tabular-nums text-slate-500" dir="ltr">
                     {rowOffset + index + 1}
                   </span>
                   <span className="flex items-center gap-0.5">
@@ -140,7 +140,7 @@ function FacultyPhoneList({
 }
 
 function CompletionBadge({ percent }: { percent: number }) {
-  const cls = "text-[10px] px-1.5 py-0 font-medium";
+  const cls = "text-xs px-1.5 py-0 font-medium";
   if (percent === 100) {
     return (
       <Badge className={cn("bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50", cls)}>
@@ -172,7 +172,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-sm">
       <FacultyPhoneList faculty={faculty} rowOffset={rowOffset} />
       <div className="hidden overflow-x-auto sm:block">
         <Table className="w-full table-fixed text-xs">
@@ -193,7 +193,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
             <col className="w-[152px]" />
           </colgroup>
           <TableHeader>
-            <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+            <TableRow className="bg-navy hover:bg-navy border-0">
               <TableHead className="text-white font-semibold text-center px-1.5 py-2.5">#</TableHead>
               <TableHead className="text-white font-semibold text-right px-2 py-2.5">الاسم</TableHead>
               <TableHead className="text-white font-semibold text-right px-2 py-2.5 whitespace-nowrap">
@@ -245,7 +245,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                         {member.displayName}
                       </p>
                       {member.fullNameEn && member.fullNameAr && (
-                        <p className="text-[10px] text-slate-400 truncate leading-tight" dir="ltr">
+                        <p className="text-xs text-slate-500 truncate leading-tight" dir="ltr">
                           {member.fullNameEn}
                         </p>
                       )}

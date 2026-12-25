@@ -23,8 +23,8 @@ export function AdminNavSubItem({ item, onNavigate }: AdminNavSubItemProps) {
       className={cn(
         "block rounded-lg py-2 pr-3 pl-2 text-xs font-medium transition-colors truncate",
         isActive
-          ? "bg-[#2563EB]/10 text-[#2563EB]"
-          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+          ? "bg-primary/10 text-primary"
+          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
       )}
     >
       {item.label}

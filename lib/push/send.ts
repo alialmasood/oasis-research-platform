@@ -128,8 +128,6 @@ export async function deliverPushForNotification(
       ? payload.link
       : "/researcher/notifications";
   const link = toAbsoluteUrl(linkPath);
-  const icon = toAbsoluteUrl("/icons/icon-192.png");
-
   const data: Record<string, string> = {
     notificationId: payload.notificationId,
     type: payload.type ?? "SYSTEM",
@@ -152,23 +150,12 @@ export async function deliverPushForNotification(
     try {
       const response = await messaging.sendEachForMulticast({
         tokens,
-        // Data-only top-level avoids some browsers suppressing SW display when
-        // a duplicate notification payload is also handled in foreground.
-        // Webpush.notification is what Windows/Chrome shows for background.
+        // رسالة بيانات فقط: عامل الخدمة يعرض إشعاراً واحداً على أيقونة التطبيق.
+        // حمولة notification كانت تمنع العرض على بعض الأجهزة، ومنها تطبيق الشاشة الرئيسية.
         data,
         webpush: {
           fcmOptions: {
             link,
-          },
-          notification: {
-            title: payload.title,
-            body: payload.body ?? undefined,
-            icon,
-            badge: icon,
-            data: {
-              link: linkPath,
-              notificationId: payload.notificationId,
-            },
           },
           headers: {
             Urgency: "high",

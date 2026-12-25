@@ -16,8 +16,11 @@ import {
   getWosScreenshotOcrTtlMs,
   isScopusScreenshotOcrEnabled,
   isResearchGateSourceEnabled,
+  isGoogleScholarSourceEnabled,
+  OPENALEX_TTL_MS,
   isResearchGateScreenshotEnabled,
   isGoogleScholarScreenshotEnabled,
+  shouldWaitForScholarVerification,
   isWosScreenshotOcrEnabled,
 } from "./flags";
 import {
@@ -25,15 +28,23 @@ import {
   releaseSourceLock,
   tryAcquireSourceLock,
   writeSourceCache,
+  writeSourceCacheIfLocked,
   toSourceView,
 } from "./cache";
+import {
+  settleOutcome,
+  shouldAutoRefresh,
+  usablePreviousPayload,
+} from "./keepPrevious";
 import { fetchOrcidSource } from "./clients/orcid";
 import { fetchScopusSource } from "./clients/scopus";
 import { fetchClarivateSource } from "./clients/clarivate";
 import { fetchResearchGateSource } from "./clients/researchgate";
+import { fetchOpenAlexSource } from "./clients/openalex";
 import { fetchGoogleScholarSource } from "./clients/googleScholar";
 import {
   isRetryableCaptureFailure,
+  type CaptureFailure,
   logCaptureEvent,
 } from "./captureRuntime";
 import {
@@ -61,7 +72,6 @@ import {
 import type {
   ClarivatePayload,
   FetchOutcome,
-  GoogleScholarPayload,
   IndependentSource,
   ResearchGatePayload,
   SourcePayload,
@@ -159,7 +169,9 @@ export function resolveExternalId(
     googleScholar?: string | null;
   }
 ): string | null {
-  if (source === "ORCID") return extractOrcid(links.orcid);
+  if (source === "ORCID" || source === "OPENALEX") {
+    return extractOrcid(links.orcid);
+  }
   if (source === "SCOPUS") return extractScopusAuthorId(links.scopus);
   if (source === "RESEARCHGATE") {
     return extractResearchGateProfileSlug(links.researchGate);
@@ -168,6 +180,19 @@ export function resolveExternalId(
     return extractGoogleScholarUserId(links.googleScholar);
   }
   return extractWebOfScienceResearcherId(links.webOfScience);
+}
+
+/** وثائق Scopus المخزّنة للباحث تكمل أرقام DOI الناقصة في ORCID. */
+async function scopusDois(
+  userId: string,
+  scopusLink: string | null | undefined
+): Promise<string[]> {
+  const authorId = extractScopusAuthorId(scopusLink);
+  if (!authorId) return [];
+  const row = await readSourceCache(userId, "SCOPUS");
+  const payload = usablePreviousPayload(row, "SCOPUS", authorId);
+  if (payload?.source !== "SCOPUS") return [];
+  return payload.documents.flatMap((d) => (d.doi ? [d.doi] : []));
 }
 
 async function runFetch(
@@ -191,6 +216,24 @@ export async function syncIndependentSource(args: {
   reason?: string;
   view: SourceProfileView;
 }> {
+  if (args.source === "GOOGLE_SCHOLAR" && !isGoogleScholarSourceEnabled()) {
+    return {
+      ok: false,
+      reason: "feature_disabled",
+      view: {
+        source: "GOOGLE_SCHOLAR",
+        externalId: null,
+        profileUrl: null,
+        status: "UNAVAILABLE",
+        syncing: false,
+        fetchedAt: null,
+        expiresAt: null,
+        errorCode: "GOOGLE_SCHOLAR_DISABLED",
+        errorMessage: "الجلب من Google Scholar متوقف.",
+        payload: null,
+      },
+    };
+  }
   if (args.source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
     return {
       ok: false,
@@ -260,8 +303,10 @@ export async function syncIndependentSource(args: {
     existing?.status === "READY" &&
     existing.payload &&
     typeof existing.payload === "object" &&
-    (existing.payload as { metricsSource?: string }).metricsSource ===
-      "screenshot_dom";
+    (args.source === "OPENALEX" ||
+      (existing.payload as { metricsSource?: string }).metricsSource ===
+        "screenshot_dom") &&
+    usablePreviousPayload(existing, args.source, externalId) !== null;
   if (
     !args.force &&
     args.trigger === "MANUAL" &&
@@ -285,8 +330,9 @@ export async function syncIndependentSource(args: {
     source: args.source,
     externalId,
     lockOwnerToken,
-    // Page capture can take ~40–90s on a headed browser.
-    lockTtlMs: ocrLikely ? 180_000 : 120_000,
+    // Page capture can take ~40–90s on a headed browser, and Scholar may also
+    // wait 2 minutes for a person to complete Google's check.
+    lockTtlMs: ocrLikely ? 270_000 : 120_000,
   });
   if (lock === "busy") {
     const busy = toSourceView(existing, externalId);
@@ -311,7 +357,12 @@ export async function syncIndependentSource(args: {
   }
 
   try {
-    let outcome = await runFetch(args.source, externalId);
+    let outcome =
+      args.source === "OPENALEX"
+        ? await fetchOpenAlexSource(externalId, () =>
+            scopusDois(args.userId, links?.scopus)
+          )
+        : await runFetch(args.source, externalId);
 
     // Fallback: when Author Retrieval metrics are missing, extract Preview page as TXT/DOM.
     if (
@@ -599,6 +650,12 @@ export async function syncIndependentSource(args: {
     ) {
       let domMetrics: GoogleScholarDomMetrics | null = null;
       let liveDomOk = false;
+      let captureFailure: CaptureFailure | null = null;
+      const previousScholar = usablePreviousPayload(
+        existing,
+        "GOOGLE_SCHOLAR",
+        externalId
+      );
 
       if (isGoogleScholarScreenshotEnabled()) {
         logCaptureEvent("source_sync", "gs_capture_begin", {
@@ -613,6 +670,7 @@ export async function syncIndependentSource(args: {
           const second = await runGoogleScholarScreenshotDomAttempt(externalId);
           if (second.ok) domMetrics = second.metrics;
           else {
+            captureFailure = second.failure;
             logCaptureEvent("source_sync", "gs_capture_failed", {
               userId: args.userId,
               externalId,
@@ -622,6 +680,7 @@ export async function syncIndependentSource(args: {
             });
           }
         } else {
+          captureFailure = first.failure;
           logCaptureEvent("source_sync", "gs_capture_failed", {
             userId: args.userId,
             externalId,
@@ -631,36 +690,6 @@ export async function syncIndependentSource(args: {
           });
         }
         liveDomOk = Boolean(domMetrics);
-      }
-
-      if (
-        !domMetrics &&
-        args.trigger === "TTL" &&
-        existing?.externalId === externalId
-      ) {
-        const prev =
-          existing.payload &&
-          typeof existing.payload === "object" &&
-          (existing.payload as { source?: string }).source === "GOOGLE_SCHOLAR"
-            ? (existing.payload as GoogleScholarPayload)
-            : null;
-        if (prev?.metricsSource === "screenshot_dom") {
-          domMetrics = {
-            displayName: prev.displayName,
-            affiliation: prev.affiliation,
-            verifiedEmail: prev.verifiedEmail,
-            interests: prev.interests,
-            citationsAll: prev.citationsAll.value,
-            citationsRecent: prev.citationsRecent.value,
-            hIndexAll: prev.hIndexAll.value,
-            hIndexRecent: prev.hIndexRecent.value,
-            i10IndexAll: prev.i10IndexAll.value,
-            i10IndexRecent: prev.i10IndexRecent.value,
-            citationsByYear: prev.citationsByYear,
-            publications: prev.publications,
-            publicationsTruncated: prev.publicationsTruncated,
-          };
-        }
       }
 
       if (domMetrics && liveDomOk) {
@@ -675,34 +704,13 @@ export async function syncIndependentSource(args: {
           errorMessage: null,
           payload: merged,
         };
-      } else if (domMetrics && !liveDomOk && args.trigger === "TTL") {
-        await releaseSourceLock({
-          userId: args.userId,
-          source: args.source,
-          lockOwnerToken,
-        });
-        const view = toSourceView(existing, externalId)!;
-        return {
-          ok: false,
-          reason: "dom_failed_kept_previous",
-          view: { ...view, source: args.source },
-        };
       } else if (isGoogleScholarScreenshotEnabled()) {
-        const note =
-          "تعذّر استخراج مؤشرات Google Scholar من الصفحة (حظر أو عرض فارغ). أعد المحاولة لاحقاً.";
+        const note = scholarFailureMessage(captureFailure);
+        outcome.errorMessage = note;
         if (!outcome.payload.notes.includes(note)) {
           outcome.payload.notes = [...outcome.payload.notes, note];
         }
-        if (
-          args.trigger !== "TTL" &&
-          existing?.externalId === externalId &&
-          existing.payload &&
-          typeof existing.payload === "object" &&
-          (existing.payload as { source?: string }).source ===
-            "GOOGLE_SCHOLAR" &&
-          (existing.payload as GoogleScholarPayload).metricsSource ===
-            "screenshot_dom"
-        ) {
+        if (previousScholar) {
           await releaseSourceLock({
             userId: args.userId,
             source: args.source,
@@ -865,25 +873,37 @@ export async function syncIndependentSource(args: {
           ? getGoogleScholarScreenshotTtlMs()
           : usedWosDom
             ? getWosScreenshotOcrTtlMs()
-            : getSourceProfileCacheTtlMs();
-    await writeSourceCache({
+            : args.source === "OPENALEX"
+              ? OPENALEX_TTL_MS
+              : getSourceProfileCacheTtlMs();
+    const { keptPrevious, ...settled } = settleOutcome({
+      outcome,
+      previousRow: existing,
+      previousPayload: usablePreviousPayload(existing, args.source, externalId),
+      now,
+      ttlMs: ttl,
+    });
+    // إن تغيّر الرابط أثناء الجلب فالقفل لم يعد لنا، وتُهمل هذه النتيجة القديمة.
+    await writeSourceCacheIfLocked({
       userId: args.userId,
       source: args.source,
-      externalId: outcome.externalId || externalId,
-      status: outcome.status,
-      payload: outcome.payload ?? {},
-      errorCode: outcome.errorCode,
-      errorMessage: outcome.errorMessage,
-      fetchedAt: outcome.status === "READY" ? now : outcome.payload ? now : null,
-      expiresAt:
-        outcome.status === "READY" ? new Date(now.getTime() + ttl) : null,
+      externalId,
+      ...settled,
       lockOwnerToken,
     });
+
+    // وثائق Scopus وصلت بعد حساب مؤشرات OpenAlex من البحوث: يُعاد الحساب بها.
+    if (
+      outcome.payload?.source === "SCOPUS" &&
+      outcome.payload.documents.some((d) => d.doi)
+    ) {
+      await recomputeOpenAlexFromWorks(args.userId);
+    }
 
     const row = await readSourceCache(args.userId, args.source);
     const view = toSourceView(row, externalId)!;
     return {
-      ok: outcome.status === "READY",
+      ok: outcome.status === "READY" && !keptPrevious,
       reason: outcome.errorCode ?? undefined,
       view: { ...view, source: args.source },
     };
@@ -895,6 +915,13 @@ export async function syncIndependentSource(args: {
     });
     throw err;
   }
+}
+
+async function recomputeOpenAlexFromWorks(userId: string): Promise<void> {
+  const row = await readSourceCache(userId, "OPENALEX");
+  const payload = row?.payload as { metricsSource?: string } | null | undefined;
+  if (!row?.externalId || payload?.metricsSource === "author") return;
+  runInBackground({ userId, source: "OPENALEX", trigger: "TTL" });
 }
 
 /** Sync sources whose normalized IDs or raw URLs changed. */
@@ -924,6 +951,13 @@ export async function syncChangedSourceLinks(args: {
   }> = [
     {
       source: "ORCID",
+      before: extractOrcid(args.previous.orcid),
+      after: extractOrcid(args.next.orcid),
+      rawChanged:
+        linkText(args.previous.orcid) !== linkText(args.next.orcid),
+    },
+    {
+      source: "OPENALEX",
       before: extractOrcid(args.previous.orcid),
       after: extractOrcid(args.next.orcid),
       rawChanged:
@@ -966,6 +1000,9 @@ export async function syncChangedSourceLinks(args: {
     if (source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
       continue;
     }
+    if (source === "GOOGLE_SCHOLAR" && !isGoogleScholarSourceEnabled()) {
+      continue;
+    }
     const idChanged = (before || null) !== (after || null);
     if (!idChanged && !rawChanged) continue;
     changed.push(source);
@@ -977,77 +1014,82 @@ export async function syncChangedSourceLinks(args: {
       nextId: after,
     });
 
-    const run = syncIndependentSource({
-      userId: args.userId,
-      source,
-      trigger: "LINK_CHANGED",
-      force: true,
-    }).catch(() => undefined);
-
-    // Page capture can take ~40–90s; do not block saving links.
-    if (
-      (source === "SCOPUS" && after && isScopusScreenshotOcrEnabled()) ||
-      (source === "RESEARCHGATE" &&
-        after &&
-        isResearchGateScreenshotEnabled()) ||
-      (source === "GOOGLE_SCHOLAR" &&
-        after &&
-        isGoogleScholarScreenshotEnabled()) ||
-      (source === "WEB_OF_SCIENCE" && after && isWosScreenshotOcrEnabled())
-    ) {
-      void run;
-    } else {
-      await run;
+    // الجلب قد يستغرق حتى ~90 ثانية: لا يُحجز حفظ الروابط بانتظاره،
+    // والصفحة تتابع الحالة حتى يكتمل.
+    if (after) {
+      runInBackground({ userId: args.userId, source, trigger: "LINK_CHANGED" });
     }
   }
   return changed;
 }
 
-/**
- * Background Scopus OCR refresh when:
- * - cache expired (STALE) after screenshot_ocr TTL, or
- * - documents exist but the three metrics are still unavailable (heal missed OCR).
- * Keeps serving previous values until the new capture completes.
- */
-export async function maybeRefreshExpiredScopusScreenshotOcr(args: {
-  userId: string;
-  sources: SourceProfileView[];
-}): Promise<boolean> {
-  if (!isScopusScreenshotOcrEnabled()) return false;
-  const scopus = args.sources.find((s) => s.source === "SCOPUS");
-  if (!scopus?.externalId) return false;
-  if (scopus.syncing) return false;
-
-  const payload = scopus.payload;
-  const wasPreviewCapture =
-    payload?.source === "SCOPUS" &&
-    (payload.metricsSource === "screenshot_ocr" ||
-      payload.metricsSource === "screenshot_dom");
-  const emptyStale = scopus.status === "STALE" && !payload;
-  const expiredOcr = scopus.status === "STALE" && wasPreviewCapture;
-  const metricsMissing =
-    payload?.source === "SCOPUS" &&
-    payload.metricsSource === "unavailable" &&
-    (payload.documentsRetrieved > 0 ||
-      (Array.isArray(payload.documents) && payload.documents.length > 0));
-
-  // Avoid hammering OCR after a recent failed attempt (note written by sync).
-  const recentOcrFail =
-    metricsMissing &&
-    Array.isArray(payload.notes) &&
-    payload.notes.some((n) => n.includes("تعذّر استخراج")) &&
-    scopus.fetchedAt != null &&
-    Date.now() - new Date(scopus.fetchedAt).getTime() < 10 * 60 * 1000;
-
-  if ((!expiredOcr && !emptyStale && !metricsMissing) || recentOcrFail) {
-    return false;
+function scholarFailureMessage(failure: CaptureFailure | null): string {
+  switch (failure?.kind) {
+    case "access_denied":
+      return shouldWaitForScholarVerification()
+        ? "طلبت Google تحققاً أمنياً ولم يكتمل. اضغط تحديث، ثم أكمل التحقق في نافذة Chrome التي تفتح على هذا الجهاز خلال دقيقتين."
+        : "طلبت Google تحققاً أمنياً قبل عرض ملف الباحث، لذلك لم تُجلب المؤشرات. أعد المحاولة لاحقاً أو راجع إدارة المنصة.";
+    case "browser_launch":
+    case "missing_deps":
+      return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. راجع إدارة المنصة.";
+    case "busy":
+      return "يجري الآن جلب ملف باحث آخر من Google Scholar. أعد المحاولة بعد دقيقة.";
+    case "timeout":
+    case "network":
+      return "انتهت مهلة الاتصال بـ Google Scholar. أعد المحاولة لاحقاً.";
+    default:
+      return "فُتحت صفحة Google Scholar لكن ملف الباحث لم يظهر فيها. تأكد أن الرابط يفتح ملفاً عاماً (Public) ثم أعد المحاولة.";
   }
+}
 
-  void syncIndependentSource({
-    userId: args.userId,
-    source: "SCOPUS",
-    trigger: "TTL",
-    force: true,
-  }).catch(() => undefined);
-  return true;
+const AUTO_REFRESH_RETRY_MS: Partial<Record<IndependentSource, number>> = {
+  ORCID: 30 * 60 * 1000,
+  SCOPUS: 6 * 60 * 60 * 1000,
+  OPENALEX: 6 * 60 * 60 * 1000,
+  GOOGLE_SCHOLAR: 6 * 60 * 60 * 1000,
+};
+
+/**
+ * تحديث تلقائي في الخلفية لكل مصدر انتهت مدة تخزينه أو لم يُجلب بعد،
+ * مع الاستمرار في عرض آخر بيانات ناجحة حتى يكتمل الجلب.
+ */
+export async function refreshExpiredSources(
+  userId: string
+): Promise<IndependentSource[]> {
+  const [links, rows] = await Promise.all([
+    prisma.researcherLinks.findUnique({
+      where: { userId },
+      select: { orcid: true, scopus: true, googleScholar: true },
+    }),
+    prisma.researcherSourceProfileCache.findMany({ where: { userId } }),
+  ]);
+  if (!links) return [];
+
+  const now = new Date();
+  const started: IndependentSource[] = [];
+  for (const [key, retryAfterMs] of Object.entries(AUTO_REFRESH_RETRY_MS)) {
+    const source = key as IndependentSource;
+    if (source === "GOOGLE_SCHOLAR" && !isGoogleScholarScreenshotEnabled()) {
+      continue;
+    }
+    const row = rows.find((r) => r.source === source) ?? null;
+    const externalId = resolveExternalId(source, links);
+    if (!shouldAutoRefresh({ row, externalId, now, retryAfterMs })) continue;
+    started.push(source);
+    runInBackground({ userId, source, trigger: "TTL" });
+  }
+  return started;
+}
+
+function runInBackground(
+  args: Parameters<typeof syncIndependentSource>[0]
+): void {
+  void syncIndependentSource({ ...args, force: true }).catch((err) => {
+    logCaptureEvent("source_sync", "background_sync_failed", {
+      userId: args.userId,
+      source: args.source,
+      trigger: args.trigger,
+      detail: err instanceof Error ? err.message.slice(0, 180) : String(err),
+    });
+  });
 }

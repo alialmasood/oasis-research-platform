@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/ui/feedback";
 import { useState } from "react";
 import {
   Dialog,
@@ -56,7 +57,7 @@ export function LanguageDialog({
       onCloseAction();
       window.location.reload();
     } else {
-      alert(result.error || "حدث خطأ أثناء إضافة اللغة");
+      notify(result.error || "حدث خطأ أثناء إضافة اللغة");
     }
   };
 
@@ -72,7 +73,7 @@ export function LanguageDialog({
         <DialogHeader className="pb-4 border-b border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <DialogTitle className="text-lg font-semibold text-gray-900">
+              <DialogTitle className="text-lg font-semibold text-slate-900">
                 إضافة لغة
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 mt-1">
@@ -81,7 +82,7 @@ export function LanguageDialog({
             </div>
             <button
               onClick={onCloseAction}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-slate-500 hover:text-slate-600 transition-colors"
             >
               <X className="h-5 w-5" />
             </button>

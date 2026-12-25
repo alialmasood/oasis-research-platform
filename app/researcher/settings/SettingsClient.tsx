@@ -42,7 +42,7 @@ type FormState = {
 const cardClass = "border-slate-200/80 bg-white shadow-sm rounded-xl gap-0 overflow-hidden";
 const sectionHeaderClass =
   "flex flex-row items-center justify-between gap-2 md:gap-3 space-y-0 border-b border-slate-100 pb-2.5 md:pb-3";
-const titleClass = "text-sm md:text-base font-bold text-[#1e3a5f]";
+const titleClass = "text-sm md:text-base font-bold text-navy";
 
 function toFormState(data: VisibilitySettingsDTO): FormState {
   return {
@@ -76,7 +76,7 @@ function ToggleSwitch({
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 ${
-        checked ? "bg-[#1e3a5f] border-[#1e3a5f]" : "bg-slate-200 border-slate-300"
+        checked ? "bg-primary border-primary" : "bg-slate-200 border-slate-300"
       } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
     >
       <span
@@ -272,7 +272,7 @@ export function SettingsClient({ initialData }: { initialData: VisibilitySetting
   return (
     <div className="mx-auto w-full max-w-4xl space-y-3 md:space-y-5 min-w-0" dir="rtl">
       <div className="space-y-1">
-        <h1 className="text-lg md:text-xl font-bold text-[#1e3a5f]">إعدادات الظهور الأكاديمي</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy">إعدادات الظهور الأكاديمي</h1>
         <p className="text-xs md:text-sm text-slate-500">
           تحكّم بما يظهر في صفحتك العامة وسيرتك الأكاديمية المنشورة.
         </p>
@@ -304,7 +304,7 @@ export function SettingsClient({ initialData }: { initialData: VisibilitySetting
             النشر العام
           </CardTitle>
           <Badge
-            className={`h-7 px-2.5 text-[11px] font-medium border flex items-center gap-1 ${
+            className={`h-7 px-2.5 text-xs font-medium border flex items-center gap-1 ${
               publicLive
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : "bg-slate-100 text-slate-600 border-slate-200"
@@ -525,17 +525,17 @@ export function SettingsClient({ initialData }: { initialData: VisibilitySetting
       <Card className={cardClass}>
         <CardContent className="p-3 md:p-5 space-y-2 text-xs md:text-sm text-slate-600 leading-relaxed">
           <p className="flex items-start gap-2">
-            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-[#1e3a5f]" />
+            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-navy" />
             <span>كل ما تفعّله يصبح مرئياً لأي زائر دون تسجيل دخول، ويمكن لمحركات البحث فهرسته.</span>
           </p>
           <p className="flex items-start gap-2">
-            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-[#1e3a5f]" />
+            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-navy" />
             <span>
               بعد إيقاف قسم أو إيقاف النشر العام قد يستغرق اختفاء النسخ المخزنة مؤقتاً في محركات البحث بعض الوقت.
             </span>
           </p>
           <p className="flex items-start gap-2">
-            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-[#1e3a5f]" />
+            <Lock className="h-4 w-4 mt-0.5 shrink-0 text-navy" />
             <span>لا تُنشر أي بيانات إدارية أو داخلية (كالتقييمات والنقاط) في الصفحة العامة.</span>
           </p>
         </CardContent>
@@ -565,7 +565,7 @@ export function SettingsClient({ initialData }: { initialData: VisibilitySetting
           <Button
             type="button"
             size="sm"
-            className="gap-1 bg-[#1e3a5f] hover:bg-[#1e3a5f]/90 text-white"
+            className="gap-1 "
             disabled={isPending || !isDirty}
             aria-disabled={isPending || !isDirty}
             onClick={handleSave}

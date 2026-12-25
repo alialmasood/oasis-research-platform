@@ -18,7 +18,7 @@ export function EmptyChartState({ type = "bar" }: EmptyChartStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center h-full min-h-[300px]">
       <div className="mb-3 rounded-full bg-slate-100 p-3">
-        <Icon className="h-6 w-6 text-slate-400" />
+        <Icon className="h-6 w-6 text-slate-500" />
       </div>
       <p className="text-sm text-slate-500">لا توجد بيانات لعرضها</p>
     </div>

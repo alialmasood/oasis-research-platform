@@ -44,9 +44,9 @@ export function CompactFilter({
 }: CompactFilterProps) {
   return (
     <div className="flex items-center gap-2">
-      <Calendar className="h-4 w-4 text-gray-500" />
+      <Calendar className="h-4 w-4 text-slate-500" />
       <Select value={selectedYear} onValueChange={onYearChange}>
-        <SelectTrigger className="w-[100px] h-8 text-xs border-gray-200">
+        <SelectTrigger className="w-[100px] h-8 text-xs border-slate-200">
           <SelectValue placeholder="السنة" />
         </SelectTrigger>
         <SelectContent>
@@ -59,7 +59,7 @@ export function CompactFilter({
       </Select>
 
       <Select value={selectedMonth} onValueChange={onMonthChange}>
-        <SelectTrigger className="w-[100px] h-8 text-xs border-gray-200">
+        <SelectTrigger className="w-[100px] h-8 text-xs border-slate-200">
           <SelectValue placeholder="الشهر" />
         </SelectTrigger>
         <SelectContent>
@@ -73,7 +73,7 @@ export function CompactFilter({
 
       <Button
         onClick={onApply}
-        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 px-3 text-xs"
+        className="bg-primary hover:bg-blue-700 text-white h-8 px-3 text-xs"
       >
         تطبيق
       </Button>

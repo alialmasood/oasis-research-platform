@@ -131,7 +131,7 @@ export function CvDialog({
               {/* Right Content - Form Sections */}
               <div className="space-y-5">
                 {/* Card 1: معلومات شخصية */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
                   <h3 className="text-sm font-semibold text-slate-900">معلومات شخصية</h3>
                   <p className="text-xs text-slate-500 mt-1">أدخل معلوماتك الشخصية الأساسية</p>
                   
@@ -183,7 +183,7 @@ export function CvDialog({
                         className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
                         dir="ltr"
                       />
-                      <p className="text-[11px] text-slate-400 mt-1 leading-4 text-right">
+                      <p className="text-xs text-slate-500 mt-1 leading-4 text-right">
                         سيتم حساب العمر تلقائياً
                       </p>
                     </div>
@@ -191,7 +191,7 @@ export function CvDialog({
                 </div>
 
                 {/* Card 2: عنوان السكن */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
                   <h3 className="text-sm font-semibold text-slate-900">عنوان السكن</h3>
                   <p className="text-xs text-slate-500 mt-1">أدخل تفاصيل عنوان سكنك</p>
                   

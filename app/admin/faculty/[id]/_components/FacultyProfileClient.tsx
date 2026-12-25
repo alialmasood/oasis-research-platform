@@ -37,7 +37,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
     <div className="space-y-6">
       <Link
         href="/admin/faculty"
-        className="inline-flex items-center gap-1.5 text-sm text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-primary hover:text-blue-700 transition-colors"
       >
         <ArrowRight className="h-4 w-4" />
         العودة إلى سجل التدريسيين
@@ -53,7 +53,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
           displayName={member.displayName}
           showLabel
         />
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-[#2563EB]/20 bg-[#2563EB]/10 sm:mr-auto">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-primary/20 bg-primary/10 sm:mr-auto">
           {member.avatarUrl ? (
             <Image
               src={member.avatarUrl}
@@ -66,7 +66,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
               }
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-lg font-bold text-[#2563EB]">
+            <div className="flex h-full w-full items-center justify-center text-lg font-bold text-primary">
               {member.displayName.slice(0, 2)}
             </div>
           )}
@@ -74,7 +74,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-slate-100 bg-white shadow-lg">
+        <Card className="border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-2 border-b border-slate-100">
             <CardTitle className="text-base text-slate-800">المعلومات الأساسية</CardTitle>
           </CardHeader>
@@ -91,7 +91,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
           </CardContent>
         </Card>
 
-        <Card className="border-slate-100 bg-white shadow-lg">
+        <Card className="border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-2 border-b border-slate-100">
             <CardTitle className="text-base text-slate-800">الانتماء الأكاديمي والإداري</CardTitle>
           </CardHeader>
@@ -109,7 +109,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
         </Card>
       </div>
 
-      <Card className="border-slate-100 bg-white shadow-lg">
+      <Card className="border-slate-100 bg-white shadow-sm">
         <CardHeader className="pb-2 border-b border-slate-100">
           <CardTitle className="text-base text-slate-800">
             الشهادات العلمية ({member.degreesCount})
@@ -122,7 +122,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+                  <TableRow className="bg-navy hover:bg-navy border-0">
                     <TableHead className="text-white font-semibold text-right">الشهادة</TableHead>
                     <TableHead className="text-white font-semibold text-center">السنة</TableHead>
                     <TableHead className="text-white font-semibold text-right">الاختصاص</TableHead>

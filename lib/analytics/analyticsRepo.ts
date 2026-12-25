@@ -214,6 +214,7 @@ function buildInsights(
   filters: AnalyticsFilters
 ): {
   growthText: string;
+  growthTrend: number;
   warningText: string;
   highlightText: string;
   recommendations: string[];
@@ -244,6 +245,7 @@ function buildInsights(
 
   return {
     growthText,
+    growthTrend: yearTrend,
     warningText,
     highlightText,
     recommendations: [

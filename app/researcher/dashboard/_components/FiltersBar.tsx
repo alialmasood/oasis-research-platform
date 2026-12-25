@@ -78,13 +78,13 @@ export function FiltersBar({
             </div>
             <div className="flex-1 min-w-0 grid grid-cols-3 divide-x divide-x-reverse divide-slate-200">
               <div className="min-w-0 px-1.5 py-1.5">
-                <p className="text-[9px] text-slate-500 mb-0.5 px-1">السنة</p>
+                <p className="text-xs text-slate-500 mb-0.5 px-1">السنة</p>
                 <Select
                   value={selectedYear || "all"}
                   onValueChange={onYearChange}
                   disabled={availableYears.length === 0}
                 >
-                  <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-[11px] border-0 bg-transparent shadow-none focus:ring-0">
+                  <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-xs border-0 bg-transparent shadow-none focus:ring-0">
                     <SelectValue placeholder="السنة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -98,13 +98,13 @@ export function FiltersBar({
                 </Select>
               </div>
               <div className="min-w-0 px-1.5 py-1.5">
-                <p className="text-[9px] text-slate-500 mb-0.5 px-1">الشهر</p>
+                <p className="text-xs text-slate-500 mb-0.5 px-1">الشهر</p>
                 <Select
                   value={selectedMonth || "all"}
                   onValueChange={onMonthChange}
                   disabled={availableYears.length === 0 || isAllYears}
                 >
-                  <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-[11px] border-0 bg-transparent shadow-none focus:ring-0">
+                  <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-xs border-0 bg-transparent shadow-none focus:ring-0">
                     <SelectValue placeholder="الشهر" />
                   </SelectTrigger>
                   <SelectContent>
@@ -117,10 +117,10 @@ export function FiltersBar({
                 </Select>
               </div>
               <div className="min-w-0 px-1.5 py-1.5">
-                <p className="text-[9px] text-slate-500 mb-0.5 px-1">النوع</p>
+                <p className="text-xs text-slate-500 mb-0.5 px-1">النوع</p>
                 {onTypeChange ? (
                   <Select value={selectedType} onValueChange={onTypeChange}>
-                    <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-[11px] border-0 bg-transparent shadow-none focus:ring-0">
+                    <SelectTrigger className="h-8 w-full min-w-0 px-1.5 text-xs border-0 bg-transparent shadow-none focus:ring-0">
                       <SelectValue placeholder="النوع" />
                     </SelectTrigger>
                     <SelectContent>
@@ -132,13 +132,13 @@ export function FiltersBar({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <span className="block h-8 px-1.5 text-[11px] leading-8 text-slate-500">—</span>
+                  <span className="block h-8 px-1.5 text-xs leading-8 text-slate-500">—</span>
                 )}
               </div>
             </div>
           </div>
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-2.5 py-1.5">
-            <span className="text-[10px] text-slate-500 truncate">
+            <span className="text-xs text-slate-500 truncate">
               الفترة: سنة {yearLabel} / {monthLabel}
               {onTypeChange ? ` · ${typeLabels[selectedType] ?? "الكل"}` : ""}
             </span>
@@ -155,14 +155,14 @@ export function FiltersBar({
       {/* سطح المكتب: التخطيط الحالي */}
       <div className="hidden md:block w-full overflow-x-auto">
         <div className="flex items-center justify-between gap-2 min-w-max dashboard-filter-row">
-          <div className="flex items-center gap-2 py-1.5 px-1 bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0">
-            <Calendar className="h-3.5 w-3.5 text-gray-500 flex-shrink-0" />
+          <div className="flex items-center gap-2 py-1.5 px-1 bg-slate-50 rounded-lg border border-slate-200 flex-shrink-0">
+            <Calendar className="h-3.5 w-3.5 text-slate-500 flex-shrink-0" />
             <Select
               value={selectedYear || "all"}
               onValueChange={onYearChange}
               disabled={availableYears.length === 0}
             >
-              <SelectTrigger className="w-[120px] h-8 px-3 text-xs border-gray-200">
+              <SelectTrigger className="w-[120px] h-8 px-3 text-xs border-slate-200">
                 <SelectValue placeholder="السنة" />
               </SelectTrigger>
               <SelectContent>
@@ -179,7 +179,7 @@ export function FiltersBar({
               onValueChange={onMonthChange}
               disabled={availableYears.length === 0 || isAllYears}
             >
-              <SelectTrigger className="w-[120px] h-8 px-3 text-xs border-gray-200">
+              <SelectTrigger className="w-[120px] h-8 px-3 text-xs border-slate-200">
                 <SelectValue placeholder="الشهر" />
               </SelectTrigger>
               <SelectContent>
@@ -192,7 +192,7 @@ export function FiltersBar({
             </Select>
             {onTypeChange && (
               <Select value={selectedType} onValueChange={onTypeChange}>
-                <SelectTrigger className="w-[100px] h-8 px-3 text-xs border-gray-200">
+                <SelectTrigger className="w-[100px] h-8 px-3 text-xs border-slate-200">
                   <SelectValue placeholder="النوع" />
                 </SelectTrigger>
                 <SelectContent>

@@ -22,18 +22,18 @@ interface HIndexTableProps {
 export function HIndexTable({ rows }: HIndexTableProps) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500 shadow-lg">
+      <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500 shadow-sm">
         لا يوجد باحثون مسجلون لعرض مؤشر H-Index حالياً
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+    <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <Table className="w-full text-sm">
           <TableHeader>
-            <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+            <TableRow className="bg-navy hover:bg-navy border-0">
               <TableHead className="w-[64px] text-white font-semibold text-center px-3 py-3">
                 #
               </TableHead>
@@ -73,11 +73,11 @@ export function HIndexTable({ rows }: HIndexTableProps) {
                 </TableCell>
                 <TableCell className="text-center px-3 py-3">
                   {row.hIndex == null ? (
-                    <span className="inline-flex min-w-[2.5rem] items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-400 tabular-nums">
+                    <span className="inline-flex min-w-[2.5rem] items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 tabular-nums">
                       —
                     </span>
                   ) : (
-                    <span className="inline-flex min-w-[2.5rem] items-center justify-center rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-sm font-semibold text-[#1e3a8a] tabular-nums">
+                    <span className="inline-flex min-w-[2.5rem] items-center justify-center rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-sm font-semibold text-navy tabular-nums">
                       {row.hIndex}
                     </span>
                   )}
@@ -87,7 +87,7 @@ export function HIndexTable({ rows }: HIndexTableProps) {
           </TableBody>
         </Table>
       </div>
-      <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-2.5 text-[11px] text-slate-500">
+      <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs text-slate-500">
         إجمالي الباحثين: {rows.length.toLocaleString("ar-IQ")} · قيم H-Index ستُربط لاحقاً بمنطق الجلب
       </div>
     </div>

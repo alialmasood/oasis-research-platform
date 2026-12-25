@@ -118,7 +118,7 @@ export function AuditLogsPageClient({
       ) : null}
 
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
+        <h1 className="text-lg md:text-2xl font-bold text-navy">
           سجل العمليات
         </h1>
         <p className="mt-1 text-[13px] text-slate-500">
@@ -136,7 +136,7 @@ export function AuditLogsPageClient({
           </Label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
               aria-hidden
             />
             <Input
@@ -266,18 +266,18 @@ export function AuditLogsPageClient({
                       <p className="text-sm font-medium text-slate-900">
                         {auditActionLabel(row.action)}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {formatSuperAdminDateTime(row.createdAt)}
                       </p>
                     </div>
-                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600">
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600">
                       {auditTargetLabel(row.targetType)}
                     </span>
                   </div>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500" dir="ltr">
+                    <p className="mt-0.5 truncate text-xs text-slate-500" dir="ltr">
                       {row.targetEmail || row.targetId || "—"}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       المنفّذ:{" "}
                       <span className="inline-block max-w-full truncate align-bottom" dir="ltr">
                         {row.actorEmail}

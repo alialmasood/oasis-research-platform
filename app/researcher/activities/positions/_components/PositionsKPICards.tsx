@@ -138,8 +138,8 @@ export function PositionsKPICards({ stats }: { stats: PositionsStats }) {
       label: "آخر 12 شهر",
       value: String(stats.last12Months),
       icon: Calendar,
-      softBg: "bg-green-50",
-      softText: "text-green-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
     {
       label: stats.longestDurationPosition?.title || "أطول مدة",
@@ -147,15 +147,15 @@ export function PositionsKPICards({ stats }: { stats: PositionsStats }) {
         ? formatDurationFromDays(stats.longestDurationDays)
         : "—",
       icon: Clock,
-      softBg: "bg-purple-50",
-      softText: "text-purple-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
     {
       label: stats.topOrganization?.name || "أكثر جهة",
       value: String(stats.topOrganization?.count || 0),
       icon: Award,
-      softBg: "bg-amber-50",
-      softText: "text-amber-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
   ];
 
@@ -172,10 +172,10 @@ export function PositionsKPICards({ stats }: { stats: PositionsStats }) {
                 <Icon className={`h-4 w-4 ${softText}`} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold tabular-nums text-gray-900 leading-none truncate">
+                <div className="text-sm font-bold tabular-nums text-slate-900 leading-none truncate">
                   {value}
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate" title={label}>
+                <p className="mt-1 text-xs text-slate-500 leading-tight truncate" title={label}>
                   {label}
                 </p>
               </div>
@@ -185,48 +185,48 @@ export function PositionsKPICards({ stats }: { stats: PositionsStats }) {
       </div>
 
       <div className="hidden md:grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-4">
-        <Card className="border border-slate-100 border-r-4 border-r-blue-500 bg-white shadow-lg">
+        <Card className="py-0 gap-0 border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-blue-500 p-1.5 rounded-lg flex-shrink-0">
                 <Briefcase className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">
                 {stats.total}
               </div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">إجمالي المناصب</p>
+            <p className="text-xs text-slate-500 leading-tight">إجمالي المناصب</p>
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 border-r-4 border-r-green-500 bg-white shadow-lg">
+        <Card className="py-0 gap-0 border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-green-500 p-1.5 rounded-lg flex-shrink-0">
                 <Calendar className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">
                 {stats.last12Months}
               </div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">آخر 12 شهر</p>
+            <p className="text-xs text-slate-500 leading-tight">آخر 12 شهر</p>
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 border-r-4 border-r-purple-500 bg-white shadow-lg">
+        <Card className="py-0 gap-0 border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-purple-500 p-1.5 rounded-lg flex-shrink-0">
                 <Clock className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-xs sm:text-sm font-black text-gray-900 truncate min-w-0 text-left">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 truncate min-w-0 text-left">
                 {stats.longestDurationPosition
                   ? formatDurationFromDays(stats.longestDurationDays)
                   : "—"}
               </div>
             </div>
             <p
-              className="text-[11px] sm:text-xs text-slate-500 leading-tight line-clamp-1"
+              className="text-xs text-slate-500 leading-tight line-clamp-1"
               title={stats.longestDurationPosition?.title}
             >
               {stats.longestDurationPosition?.title || "أطول مدة"}
@@ -234,18 +234,18 @@ export function PositionsKPICards({ stats }: { stats: PositionsStats }) {
           </CardContent>
         </Card>
 
-        <Card className="border border-slate-100 border-r-4 border-r-amber-500 bg-white shadow-lg">
+        <Card className="py-0 gap-0 border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-amber-500 p-1.5 rounded-lg flex-shrink-0">
                 <Award className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">
                 {stats.topOrganization?.count || 0}
               </div>
             </div>
             <p
-              className="text-[11px] sm:text-xs text-slate-500 leading-tight line-clamp-1"
+              className="text-xs text-slate-500 leading-tight line-clamp-1"
               title={stats.topOrganization?.name}
             >
               {stats.topOrganization?.name || "أكثر جهة"}

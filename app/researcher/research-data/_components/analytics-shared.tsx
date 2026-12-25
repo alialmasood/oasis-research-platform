@@ -391,7 +391,7 @@ export function MetricTile({
               <Icon className="h-4 w-4" />
             </span>
           ) : null}
-          <p className="text-[11px] font-medium leading-snug text-slate-500">{label}</p>
+          <p className="text-xs font-medium leading-snug text-slate-500">{label}</p>
         </div>
         {badge}
       </div>
@@ -403,7 +403,7 @@ export function MetricTile({
         {value == null || value === "" ? "—" : value}
       </p>
       {hint ? (
-        <p className="mt-2 text-[11px] text-slate-400 leading-snug">{hint}</p>
+        <p className="mt-2 text-xs text-slate-500 leading-snug">{hint}</p>
       ) : null}
     </div>
   );
@@ -411,7 +411,7 @@ export function MetricTile({
 
 export function PreviewBadge() {
   return (
-    <Badge variant="outline" className="border-amber-200/80 bg-amber-50 text-amber-800 text-[10px]">
+    <Badge variant="outline" className="border-amber-200/80 bg-amber-50 text-amber-800 text-xs">
       معاينة
     </Badge>
   );
@@ -421,7 +421,7 @@ export function ApprovedBadge() {
   return (
     <Badge
       variant="outline"
-      className="border-emerald-200/80 bg-emerald-50 text-emerald-800 text-[10px]"
+      className="border-emerald-200/80 bg-emerald-50 text-emerald-800 text-xs"
     >
       مؤكد من الباحث
     </Badge>
@@ -444,7 +444,7 @@ export function SourceMark({ source }: { source: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[11px] font-semibold",
+        "inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-semibold",
         m.className
       )}
       dir="ltr"

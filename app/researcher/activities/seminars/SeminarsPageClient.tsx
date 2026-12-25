@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -328,8 +329,8 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الندوة؟")) return;
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه الندوة؟"))) return;
     startTransition(async () => {
       const result = await deleteSeminar(id);
       if (result.error) {
@@ -402,8 +403,8 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-red-600"
-          onClick={() => {
-            if (confirm("هل أنت متأكد من حذف هذه الندوة؟")) {
+          onClick={async () => {
+            if (await confirmDialog("هل أنت متأكد من حذف هذه الندوة؟")) {
               startTransition(async () => {
                 const res = await deleteSeminar(s.id);
                 if (res.error) showToast(res.error, "error");
@@ -429,10 +430,10 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">الندوات</h1>
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">الندوات</h1>
           <p className="hidden md:block text-sm text-slate-500 mt-1">سجّل مشاركاتك في الندوات الأكاديمية</p>
           <p
-            className="text-[11px] md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
+            className="text-xs md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none"
             aria-live="polite"
           >
             {getContextSummary(filteredForDisplay, stats)}
@@ -441,7 +442,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
         <Button
           onClick={() => handleOpenAdd()}
           size="sm"
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
+          className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
         >
           <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
           <span className="md:hidden">إضافة</span>
@@ -451,14 +452,14 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
 
       <SeminarsKPICards stats={stats} />
 
-      <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
+      <div hidden={stats.total === 0}>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
 
         {/* موبايل: تخطيط متناسق */}
         <div className="md:hidden space-y-2">
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب السنة</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -480,7 +481,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
           <div className="grid grid-cols-2 gap-2">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   نوع المشاركة
                 </CardTitle>
               </CardHeader>
@@ -504,7 +505,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   الجهات المستفيدة
                 </CardTitle>
               </CardHeader>
@@ -528,7 +529,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
 
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">المشاركة عبر الزمن</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">المشاركة عبر الزمن</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -550,9 +551,9 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
 
         {/* حاسوب: التخطيط السابق */}
         <div className="hidden md:grid grid-cols-12 gap-4">
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-4">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-4">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">نوع المشاركة</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">نوع المشاركة</CardTitle>
             </CardHeader>
             <CardContent className="h-[320px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -578,9 +579,9 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
             </CardContent>
           </Card>
 
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-8">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-8">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">عدد الندوات حسب السنة</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">عدد الندوات حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="h-[320px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -612,9 +613,9 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
             </CardContent>
           </Card>
 
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-6">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-6">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">أكثر الجهات المستفيدة</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">أكثر الجهات المستفيدة</CardTitle>
             </CardHeader>
             <CardContent className="h-[280px] flex flex-col">
               <div className="flex-1 min-h-0">
@@ -640,9 +641,9 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
             </CardContent>
           </Card>
 
-          <Card className="border-slate-100 bg-white shadow-lg col-span-12 lg:col-span-6">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-12 lg:col-span-6">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">نوع المشاركة عبر الزمن</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">نوع المشاركة عبر الزمن</CardTitle>
               <p className="text-xs text-slate-500 mt-1">محاضر vs مشترك — مفيد للتقييم العلمي وملف الترقيات</p>
             </CardHeader>
             <CardContent className="h-[280px] flex flex-col">
@@ -672,18 +673,18 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
       </div>
 
       {seminars.length > 0 && (
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg border-l-4 border-l-blue-500 gap-0 overflow-hidden rounded-xl">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
           <CardContent className="p-2.5 md:p-4">
             <div className="flex items-center justify-between gap-2 md:gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 md:gap-2 mb-1 md:mb-2">
                   <Calendar className="h-3.5 w-3.5 md:h-4 md:w-4 text-blue-600 flex-shrink-0" />
-                  <span className="text-[10px] md:text-xs font-medium text-slate-500">آخر ندوة مضافة</span>
+                  <span className="text-xs font-medium text-slate-500">آخر ندوة مضافة</span>
                 </div>
                 <h3 className="text-xs md:text-base font-semibold text-slate-900 mb-0.5 md:mb-1 line-clamp-1" dir="rtl">
                   {seminars[0].title}
                 </h3>
-                <p className="text-[10px] md:text-sm text-slate-600 truncate">
+                <p className="text-xs md:text-sm text-slate-600 truncate">
                   {[formatDate(seminars[0].date), seminars[0].beneficiary].join(" · ")}
                 </p>
               </div>
@@ -691,7 +692,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                 variant="outline"
                 size="sm"
                 onClick={() => handleView(seminars[0])}
-                className="flex-shrink-0 h-8 px-2.5 text-[11px] md:text-sm"
+                className="flex-shrink-0 h-8 px-2.5 text-xs md:text-sm"
               >
                 <Eye className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
                 عرض
@@ -701,7 +702,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
         </Card>
       )}
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">جدول الندوات</div>
@@ -709,7 +710,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -719,7 +720,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -736,9 +737,9 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                 placeholder="بحث..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-[11px] px-2"
+                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-xs px-2"
               />
-              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-[11px] shrink-0">
+              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-xs shrink-0">
                 بحث
               </Button>
             </div>
@@ -751,7 +752,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                     loadSeminars({ beneficiary: v });
                   }}
                 >
-                  <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="الجهة">
+                  <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="الجهة">
                     <SelectValue placeholder="الجهة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -771,7 +772,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                   loadSeminars({ participationType: v });
                 }}
               >
-                <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="المشاركة">
+                <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="المشاركة">
                   <SelectValue placeholder="المشاركة" />
                 </SelectTrigger>
                 <SelectContent>
@@ -788,7 +789,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                     loadSeminars({ year: v });
                   }}
                 >
-                  <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="السنة">
+                  <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="السنة">
                     <SelectValue placeholder="السنة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -897,7 +898,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
           {filteredForDisplay.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 md:py-20 px-4 md:px-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
               <div className="rounded-full bg-white border border-slate-200 p-4 md:p-6 mb-3 md:mb-5 shadow-sm">
-                <Presentation className="h-8 w-8 md:h-14 md:w-14 text-slate-400" />
+                <Presentation className="h-8 w-8 md:h-14 md:w-14 text-slate-500" />
               </div>
               <h3 className="text-sm md:text-xl font-semibold text-slate-800 mb-1 md:mb-2 text-center">
                 {search || beneficiaryFilter !== "__all__" || participationFilter !== "__all__" || yearFilter !== "__all__"
@@ -913,7 +914,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                 <Button
                   onClick={() => handleOpenAdd()}
                   size="sm"
-                  className="md:h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl shadow-sm"
+                  className="md:h-11 bg-primary hover:bg-blue-700 text-white rounded-xl shadow-sm"
                 >
                   <Plus className="h-4 w-4 md:h-5 md:w-5 ml-1 md:ml-2" />
                   إضافة أول ندوة
@@ -922,7 +923,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
             </div>
           ) : (
             <>
-              <div className="hidden md:block rounded-2xl border border-slate-100 overflow-hidden">
+              <div className="hidden md:block rounded-xl border border-slate-100 overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <colgroup>
@@ -998,7 +999,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                                 </span>
                               )
                             ) : (
-                              <span className="text-slate-400 text-xs">—</span>
+                              <span className="text-slate-500 text-xs">—</span>
                             )}
                           </TableCell>
                         </TableRow>
@@ -1023,7 +1024,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                         <p className="text-[12px] font-semibold text-slate-900 line-clamp-1 leading-snug">
                           {s.title}
                         </p>
-                        <p className="text-[10px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {[
                             formatDate(s.date),
                             participationLabels[s.participationType],
@@ -1037,15 +1038,15 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                     </div>
                     <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">المكان</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate">{s.location || "—"}</p>
+                        <p className="text-xs text-slate-500">المكان</p>
+                        <p className="text-xs font-medium text-slate-800 truncate">{s.location || "—"}</p>
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">الوصف</p>
+                        <p className="text-xs text-slate-500">الوصف</p>
                         {s.description ? (
                           <button
                             type="button"
-                            className="text-[11px] font-medium text-blue-600 truncate block w-full text-right"
+                            className="text-xs font-medium text-blue-600 truncate block w-full text-right"
                             onClick={() => {
                               setViewingSeminar(s);
                               setIsDetailsOpen(true);
@@ -1054,7 +1055,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
                             عرض التفاصيل
                           </button>
                         ) : (
-                          <p className="text-[11px] text-slate-400">—</p>
+                          <p className="text-xs text-slate-500">—</p>
                         )}
                       </div>
                     </div>
@@ -1171,7 +1172,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
               <Button type="button" variant="outline" size="sm" className="h-9" onClick={handleCloseAdd}>
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] h-9">
+              <Button type="submit" size="sm" disabled={isPending} className="bg-primary hover:bg-blue-700 h-9">
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : editingSeminar ? (
@@ -1201,7 +1202,7 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
               <h3 className="text-sm md:text-lg font-semibold text-slate-900 line-clamp-2" dir="rtl">
                 {viewingSeminar.title}
               </h3>
-              <p className="text-[11px] md:text-xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 {[
                   participationLabels[viewingSeminar.participationType],
                   formatDate(viewingSeminar.date),
@@ -1209,20 +1210,20 @@ export function SeminarsPageClient({ initialSeminars }: SeminarsPageClientProps)
               </p>
               <div className="grid grid-cols-2 gap-1.5 md:hidden">
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">الجهة المستفيدة</p>
+                  <p className="text-xs text-slate-500">الجهة المستفيدة</p>
                   <p className="text-xs font-semibold text-slate-900 truncate" dir="rtl">
                     {viewingSeminar.beneficiary}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">المكان</p>
+                  <p className="text-xs text-slate-500">المكان</p>
                   <p className="text-xs font-semibold text-slate-900 truncate" dir="rtl">
                     {viewingSeminar.location}
                   </p>
                 </div>
                 {viewingSeminar.description && (
                   <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                    <p className="text-[10px] text-slate-400">الوصف</p>
+                    <p className="text-xs text-slate-500">الوصف</p>
                     <p className="text-xs font-medium text-slate-900 whitespace-pre-wrap" dir="rtl">
                       {viewingSeminar.description}
                     </p>

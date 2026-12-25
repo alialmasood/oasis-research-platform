@@ -7,16 +7,16 @@ import {
 } from "@/lib/research/externalProfileMetrics";
 import {
   normalizeDoi,
-  normalizeTitle,
   titleYearKey,
 } from "@/lib/research/intelligence/normalize";
+import { groupPublications } from "@/lib/research/publicationDedupe";
 import { cacheExtractedCount } from "@/lib/research/extractedPublications";
 import {
   filterExtractedOnly,
   type ExtractedPublication,
   type PublicationSourceKind,
 } from "@/lib/research/extractedPublicationsShared";
-import { isResearchGateSourceEnabled } from "./flags";
+import { isGoogleScholarSourceEnabled, isResearchGateSourceEnabled } from "./flags";
 import { readAllSourceCaches, toSourceView } from "./cache";
 import type {
   GoogleScholarPayload,
@@ -30,6 +30,7 @@ function activeSources(): IndependentSource[] {
   const sources: IndependentSource[] = [
     "ORCID",
     "SCOPUS",
+    "OPENALEX",
     "GOOGLE_SCHOLAR",
   ];
   if (isResearchGateSourceEnabled()) {
@@ -42,7 +43,21 @@ type ActiveSource =
   | "ORCID"
   | "SCOPUS"
   | "RESEARCHGATE"
+  | "OPENALEX"
   | "GOOGLE_SCHOLAR";
+
+const INVALID_LINK_MESSAGE: Record<ActiveSource, string> = {
+  ORCID:
+    "رابط ORCID المحفوظ غير صالح. الصيغة الصحيحة: https://orcid.org/0000-0000-0000-0000",
+  SCOPUS:
+    "رابط Scopus المحفوظ لا يحتوي Author ID. افتح صفحة المؤلف وانسخ رابطها، مثل: https://www.scopus.com/authid/detail.uri?authorId=…",
+  OPENALEX:
+    "رابط ORCID المحفوظ غير صالح، وهو مطلوب لجلب مؤشرات OpenAlex.",
+  RESEARCHGATE:
+    "رابط ResearchGate المحفوظ غير صالح. الصيغة الصحيحة: https://www.researchgate.net/profile/…",
+  GOOGLE_SCHOLAR:
+    "رابط Google Scholar المحفوظ ليس رابط ملف باحث. الصيغة الصحيحة: https://scholar.google.com/citations?user=…",
+};
 
 export async function readIndependentSourceProfiles(userId: string): Promise<{
   sources: SourceProfileView[];
@@ -71,17 +86,41 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
   const currentIds: Record<ActiveSource, string | null> = {
     ORCID: extractOrcid(links.orcid),
     SCOPUS: extractScopusAuthorId(links.scopus),
+    OPENALEX: extractOrcid(links.orcid),
     RESEARCHGATE: extractResearchGateProfileSlug(links.researchGate),
     GOOGLE_SCHOLAR: extractGoogleScholarUserId(links.googleScholar),
+  };
+
+  const rawLinks: Record<ActiveSource, string | null> = {
+    ORCID: links.orcid,
+    SCOPUS: links.scopus,
+    OPENALEX: links.orcid,
+    RESEARCHGATE: links.researchGate,
+    GOOGLE_SCHOLAR: links.googleScholar,
   };
 
   const rows = await readAllSourceCaches(userId);
   const freshMap = new Map(rows.map((r) => [r.source, r]));
 
-  const sources: SourceProfileView[] = activeSources().map((source) => {
+  const views: SourceProfileView[] = activeSources().map((source) => {
     const key = source as ActiveSource;
     const row = freshMap.get(source) ?? null;
     const view = toSourceView(row, currentIds[key]);
+    // الرابط محفوظ لكن لا يمكن استخراج المعرّف منه — ليس "لم تتم الإضافة".
+    if (!currentIds[key] && rawLinks[key]?.trim()) {
+      return {
+        source,
+        externalId: null,
+        profileUrl: null,
+        status: "MISSING_LINK",
+        syncing: false,
+        fetchedAt: null,
+        expiresAt: null,
+        errorCode: "INVALID_LINK",
+        errorMessage: INVALID_LINK_MESSAGE[key],
+        payload: null,
+      };
+    }
     if (view) return { ...view, source };
     return {
       source,
@@ -99,6 +138,14 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
     };
   });
 
+  // المصدر المعطّل يبقى فقط إن كانت له بحوث محفوظة تُعرض في القوائم الموحّدة.
+  const sources = views.filter(
+    (v) =>
+      v.source !== "GOOGLE_SCHOLAR" ||
+      isGoogleScholarSourceEnabled() ||
+      v.payload !== null
+  );
+
   return { sources, links };
 }
 
@@ -108,22 +155,12 @@ export async function getOrcidWorksFromCache(
   const { sources } = await readIndependentSourceProfiles(userId);
   const orcid = sources.find((s) => s.source === "ORCID");
   if (!orcid?.payload || orcid.payload.source !== "ORCID") return null;
-  if (orcid.status === "STALE" || orcid.externalId !== orcid.payload.externalId) {
-    return null;
-  }
+  if (orcid.externalId !== orcid.payload.externalId) return null;
   return orcid.payload;
 }
 
-function mergeExtractedLists(
-  lists: ExtractedPublication[][]
-): ExtractedPublication[] {
-  const byDoi = new Map<string, ExtractedPublication>();
-  const byTitle = new Map<string, ExtractedPublication>();
-
-  const mergeInto = (
-    existing: ExtractedPublication,
-    item: ExtractedPublication
-  ): ExtractedPublication => ({
+function mergeGroup(group: ExtractedPublication[]): ExtractedPublication {
+  return group.reduce((existing, item) => ({
     ...existing,
     title:
       existing.title.length >= item.title.length ? existing.title : item.title,
@@ -135,44 +172,7 @@ function mergeExtractedLists(
     url: existing.url ?? item.url,
     sources: Array.from(new Set([...existing.sources, ...item.sources])),
     categories: Array.from(new Set([...existing.categories, ...item.categories])),
-  });
-
-  for (const list of lists) {
-    for (const item of list) {
-      if (!item.title?.trim()) continue;
-      const doi = normalizeDoi(item.doi);
-      if (doi) {
-        const existing = byDoi.get(doi);
-        byDoi.set(doi, existing ? mergeInto(existing, { ...item, doi }) : { ...item, doi });
-        continue;
-      }
-      const key = titleYearKey(item.title, item.year);
-      if (!normalizeTitle(item.title)) continue;
-      const existing = byTitle.get(key);
-      byTitle.set(key, existing ? mergeInto(existing, item) : { ...item });
-    }
-  }
-
-  // اربط تطابق العنوان مع DOI إن وُجد DOI لاحقاً على نفس المفتاح
-  for (const [key, item] of byTitle) {
-    const doi = normalizeDoi(item.doi);
-    if (!doi) continue;
-    const existing = byDoi.get(doi);
-    if (existing) {
-      byDoi.set(doi, mergeInto(existing, item));
-      byTitle.delete(key);
-    } else {
-      byDoi.set(doi, { ...item, doi });
-      byTitle.delete(key);
-    }
-  }
-
-  return [...byDoi.values(), ...byTitle.values()].sort((a, b) => {
-    const ya = a.year ?? 0;
-    const yb = b.year ?? 0;
-    if (yb !== ya) return yb - ya;
-    return a.title.localeCompare(b.title, "ar");
-  });
+  }));
 }
 
 function fromOrcidPayload(payload: OrcidPayload): ExtractedPublication[] {
@@ -221,7 +221,7 @@ function fromGoogleScholarPayload(
 
 /**
  * منشورات مستخرجة من ORCID + Scopus + Google Scholar
- * مع إزالة التكرار (DOI ثم العنوان+السنة) واستبعاد ما يطابق البحوث اليدوية.
+ * مع إزالة التكرار (DOI ثم العنوان) واستبعاد ما يطابق البحوث اليدوية.
  */
 export async function getOrcidExtractedPublicationsForPlatform(
   userId: string
@@ -236,7 +236,8 @@ export async function getOrcidExtractedPublicationsForPlatform(
 
   const lists: ExtractedPublication[][] = [];
   for (const view of sources) {
-    if (!view.payload || view.status === "STALE") continue;
+    // STALE = انتهت مدة التخزين فقط. بيانات معرّف سابق تُحجب أصلاً في toSourceView.
+    if (!view.payload) continue;
     if (view.payload.source === "ORCID") {
       lists.push(fromOrcidPayload(view.payload));
     } else if (view.payload.source === "SCOPUS") {
@@ -246,8 +247,6 @@ export async function getOrcidExtractedPublicationsForPlatform(
     }
   }
 
-  const merged = mergeExtractedLists(lists);
-
   const manualDois = new Set(
     manual
       .map((r) => normalizeDoi(r.doi))
@@ -256,6 +255,28 @@ export async function getOrcidExtractedPublicationsForPlatform(
   const manualTitles = new Set(
     manual.map((r) => titleYearKey(r.title, r.year)).filter((k) => !k.startsWith("::"))
   );
+
+  type Entry =
+    | { manual: true; row: (typeof manual)[number] }
+    | { manual: false; row: ExtractedPublication };
+  const entries: Entry[] = [
+    ...manual.map((row) => ({ manual: true as const, row })),
+    ...lists
+      .flat()
+      .filter((row) => row.title?.trim())
+      .map((row) => ({ manual: false as const, row })),
+  ];
+  const merged = groupPublications(entries, (e) => ({
+    title: e.row.title,
+    year: e.row.year,
+    doi: e.row.doi,
+  }))
+    .filter((group) => !group.some((e) => e.manual))
+    .map((group) => mergeGroup(group.map((e) => e.row as ExtractedPublication)))
+    .sort(
+      (a, b) =>
+        (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, "ar")
+    );
 
   const items = filterExtractedOnly(
     merged.filter((item) => {

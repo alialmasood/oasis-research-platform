@@ -23,12 +23,14 @@ import {
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { MobileSidebar } from "./MobileSidebar";
+import { peerAffiliationLabel } from "@/lib/entities";
 
 interface HeaderProps {
   userName: string;
   nameHonorific?: string | null;
   /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
   entity?: string | null;
+  department?: string | null;
   avatarUrl: string | null;
   activityCounts?: {
     research?: number;
@@ -65,6 +67,8 @@ const pageTitles: Record<string, string> = {
   "/researcher/activities/field-visits": "الزيارات الميدانية",
   "/researcher/documents": "الوثائق",
   "/researcher/evaluation": "التقييم والنقاط",
+  "/researcher/analytics": "التحليلات الزمنية",
+  "/researcher/form-21": "استمارة رقم 21",
   "/researcher/comparison": "المقارنات",
   "/researcher/cv": "السيرة الذاتية",
   "/researcher/cv/edit": "تعديل السيرة الذاتية",
@@ -92,6 +96,7 @@ export function Header({
   userName,
   nameHonorific,
   entity,
+  department,
   avatarUrl,
   activityCounts,
 }: HeaderProps) {
@@ -136,7 +141,7 @@ export function Header({
   };
 
   return (
-    <header className="border-b border-gray-200/60 bg-white/95 backdrop-blur-md shadow-sm w-full flex-shrink-0 pt-[env(safe-area-inset-top,0px)] md:bg-white/80 md:pt-0">
+    <header className="border-b border-slate-200/60 bg-white/95 backdrop-blur-md shadow-sm w-full flex-shrink-0 pt-[env(safe-area-inset-top,0px)] md:bg-white/80 md:pt-0">
       <div className="flex h-14 md:h-16 items-center justify-between gap-2 md:gap-4 px-3 md:px-6 w-full">
         {/* موبايل: زر القائمة + عنوان الصفحة بجانب بعض. حاسوب: العنوان فقط (القائمة مخفية) */}
         <div className="flex items-center gap-1.5 md:gap-4 min-w-0">
@@ -167,20 +172,28 @@ export function Header({
               />
             </SheetContent>
           </Sheet>
-          <h1 className="text-base md:text-lg font-semibold text-gray-900 truncate leading-none">
+          <p className="truncate text-base font-semibold leading-normal text-navy md:text-sm md:font-medium md:text-slate-600">
+            <span className="hidden md:inline">
+              {(pathname ?? "").startsWith("/researcher/activities/")
+                ? "النشاطات الأكاديمية"
+                : "واحة الباحث"}
+              <span className="mx-2 text-slate-300" aria-hidden>
+                /
+              </span>
+            </span>
             {pageTitle}
-          </h1>
+          </p>
         </div>
 
         {/* Right Section */}
         <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
           {/* Search (Desktop) */}
           <div className="hidden md:flex relative max-w-[14rem] lg:max-w-xs min-w-0">
-            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               type="search"
               placeholder="بحث..."
-              className="pr-10 h-9 w-full lg:w-64 border-gray-200 focus:border-[#2563EB] focus:ring-[#2563EB]/20"
+              className="pr-10 h-9 w-full lg:w-64 border-slate-200 focus:border-primary focus:ring-primary/20"
             />
           </div>
 
@@ -190,7 +203,7 @@ export function Header({
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative text-gray-600 hover:text-gray-900"
+                className="relative text-slate-600 hover:text-slate-900"
                 aria-label="المتصلون"
               >
                 <Users className="h-5 w-5" />
@@ -211,7 +224,7 @@ export function Header({
                 <p className="text-sm font-semibold text-slate-900">
                   المتصلون حالياً
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {onlineLoading && onlineCount === 0
                     ? "جاري التحديث…"
                     : onlineCount > 0
@@ -225,7 +238,12 @@ export function Header({
                     لا يوجد باحثون متصلون حالياً
                   </p>
                 ) : (
-                  onlineUsers.map((u) => (
+                  onlineUsers.map((u) => {
+                    const affiliation = peerAffiliationLabel(
+                      { entity, department },
+                      { entity: u.entity, department: u.department }
+                    );
+                    return (
                     <div
                       key={u.id}
                       className="flex items-start gap-2.5 px-3 py-2.5 hover:bg-slate-50"
@@ -235,16 +253,24 @@ export function Header({
                         aria-hidden
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-slate-900 truncate">
-                          {u.fullName}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="text-sm font-medium text-slate-900 truncate">
+                            {u.fullName}
+                          </p>
+                          {affiliation ? (
+                            <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-800">
+                              {affiliation}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-xs text-slate-500 truncate">
                           {[u.entity, u.department].filter(Boolean).join(" · ") ||
                             "—"}
                         </p>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </DropdownMenuContent>
@@ -256,7 +282,7 @@ export function Header({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center gap-2 h-9 px-2">
-                <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#2563EB]/10 overflow-hidden">
+                <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 overflow-hidden">
                   {avatarUrl ? (
                     <Image
                       src={avatarUrl}
@@ -269,10 +295,10 @@ export function Header({
                       }
                     />
                   ) : (
-                    <User className="h-4 w-4 text-[#2563EB]" />
+                    <User className="h-4 w-4 text-primary" />
                   )}
                 </div>
-                <span className="hidden md:block text-sm font-medium text-gray-700">
+                <span className="hidden md:block text-sm font-medium text-slate-700">
                   {userName}
                 </span>
               </Button>
@@ -281,7 +307,7 @@ export function Header({
               <DropdownMenuLabel>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{userName}</span>
-                  <span className="text-xs text-gray-500 truncate">
+                  <span className="text-xs text-slate-500 truncate">
                     {entity?.trim() || "باحث"}
                   </span>
                 </div>

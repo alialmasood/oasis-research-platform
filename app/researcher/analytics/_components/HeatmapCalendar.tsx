@@ -34,19 +34,19 @@ export function HeatmapCalendar({ heatmap }: HeatmapCalendarProps) {
         <div className="space-y-2 md:space-y-4">
           <div className="grid grid-cols-2 gap-1.5 md:gap-3">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-2.5 py-2 md:px-3.5 md:py-3 min-h-[64px] h-full">
-              <p className="text-[10px] md:text-xs text-slate-500">أكثر الأشهر نشاطًا</p>
+              <p className="text-xs text-slate-500">أكثر الأشهر نشاطًا</p>
               <p className="text-xs md:text-sm font-semibold text-slate-900 mt-1 truncate">
                 {mostActive && mostActive.value > 0 ? `${mostActive.label} (${mostActive.value})` : "—"}
               </p>
             </div>
             <div className="rounded-xl border border-rose-200 bg-rose-50/50 px-2.5 py-2 md:px-3.5 md:py-3 min-h-[64px] h-full">
-              <p className="text-[10px] md:text-xs text-slate-500">أشهر الركود</p>
+              <p className="text-xs text-slate-500">أشهر الركود</p>
               <p className="text-xs md:text-sm font-semibold text-slate-900 mt-1 truncate">
                 {leastActive ? `${leastActive.label} (${leastActive.value})` : "—"}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-[10px] md:text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-1.5 md:gap-2">
               <span className="h-2.5 w-2.5 md:h-3 md:w-3 rounded-sm border border-slate-100 bg-blue-200" />
               نشاط منخفض
@@ -67,7 +67,7 @@ export function HeatmapCalendar({ heatmap }: HeatmapCalendarProps) {
                 title={`${cell.label} — ${cell.value} أنشطة`}
                 className={`h-8 md:h-10 rounded-md border border-slate-100 ${getIntensity(cell.value, max)}`}
               >
-                <div className="text-[8px] md:text-[10px] text-slate-700 text-center pt-1.5 md:pt-2 truncate px-0.5">
+                <div className="text-[8px] md:text-xs text-slate-700 text-center pt-1.5 md:pt-2 truncate px-0.5">
                   {cell.label}
                 </div>
               </div>

@@ -20,7 +20,7 @@ export function AdminNavGroup({ group, onNavigate }: AdminNavGroupProps) {
     <div className="space-y-0.5">
       <AdminNavItem href={group.href} label={group.label} icon={group.icon} />
       {isSectionActive && (
-        <div className="mr-4 mr-[1.125rem] border-r border-gray-200 pr-2 space-y-0.5">
+        <div className="mr-4 mr-[1.125rem] border-r border-slate-200 pr-2 space-y-0.5">
           {group.children.map((child) => (
             <AdminNavSubItem key={child.href} item={child} onNavigate={onNavigate} />
           ))}

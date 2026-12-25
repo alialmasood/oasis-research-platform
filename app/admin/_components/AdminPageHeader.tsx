@@ -11,9 +11,9 @@ export function AdminPageHeader({
 }: AdminPageHeaderProps) {
   return (
     <div>
-      <p className="text-sm text-[#2563EB] font-medium mb-1">{subtitle}</p>
+      <p className="text-sm text-primary font-medium mb-1">{subtitle}</p>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 shrink-0">{title}</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy shrink-0">{title}</h1>
         {description && (
           <>
             <span className="text-slate-300 font-light hidden sm:inline" aria-hidden>

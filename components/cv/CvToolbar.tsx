@@ -115,7 +115,7 @@ export function CvToolbar({
     ) : null;
 
   const mobileBtn =
-    "inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-0.5 px-1 text-[10px] font-semibold leading-tight";
+    "inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-0.5 px-1 text-[11px] font-semibold leading-tight";
   const BackIcon = locale === "en" ? ArrowLeft : ArrowRight;
 
   return (
@@ -131,7 +131,7 @@ export function CvToolbar({
             {publicUrl ? (
               <a
                 href={publicUrl}
-                className="block truncate text-[11px] font-medium text-[#2563EB] underline"
+                className="block truncate text-xs font-medium text-[#2563EB] underline"
                 title={publicUrl}
               >
                 <span className="text-slate-500 no-underline">
@@ -186,7 +186,7 @@ export function CvToolbar({
                 className={mobileBtn}
                 onClick={handleWhatsApp}
               >
-                {locale === "en" ? "WA" : "واتساب"}
+                {locale === "en" ? "WhatsApp" : "واتساب"}
               </Button>
               <Button
                 type="button"
@@ -195,7 +195,7 @@ export function CvToolbar({
                 className={mobileBtn}
                 onClick={handleTelegram}
               >
-                {locale === "en" ? "TG" : "تيليجرام"}
+                {locale === "en" ? "Telegram" : "تيليجرام"}
               </Button>
               <Button
                 type="button"
@@ -229,7 +229,7 @@ export function CvToolbar({
           <BackIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {locale === "en" ? "Back" : "رجوع"}
         </Button>
-        {localeSwitch ? <div className="mr-1">{localeSwitch}</div> : null}
+        {localeSwitch ? <div className="me-1">{localeSwitch}</div> : null}
 
         <Button type="button" size="sm" className="h-8 px-3 text-xs font-semibold" onClick={handlePrint}>
           {locale === "en" ? "Print" : "طباعة"}

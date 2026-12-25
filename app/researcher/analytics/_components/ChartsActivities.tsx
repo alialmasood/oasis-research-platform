@@ -56,7 +56,7 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
     return (
       <>
         <div className="md:hidden rounded-xl border border-slate-100 bg-white shadow-sm h-[168px]" />
-        <div className="hidden md:block rounded-2xl border border-slate-100 bg-white shadow-lg h-[280px]" />
+        <div className="hidden md:block rounded-xl border border-slate-100 bg-white shadow-sm h-[280px]" />
       </>
     );
   }
@@ -67,7 +67,7 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
         <Button
           size="sm"
           variant={view === "area" ? "default" : "ghost"}
-          className="h-7 rounded-md px-2 text-[10px]"
+          className="h-7 rounded-md px-2 text-xs"
           onClick={() => setView("area")}
         >
           Area
@@ -75,7 +75,7 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
         <Button
           size="sm"
           variant={view === "bar" ? "default" : "ghost"}
-          className="h-7 rounded-md px-2 text-[10px]"
+          className="h-7 rounded-md px-2 text-xs"
           onClick={() => setView("bar")}
         >
           Bar
@@ -115,13 +115,13 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
           </div>
           <div>
             <p className="text-xs md:text-sm font-medium text-slate-700">لا توجد بيانات نشاط للفترة المحددة.</p>
-            <p className="text-[10px] md:text-xs text-slate-500 mt-1">أضف مؤتمرات أو ورش عمل لتظهر البيانات هنا.</p>
+            <p className="text-xs text-slate-500 mt-1">أضف مؤتمرات أو ورش عمل لتظهر البيانات هنا.</p>
           </div>
           <div className="flex flex-wrap gap-1.5 md:gap-2">
-            <Button asChild size="sm" className="h-8 text-[10px] md:text-sm md:h-9">
+            <Button asChild size="sm" className="h-8 text-xs md:text-sm md:h-9">
               <Link href="/researcher/activities/conferences?add=1">إضافة مؤتمر</Link>
             </Button>
-            <Button asChild variant="outline" size="sm" className="h-8 text-[10px] md:text-sm md:h-9">
+            <Button asChild variant="outline" size="sm" className="h-8 text-xs md:text-sm md:h-9">
               <Link href="/researcher/activities/workshops?add=1">إضافة ورشة</Link>
             </Button>
           </div>
@@ -171,7 +171,7 @@ export function ChartsActivities({ timeline }: ChartsActivitiesProps) {
               )}
             </ResponsiveContainer>
           </div>
-          {summary ? <p className="text-[10px] md:text-sm text-slate-600 line-clamp-2 md:line-clamp-none">{summary}</p> : null}
+          {summary ? <p className="text-xs md:text-sm text-slate-600 line-clamp-2 md:line-clamp-none">{summary}</p> : null}
         </div>
       )}
     </SectionCard>

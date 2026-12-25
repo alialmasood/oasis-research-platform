@@ -58,12 +58,12 @@ function CellValue({
     <span className="break-all tabular-nums font-medium text-slate-800" dir="ltr">
       {fmtNum(cell.value)}
       {incomplete ? (
-        <span className="ms-1 text-[10px] font-normal text-amber-700">
+        <span className="ms-1 text-xs font-normal text-amber-700">
           ({COMPLETENESS_LABELS[cell.completeness!] ?? cell.completeness} — غير نهائي)
         </span>
       ) : null}
       {unofficial ? (
-        <span className="ms-1 text-[10px] font-normal text-slate-400">غير رسمي</span>
+        <span className="ms-1 text-xs font-normal text-slate-500">غير رسمي</span>
       ) : null}
     </span>
   );
@@ -105,14 +105,14 @@ function SourceCard({
                 {sourceLabel(source)}
               </CardTitle>
               {isOasis ? (
-                <p className="text-[10px] text-slate-500">محسوب محلياً · مرجع OpenAlex</p>
+                <p className="text-xs text-slate-500">محسوب محلياً · مرجع OpenAlex</p>
               ) : null}
               {isScopus ? (
-                <p className="text-[10px] text-amber-700">المؤشرات المحلية غير رسمية</p>
+                <p className="text-xs text-amber-700">المؤشرات المحلية غير رسمية</p>
               ) : null}
             </div>
           </div>
-          <Badge variant="outline" className={cn("shrink-0 text-[10px]", availabilityTone(availability))}>
+          <Badge variant="outline" className={cn("shrink-0 text-xs", availabilityTone(availability))}>
             {availability ? AVAILABILITY_LABELS[availability] ?? availability : "غير مربوط"}
           </Badge>
         </div>
@@ -128,16 +128,16 @@ function SourceCard({
                   key={k}
                   className="rounded-lg border border-slate-100 bg-slate-50/40 px-2.5 py-2"
                 >
-                  <p className="text-[11px] font-medium text-slate-500">{METRIC_LABELS[k]}</p>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
+                  <p className="text-xs font-medium text-slate-500">{METRIC_LABELS[k]}</p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 text-xs">
                     <div className="min-w-0">
-                      <p className="text-slate-400">{isOasis ? "—" : "رسمي"}</p>
+                      <p className="text-slate-500">{isOasis ? "—" : "رسمي"}</p>
                       <div className="mt-0.5">
                         <CellValue cell={data?.providerReported?.[k]} />
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-slate-400">محلي</p>
+                      <p className="text-slate-500">محلي</p>
                       <div className="mt-0.5">
                         <CellValue cell={data?.locallyCalculated?.[k]} unofficial={isScopus} />
                       </div>
@@ -193,7 +193,7 @@ function SourceCard({
             {detailsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </Button>
           {detailsOpen ? (
-            <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50/50 px-2.5 py-2 text-[11px]">
+            <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50/50 px-2.5 py-2 text-xs">
               <dt className="text-slate-500">آخر نجاح</dt>
               <dd className="break-all text-slate-700 tabular-nums" dir="ltr" style={{ textAlign: "right" }}>
                 {fmtDate(state?.lastSuccessfulSyncAt)}
@@ -207,7 +207,7 @@ function SourceCard({
         </div>
 
         {userError ? (
-          <p className="rounded-md border border-amber-100 bg-amber-50/70 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-900">
+          <p className="rounded-md border border-amber-100 bg-amber-50/70 px-2.5 py-1.5 text-xs leading-relaxed text-amber-900">
             {userError}
           </p>
         ) : null}
@@ -223,7 +223,7 @@ export function SourcesPanel({ sources, sourceStates }: SourcesPanelProps) {
   return (
     <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden pb-2">
       <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-600">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
         <p className="leading-relaxed">
           تُعرض أرقام كل مصدر بشكل منفصل دون خلط الاستشهادات. «—» تعني غير متاح وليست صفراً.
           المؤشرات ذات اكتمال جزئي تُعرض كغير نهائية.

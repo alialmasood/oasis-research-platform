@@ -1,5 +1,7 @@
+import { requireAdminPage } from "@/lib/auth/pageGuards";
 import { ManageNotificationsClient } from "./ManageNotificationsClient";
 
-export default function AdminNotificationsManagePage() {
+export default async function AdminNotificationsManagePage() {
+  await requireAdminPage();
   return <ManageNotificationsClient />;
 }

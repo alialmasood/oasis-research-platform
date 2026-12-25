@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { useOpenAddDialogFromQuery } from "@/lib/useOpenAddDialogFromQuery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -388,8 +389,8 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المؤتمر؟")) return;
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذا المؤتمر؟"))) return;
     startTransition(async () => {
       const result = await removeConference(id);
       if (result.error) {
@@ -441,8 +442,8 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-red-600"
-          onClick={() => {
-            if (confirm("هل أنت متأكد من حذف هذا المؤتمر؟")) {
+          onClick={async () => {
+            if (await confirmDialog("هل أنت متأكد من حذف هذا المؤتمر؟")) {
               startTransition(async () => {
                 const res = await removeConference(c.id);
                 if (res.error) showToast(res.error, "error");
@@ -468,18 +469,18 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">المؤتمرات</h1>
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">المؤتمرات</h1>
           <p className="hidden md:block text-sm text-slate-500 mt-1">
             سجّل مشاركاتك في المؤتمرات المحلية والعالمية
           </p>
-          <p className="text-[11px] md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none" aria-live="polite">
+          <p className="text-xs md:text-sm text-slate-500 md:text-slate-600 mt-0.5 md:mt-1.5 md:font-medium line-clamp-2 md:line-clamp-none" aria-live="polite">
             {getContextSummary(filteredForDisplay, stats)}
           </p>
         </div>
         <Button
           onClick={() => handleOpenAdd()}
           size="sm"
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
+          className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 shrink-0 px-2.5 md:px-4 text-xs md:text-sm"
         >
           <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
           <span className="md:hidden">إضافة</span>
@@ -504,8 +505,8 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                 <Icon className={`h-3.5 w-3.5 ${softText}`} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold tabular-nums text-gray-900 leading-none truncate">{value}</div>
-                <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate">{label}</p>
+                <div className="text-sm font-bold tabular-nums text-slate-900 leading-none truncate">{value}</div>
+                <p className="mt-1 text-xs text-slate-500 leading-tight truncate">{label}</p>
               </div>
             </div>
           </div>
@@ -514,62 +515,62 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
 
       {/* حاسوب: المؤشرات كما كانت */}
       <div className="hidden md:grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-4">
-        <Card className="border border-slate-100 border-r-4 border-r-blue-500 bg-white shadow-lg">
+        <Card className="border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-blue-500 p-1.5 rounded-lg flex-shrink-0">
                 <Calendar className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">{stats.total}</div>
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">{stats.total}</div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">إجمالي المؤتمرات</p>
+            <p className="text-xs text-slate-500 leading-tight">إجمالي المؤتمرات</p>
           </CardContent>
         </Card>
-        <Card className="border border-slate-100 border-t-2 border-t-green-400 border-r-2 border-r-blue-700 bg-white shadow-lg">
+        <Card className="border border-slate-100 border-t-2 border-t-green-400 border-r-2 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-teal-500 p-1.5 rounded-lg flex-shrink-0">
                 <MapPin className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">
                 {stats.global} / {stats.local}
               </div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">عالمي / محلي</p>
+            <p className="text-xs text-slate-500 leading-tight">عالمي / محلي</p>
           </CardContent>
         </Card>
-        <Card className="border border-slate-100 border-r-4 border-r-purple-500 bg-white shadow-lg">
+        <Card className="border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-purple-500 p-1.5 rounded-lg flex-shrink-0">
                 <Building2 className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">{stats.asResearcher}</div>
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">{stats.asResearcher}</div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">مشاركة كباحث</p>
+            <p className="text-xs text-slate-500 leading-tight">مشاركة كباحث</p>
           </CardContent>
         </Card>
-        <Card className="border border-slate-100 border-r-4 border-r-orange-500 bg-white shadow-lg">
+        <Card className="border border-slate-100 bg-white shadow-sm">
           <CardContent className="p-2.5 sm:p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="bg-orange-500 p-1.5 rounded-lg flex-shrink-0">
                 <Eye className="h-3.5 w-3.5 text-white" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-gray-900 truncate min-w-0">{stats.committeeMember}</div>
+              <div className="text-lg sm:text-xl font-bold text-slate-900 truncate min-w-0">{stats.committeeMember}</div>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 leading-tight">عضو لجنة</p>
+            <p className="text-xs text-slate-500 leading-tight">عضو لجنة</p>
           </CardContent>
         </Card>
       </div>
 
-      <div>
-        <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
+      <div hidden={stats.total === 0}>
+        <h3 className="text-sm md:text-lg font-semibold text-slate-900 mb-2.5 md:mb-4">الرسوم البيانية</h3>
 
         {/* موبايل: تخطيط متناسق — شريطيان بعرض كامل وارتفاع موحّد + دائرتان متجاورتان */}
         <div className="md:hidden space-y-2">
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">حسب السنة</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">حسب السنة</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -590,7 +591,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
           <div className="grid grid-cols-2 gap-2">
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   النطاق
                 </CardTitle>
               </CardHeader>
@@ -615,7 +616,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
             </Card>
             <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl h-[168px]">
               <CardHeader className="px-2 pt-2 pb-0">
-                <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                   المشاركة
                 </CardTitle>
               </CardHeader>
@@ -640,7 +641,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
 
           <Card className="border-slate-100 bg-white shadow-sm gap-0 overflow-hidden rounded-xl">
             <CardHeader className="px-2.5 pt-2 pb-0">
-              <CardTitle className="text-[11px] font-semibold text-gray-900">المشاركة عبر الزمن</CardTitle>
+              <CardTitle className="text-xs font-semibold text-slate-900">المشاركة عبر الزمن</CardTitle>
             </CardHeader>
             <CardContent className="p-2.5 pt-1">
               <div className="h-[132px]">
@@ -661,9 +662,9 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
 
         {/* حاسوب: التخطيط السابق بدون تغيير */}
         <div className="hidden md:grid gap-4 grid-cols-2">
-          <Card className="border-slate-100 bg-white shadow-lg">
+          <Card className="border-slate-100 bg-white shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">حسب السنة</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">حسب السنة</CardTitle>
             </CardHeader>
             <CardContent>
               <div style={{ height: "220px" }}>
@@ -688,9 +689,9 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               })()}
             </CardContent>
           </Card>
-          <Card className="border-slate-100 bg-white shadow-lg">
+          <Card className="border-slate-100 bg-white shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">النطاق (عالمي / محلي)</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">النطاق (عالمي / محلي)</CardTitle>
             </CardHeader>
             <CardContent>
               <div style={{ height: "220px" }}>
@@ -712,9 +713,9 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               )}
             </CardContent>
           </Card>
-          <Card className="border-slate-100 bg-white shadow-lg col-span-2">
+          <Card className="border-slate-100 bg-white shadow-sm col-span-2">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">نوع المشاركة عبر الزمن</CardTitle>
+              <CardTitle className="text-base font-semibold text-slate-900">نوع المشاركة عبر الزمن</CardTitle>
               <p className="text-xs text-slate-500 mt-1">باحث vs حضور — مفيد للتقييم العلمي وملف الترقيات</p>
             </CardHeader>
             <CardContent>
@@ -740,7 +741,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
         </div>
       </div>
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">جدول المؤتمرات</div>
@@ -748,7 +749,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -758,7 +759,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -775,9 +776,9 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                 placeholder="بحث..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-[11px] px-2"
+                className="h-8 flex-1 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 text-xs px-2"
               />
-              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-[11px] shrink-0">
+              <Button type="submit" variant="secondary" size="sm" className="h-7 rounded-md px-2.5 text-xs shrink-0">
                 بحث
               </Button>
             </div>
@@ -789,7 +790,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                   loadConferences({ scope: v });
                 }}
               >
-                <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="النطاق">
+                <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="النطاق">
                   <SelectValue placeholder="النطاق" />
                 </SelectTrigger>
                 <SelectContent>
@@ -805,7 +806,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                   loadConferences({ participationType: v });
                 }}
               >
-                <SelectTrigger className="h-8 rounded-lg bg-white text-[11px] px-2" aria-label="نوع المشاركة">
+                <SelectTrigger className="h-8 rounded-lg bg-white text-xs px-2" aria-label="نوع المشاركة">
                   <SelectValue placeholder="المشاركة" />
                 </SelectTrigger>
                 <SelectContent>
@@ -878,7 +879,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
           {filteredForDisplay.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 md:py-20 px-4 md:px-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
               <div className="rounded-full bg-white border border-slate-200 p-4 md:p-6 mb-3 md:mb-5 shadow-sm">
-                <Calendar className="h-8 w-8 md:h-14 md:w-14 text-slate-400" />
+                <Calendar className="h-8 w-8 md:h-14 md:w-14 text-slate-500" />
               </div>
               <h3 className="text-sm md:text-xl font-semibold text-slate-800 mb-1 md:mb-2 text-center">
                 {search || scopeFilter !== "__all__" || participationFilter !== "__all__"
@@ -891,7 +892,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                   : "ابدأ بإضافة أول مؤتمر لك."}
               </p>
               {!search && scopeFilter === "__all__" && participationFilter === "__all__" && (
-                <Button onClick={() => handleOpenAdd()} size="sm" className="md:h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl shadow-sm">
+                <Button onClick={() => handleOpenAdd()} size="sm" className="md:h-11 bg-primary hover:bg-blue-700 text-white rounded-xl shadow-sm">
                   <Plus className="h-4 w-4 md:h-5 md:w-5 ml-1 md:ml-2" />
                   إضافة أول مؤتمر
                 </Button>
@@ -915,7 +916,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                         <p className="text-[12px] font-semibold text-slate-900 line-clamp-1 leading-snug">
                           {c.title}
                         </p>
-                        <p className="text-[10px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {[
                             formatDate(c.date),
                             scopeLabels[c.scope],
@@ -930,12 +931,12 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                     </div>
                     <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">الراعي</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate">{c.sponsor || "—"}</p>
+                        <p className="text-xs text-slate-500">الراعي</p>
+                        <p className="text-xs font-medium text-slate-800 truncate">{c.sponsor || "—"}</p>
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] text-slate-400">المكان</p>
-                        <p className="text-[11px] font-medium text-slate-800 truncate">{c.location || "—"}</p>
+                        <p className="text-xs text-slate-500">المكان</p>
+                        <p className="text-xs font-medium text-slate-800 truncate">{c.location || "—"}</p>
                       </div>
                     </div>
                   </div>
@@ -943,7 +944,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               </div>
 
               {/* جدول حاسوب */}
-              <div className="hidden md:block rounded-2xl border border-slate-100 overflow-hidden">
+              <div className="hidden md:block rounded-xl border border-slate-100 overflow-hidden">
                 <Table className="table-fixed w-full">
                   <colgroup>
                     <col style={{ width: "8%" }} />
@@ -993,7 +994,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
                           {c.isCommitteeMember ? (
                             <Badge className="bg-amber-100 text-amber-800 text-xs">نعم</Badge>
                           ) : (
-                            <span className="text-slate-400 text-xs">—</span>
+                            <span className="text-slate-500 text-xs">—</span>
                           )}
                         </TableCell>
                         <TableCell className="align-middle whitespace-nowrap text-sm text-slate-700">
@@ -1118,7 +1119,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               <Button type="button" variant="outline" size="sm" className="h-9" onClick={handleCloseAdd}>
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] h-9">
+              <Button type="submit" size="sm" disabled={isPending} className="bg-primary hover:bg-blue-700 h-9">
                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editingConference ? "حفظ التعديلات" : "إضافة المؤتمر"}
               </Button>
             </div>
@@ -1141,7 +1142,7 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               <h3 className="text-sm md:text-lg font-semibold text-slate-900 line-clamp-2" dir="rtl">
                 {viewingConference.title}
               </h3>
-              <p className="text-[11px] md:text-xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 {[
                   scopeLabels[viewingConference.scope],
                   participationLabels[viewingConference.participationType],
@@ -1152,15 +1153,15 @@ export function ConferencesPageClient({ initialConferences }: ConferencesPageCli
               </p>
               <div className="grid grid-cols-2 gap-1.5 md:hidden">
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">التاريخ</p>
+                  <p className="text-xs text-slate-500">التاريخ</p>
                   <p className="text-xs font-semibold text-slate-900 truncate">{formatDate(viewingConference.date)}</p>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">المكان</p>
+                  <p className="text-xs text-slate-500">المكان</p>
                   <p className="text-xs font-semibold text-slate-900 truncate" dir="rtl">{viewingConference.location}</p>
                 </div>
                 <div className="col-span-2 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 min-w-0">
-                  <p className="text-[10px] text-slate-400">الجهة الراعية</p>
+                  <p className="text-xs text-slate-500">الجهة الراعية</p>
                   <p className="text-xs font-semibold text-slate-900 truncate" dir="rtl">{viewingConference.sponsor}</p>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { createId } from "@/lib/research/intelligence/sync/id";
+import { cleanScholarPayload } from "./googleScholarValidity";
 import type {
   IndependentSource,
   SourceFetchStatus,
@@ -28,6 +29,7 @@ function asPayload(value: unknown): SourcePayload | null {
     src === "SCOPUS" ||
     src === "RESEARCHGATE" ||
     src === "GOOGLE_SCHOLAR" ||
+    src === "OPENALEX" ||
     src === "WEB_OF_SCIENCE"
   ) {
     return value as SourcePayload;
@@ -63,11 +65,19 @@ export function toSourceView(
     };
   }
 
-  const payload = asPayload(row.payload);
+  const stored = asPayload(row.payload);
+  const payload =
+    stored?.source === "GOOGLE_SCHOLAR" ? cleanScholarPayload(stored) : stored;
   const expired =
     row.expiresAt != null && row.expiresAt.getTime() < Date.now();
   let status = row.status as SourceFetchStatus;
   if (syncing) status = "SYNCING";
+  // محفوظ كـ"جاهز" لكنه نص صفحة تحقق لا بيانات باحث.
+  else if (stored && !payload) status = "STALE";
+  // قفل انتهى دون كتابة نتيجة (فشل/إعادة تشغيل): لا تُبقِ الحالة "جاري التحديث" للأبد.
+  else if (status === "SYNCING") {
+    status = payload && !expired ? "READY" : "STALE";
+  }
   else if (expired && status === "READY") status = "STALE";
 
   // Legacy Scopus cache (metrics-only / pre-documents) must be refreshed.
@@ -133,45 +143,71 @@ export async function tryAcquireSourceLock(args: {
   const now = new Date();
   const lockExpiresAt = new Date(now.getTime() + args.lockTtlMs);
 
-  const existing = await prisma.researcherSourceProfileCache.findUnique({
+  // تحديث مشروط واحد (ذرّي) بدل قراءة ثم كتابة. لا نمسّ status/externalId هنا:
+  // حالة "جاري التحديث" تُشتق من القفل، والصف يبقى يصف آخر بيانات محفوظة فعلاً.
+  const claimed = await prisma.researcherSourceProfileCache.updateMany({
     where: {
-      userId_source: { userId: args.userId, source: args.source },
-    },
-  });
-
-  if (
-    existing?.lockOwnerToken &&
-    existing.lockExpiresAt &&
-    existing.lockExpiresAt.getTime() > now.getTime() &&
-    existing.lockOwnerToken !== args.lockOwnerToken
-  ) {
-    return "busy";
-  }
-
-  await prisma.researcherSourceProfileCache.upsert({
-    where: {
-      userId_source: { userId: args.userId, source: args.source },
-    },
-    create: {
-      id: createId(),
       userId: args.userId,
       source: args.source,
-      externalId: args.externalId,
-      status: "SYNCING",
-      payload: {},
-      lockOwnerToken: args.lockOwnerToken,
-      lockExpiresAt,
-      updatedAt: now,
+      OR: [
+        { lockOwnerToken: null },
+        { lockExpiresAt: null },
+        { lockExpiresAt: { lte: now } },
+        { lockOwnerToken: args.lockOwnerToken },
+      ],
     },
-    update: {
-      externalId: args.externalId,
-      status: "SYNCING",
-      lockOwnerToken: args.lockOwnerToken,
-      lockExpiresAt,
-      updatedAt: now,
+    data: { lockOwnerToken: args.lockOwnerToken, lockExpiresAt, updatedAt: now },
+  });
+  if (claimed.count === 1) return "acquired";
+
+  // إما أن الصف مقفول أو غير موجود؛ skipDuplicates يحسم السباق على الإنشاء.
+  const created = await prisma.researcherSourceProfileCache.createMany({
+    data: [
+      {
+        id: createId(),
+        userId: args.userId,
+        source: args.source,
+        externalId: args.externalId,
+        status: "SYNCING",
+        payload: {},
+        lockOwnerToken: args.lockOwnerToken,
+        lockExpiresAt,
+        updatedAt: now,
+      },
+    ],
+    skipDuplicates: true,
+  });
+  return created.count === 1 ? "acquired" : "busy";
+}
+
+/**
+ * كتابة نتيجة المزامنة فقط إن كان القفل ما زال لصاحبها.
+ * يمنع مزامنة قديمة (لرابط سابق) من الكتابة فوق نتيجة أحدث.
+ */
+export async function writeSourceCacheIfLocked(args: {
+  userId: string;
+  source: IndependentSource;
+  externalId: string;
+  status: string;
+  payload: SourcePayload | Record<string, never>;
+  errorCode: string | null;
+  errorMessage: string | null;
+  fetchedAt: Date | null;
+  expiresAt: Date | null;
+  lockOwnerToken: string;
+}): Promise<boolean> {
+  const { userId, source, lockOwnerToken, payload, ...rest } = args;
+  const result = await prisma.researcherSourceProfileCache.updateMany({
+    where: { userId, source, lockOwnerToken },
+    data: {
+      ...rest,
+      payload: payload as object,
+      lockOwnerToken: null,
+      lockExpiresAt: null,
+      updatedAt: new Date(),
     },
   });
-  return "acquired";
+  return result.count === 1;
 }
 
 export async function writeSourceCache(args: {

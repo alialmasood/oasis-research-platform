@@ -82,14 +82,14 @@ function PasswordField({
         <button
           type="button"
           onClick={onToggleShow}
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
           aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
           tabIndex={-1}
         >
           {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
-      <p className="text-[11px] text-slate-400">8 أحرف على الأقل</p>
+      <p className="text-xs text-slate-500">8 أحرف على الأقل</p>
     </div>
   );
 }
@@ -406,13 +406,13 @@ export function AdminsPageClient({ initialAdmins }: { initialAdmins: SafeAdmin[]
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
+          <h1 className="text-lg md:text-2xl font-bold text-navy">
             حسابات الإدارة
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
             إدارة حسابات لوحة الإدارة: إنشاء، تعديل، وكلمات المرور.
           </p>
-          <p className="mt-1 text-[12px] text-slate-400">
+          <p className="mt-1 text-[12px] text-slate-500">
             {counts.total.toLocaleString("ar-IQ")} حساب ·{" "}
             {counts.active.toLocaleString("ar-IQ")} نشط
           </p>
@@ -497,7 +497,7 @@ export function AdminsPageClient({ initialAdmins }: { initialAdmins: SafeAdmin[]
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge active={admin.isActive} />
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-xs text-slate-500">
                         {formatSuperAdminDate(admin.createdAt)}
                       </span>
                     </div>

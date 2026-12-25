@@ -614,10 +614,10 @@ export function CollaborationPageClient() {
     <div className="min-w-0 space-y-5" dir="rtl">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-5">
+      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-5">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-[#2563EB]">جامعة البصرة · واحة الباحث</p>
-          <h1 className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">التعاون الأكاديمي المشترك</h1>
+          <p className="text-xs font-medium text-primary">جامعة البصرة · واحة الباحث</p>
+          <h1 className="text-lg md:text-2xl font-bold text-navy mt-1">التعاون الأكاديمي المشترك</h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
             ابحث عن مشروع للانضمام إليه، أو أنشئ مشروعاً وادعُ زملاءك. الطلبات والتوصيات في التبويبات أسفل الصفحة.
           </p>
@@ -625,7 +625,7 @@ export function CollaborationPageClient() {
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <Button
             onClick={() => { setCreateOpen(true); setCreateForm(createFormInit); setTagInput(""); setRoleInput(""); setCreateFormErrors({}); }}
-            className="h-10 bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+            className="h-10 bg-primary text-white hover:bg-blue-700"
           >
             <Plus className="ml-2 h-4 w-4" />
             إنشاء مشروع
@@ -643,7 +643,7 @@ export function CollaborationPageClient() {
       <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {GUIDE_STEPS.map((step) => (
           <li key={step.n} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white" dir="ltr">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white" dir="ltr">
               {step.n}
             </span>
             <div className="min-w-0">
@@ -708,7 +708,7 @@ export function CollaborationPageClient() {
             if (topRecs.length === 0) {
               return (
                 <div className="min-h-[100px] md:min-h-[160px] rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 md:px-4 py-4 md:py-6 flex flex-col items-center justify-center text-center">
-                  <Sparkles className="h-6 w-6 md:h-8 md:w-8 text-slate-400 mb-1.5 md:mb-2" />
+                  <Sparkles className="h-6 w-6 md:h-8 md:w-8 text-slate-500 mb-1.5 md:mb-2" />
                   <p className="text-xs md:text-sm font-medium text-slate-700">لا توجد توصيات بعد</p>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-xs">أكمل اهتماماتك ومهاراتك في الملف الشخصي</p>
                   <Button variant="outline" size="sm" className="mt-2 md:mt-3 h-7 md:h-8 text-sm" onClick={() => (window.location.href = "/researcher/profile")}>
@@ -756,19 +756,19 @@ export function CollaborationPageClient() {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="h-auto min-h-11 flex-col gap-0.5 whitespace-normal rounded-lg px-2 py-2 text-slate-600 data-[state=active]:bg-white data-[state=active]:text-[#2563EB] sm:min-h-12"
+                className="h-auto min-h-11 flex-col gap-0.5 whitespace-normal rounded-lg px-2 py-2 text-slate-600 data-[state=active]:bg-white data-[state=active]:text-primary sm:min-h-12"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold">
                   <Icon className="h-4 w-4" />
                   {label}
                   <Badge
                     variant={activeTab === value ? "default" : "secondary"}
-                    className="h-5 min-w-5 rounded-full px-1.5 text-[11px]"
+                    className="h-5 min-w-5 rounded-full px-1.5 text-xs"
                   >
                     <span dir="ltr">{formatNumber(count)}</span>
                   </Badge>
                 </span>
-                <span className="text-[11px] font-normal text-slate-500">{hint}</span>
+                <span className="text-xs font-normal text-slate-500">{hint}</span>
               </TabsTrigger>
             );
           })}
@@ -871,7 +871,7 @@ export function CollaborationPageClient() {
                   </Select>
                 </div>
                 <div className="col-span-2 flex flex-wrap items-center gap-2 pt-1 lg:col-span-12">
-                  <Button size="sm" className="h-9 bg-[#2563EB] hover:bg-[#1D4ED8]" onClick={() => { setFiltersApplied(true); fetchProjects(); }}>
+                  <Button size="sm" className="h-9 bg-primary hover:bg-blue-700" onClick={() => { setFiltersApplied(true); fetchProjects(); }}>
                     <Filter className="ml-2 h-4 w-4" /> تطبيق
                   </Button>
                   <Button size="sm" variant="outline" className="h-9" onClick={() => { setFilters({ search: "", status: "__all__", sort: "newest", tags: [], departmentId: "__all__", slotsLeftMin: "" }); setFiltersApplied(false); fetchProjects(); }}>
@@ -901,7 +901,7 @@ export function CollaborationPageClient() {
           ) : discoverViewMode === "list" ? (
             <div className="space-y-2">
               {sortedDiscover.map((p) => (
-                <Card key={p.id} className="overflow-hidden border-slate-200 shadow-sm transition-shadow hover:shadow-md">
+                <Card key={p.id} className="overflow-hidden border-slate-200 shadow-sm transition-shadow hover:shadow-sm">
                   <CardContent className="flex h-full flex-col items-stretch gap-3 p-3 sm:flex-row sm:items-center sm:p-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -917,7 +917,7 @@ export function CollaborationPageClient() {
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <Button size="sm" variant="outline" className="h-9 flex-1 text-sm sm:flex-none" onClick={() => openDetail(p.id)}>التفاصيل</Button>
-                      <Button size="sm" className="h-9 flex-1 bg-[#2563EB] text-sm hover:bg-[#1D4ED8] sm:flex-none" onClick={() => { setJoinModalProjectId(p.id); setJoinMessage(""); }}>طلب انضمام</Button>
+                      <Button size="sm" className="h-9 flex-1 bg-primary text-sm hover:bg-blue-700 sm:flex-none" onClick={() => { setJoinModalProjectId(p.id); setJoinMessage(""); }}>طلب انضمام</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -937,7 +937,7 @@ export function CollaborationPageClient() {
                 return (
                   <Card
                     key={p.id}
-                    className="gap-0 overflow-hidden border-slate-200 py-0 shadow-sm transition-shadow hover:shadow-md"
+                    className="gap-0 overflow-hidden border-slate-200 py-0 shadow-sm transition-shadow hover:shadow-sm"
                   >
                     <div className={cn("h-1 shrink-0", statusBarClass)} />
                     <CardContent className="flex h-full flex-col p-3 sm:p-4">
@@ -952,7 +952,7 @@ export function CollaborationPageClient() {
                         {tagsShow.map((t) => (
                           <span key={t.tag} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{t.tag}</span>
                         ))}
-                        {tagsExtra > 0 && <span className="text-xs text-slate-400">+{tagsExtra}</span>}
+                        {tagsExtra > 0 && <span className="text-xs text-slate-500">+{tagsExtra}</span>}
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                         <span className="flex min-w-0 items-center gap-1"><User className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{p.owner?.fullNameAr || p.owner?.fullNameEn || "—"}</span></span>
@@ -961,7 +961,7 @@ export function CollaborationPageClient() {
                       </div>
                       <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
                         <Button size="sm" variant="outline" className="h-9 flex-1 text-xs sm:text-sm" onClick={() => openDetail(p.id)}>التفاصيل</Button>
-                        <Button size="sm" className="h-9 flex-1 bg-[#2563EB] text-xs text-white hover:bg-[#1D4ED8] sm:text-sm" onClick={() => { setJoinModalProjectId(p.id); setJoinMessage(""); }}>طلب انضمام</Button>
+                        <Button size="sm" className="h-9 flex-1 bg-primary text-xs text-white hover:bg-blue-700 sm:text-sm" onClick={() => { setJoinModalProjectId(p.id); setJoinMessage(""); }}>طلب انضمام</Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -1027,7 +1027,7 @@ export function CollaborationPageClient() {
                         </div>
                         <div className="flex gap-1 md:gap-1.5 mt-auto pt-1.5 md:pt-2">
                           <Button size="sm" variant="outline" className="h-9 flex-1 text-xs" onClick={() => { setSelectedResearcher(r); setResearcherDetailOpen(true); }}>الملف</Button>
-                          <Button size="sm" className="h-9 flex-1 bg-[#2563EB] text-xs hover:bg-[#1D4ED8]" onClick={() => showToast("دعوة للمشروع قريباً", "success")}>دعوة</Button>
+                          <Button size="sm" className="h-9 flex-1 bg-primary text-xs hover:bg-blue-700" onClick={() => showToast("دعوة للمشروع قريباً", "success")}>دعوة</Button>
                         </div>
                       </CardContent>
                     </Card>
@@ -1049,7 +1049,7 @@ export function CollaborationPageClient() {
             <div className="space-y-4 md:space-y-6">
               {myProjects.map((p) => (
                 <div key={p.id}>
-                  <Card className="border-slate-100 hover:shadow-md transition-shadow min-h-[96px] md:min-h-0">
+                  <Card className="border-slate-100 hover:shadow-sm transition-shadow min-h-[96px] md:min-h-0">
                     <CardContent className="p-2.5 md:p-4">
                       <h3 className="font-semibold text-slate-800 text-sm md:text-base line-clamp-1">{p.title}</h3>
                       <p className="text-xs sm:text-sm text-slate-500 mt-1 line-clamp-1 md:line-clamp-2">{p.summary}</p>
@@ -1105,7 +1105,7 @@ export function CollaborationPageClient() {
                               {r.college && <p className="text-xs text-slate-500 mt-1 truncate">{r.college}</p>}
                               <div className="flex gap-1 mt-auto pt-1.5 md:pt-2">
                                 <Button size="sm" variant="ghost" className="h-9 flex-1 text-xs" onClick={() => { setSelectedResearcher(r); setResearcherDetailOpen(true); }}>الملف</Button>
-                                <Button size="sm" className="h-9 flex-1 bg-[#2563EB] text-xs hover:bg-[#1D4ED8]" onClick={() => showToast("دعوة قريباً", "success")}>دعوة</Button>
+                                <Button size="sm" className="h-9 flex-1 bg-primary text-xs hover:bg-blue-700" onClick={() => showToast("دعوة قريباً", "success")}>دعوة</Button>
                               </div>
                             </CardContent>
                           </Card>
@@ -1574,7 +1574,7 @@ export function CollaborationPageClient() {
                   </div>
                   <div className="flex gap-1 md:gap-1.5 mt-auto pt-1.5 md:pt-2">
                     <Button size="sm" variant="outline" className="h-9 flex-1 text-xs" onClick={() => { setSelectedResearcher(r); setResearcherDetailOpen(true); setAllResearchersOpen(false); }}>الملف</Button>
-                    <Button size="sm" className="h-9 flex-1 bg-[#2563EB] text-xs hover:bg-[#1D4ED8]" onClick={() => showToast("دعوة للمشروع قريباً", "success")}>دعوة</Button>
+                    <Button size="sm" className="h-9 flex-1 bg-primary text-xs hover:bg-blue-700" onClick={() => showToast("دعوة للمشروع قريباً", "success")}>دعوة</Button>
                   </div>
                 </CardContent>
               </Card>

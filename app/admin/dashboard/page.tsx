@@ -62,7 +62,7 @@ function CompactStat({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-medium leading-tight text-slate-500">{label}</p>
+        <p className="text-xs font-medium leading-tight text-slate-500">{label}</p>
         <div className={cn("rounded-md p-1.5", tone)}>
           <Icon className="h-3.5 w-3.5" aria-hidden />
         </div>
@@ -75,7 +75,7 @@ function CompactStat({
       >
         {value}
       </p>
-      {hint ? <p className="mt-0.5 text-[10px] leading-snug text-slate-400">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs leading-snug text-slate-500">{hint}</p> : null}
     </div>
   );
 
@@ -110,7 +110,7 @@ function SectionShell({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm",
+        "overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm",
         className
       )}
     >
@@ -161,7 +161,7 @@ function GapCard({
         </div>
         <div className="shrink-0 text-left" dir="ltr">
           <p className="text-lg font-bold tabular-nums text-amber-700">{formatCount(count)}</p>
-          <p className="text-[11px] text-slate-500">{ratio}%</p>
+          <p className="text-xs text-slate-500">{ratio}%</p>
         </div>
       </div>
     </div>
@@ -198,7 +198,7 @@ function OrgDistributionList({
                   <span className="min-w-0 truncate text-slate-700">{bucket.name}</span>
                   <span className="shrink-0 tabular-nums text-slate-900">
                     {formatCount(bucket.total)}
-                    <span className="text-slate-400"> · {formatCount(bucket.active)} نشط</span>
+                    <span className="text-slate-500"> · {formatCount(bucket.active)} نشط</span>
                   </span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -296,10 +296,10 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-1 text-sm font-medium text-[#2563EB]">
+        <p className="mb-1 text-sm font-medium text-primary">
           جامعة البصرة · العام الدراسي {academicYearLabel}
         </p>
-        <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">لوحة تحكم الإدارة</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy">لوحة تحكم الإدارة</h1>
         <p className="mt-1 text-sm text-slate-500">
           متابعة الكادر والبحوث والنشاطات الأكاديمية من بيانات المنصة الفعلية.
         </p>
@@ -432,11 +432,11 @@ export default async function AdminDashboardPage() {
               key={item.label}
               className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-3 py-2"
             >
-              <p className="text-[11px] font-medium text-slate-500">{item.label}</p>
+              <p className="text-xs font-medium text-slate-500">{item.label}</p>
               <p className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
                 {formatCount(item.value)}
               </p>
-              <p className="text-[10px] text-slate-400">بحوث مسجّلة / محدّثة</p>
+              <p className="text-xs text-slate-500">بحوث مسجّلة / محدّثة</p>
             </div>
           ))}
         </div>
@@ -447,9 +447,9 @@ export default async function AdminDashboardPage() {
         title="النشاطات الأكاديمية"
         description="مؤتمرات، ندوات، دورات، ورش عمل، تكليفات، ولجان — مجمّعة من صفحات أنشطة الباحث."
         icon={Presentation}
-        iconClassName="bg-slate-800 text-white"
+        iconClassName="bg-primary text-white"
         action={
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium tabular-nums text-slate-600">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600">
             {formatCount(activities.totalAll)} إجمالي
           </span>
         }
@@ -602,7 +602,7 @@ export default async function AdminDashboardPage() {
                   key={item.label}
                   className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-center"
                 >
-                  <p className="text-[11px] text-slate-500">{item.label}</p>
+                  <p className="text-xs text-slate-500">{item.label}</p>
                   <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
                     {item.value}
                   </p>
@@ -623,10 +623,10 @@ export default async function AdminDashboardPage() {
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium text-slate-900">
-                          <span className="tabular-nums text-slate-400">{index + 1}. </span>
+                          <span className="tabular-nums text-slate-500">{index + 1}. </span>
                           {entry.displayName}
                         </p>
-                        <p className="truncate text-[11px] text-slate-500">
+                        <p className="truncate text-xs text-slate-500">
                           {[entry.entity, entry.department].filter(Boolean).join(" · ") || "—"}
                         </p>
                       </div>

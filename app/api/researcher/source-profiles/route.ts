@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import {
+  isGoogleScholarSourceEnabled,
   isSourceProfilesEnabled,
-  maybeRefreshExpiredScopusScreenshotOcr,
   readIndependentSourceProfiles,
+  refreshExpiredSources,
 } from "@/lib/research/sourceProfiles";
 
 export async function GET() {
@@ -22,15 +23,17 @@ export async function GET() {
   }
 
   const data = await readIndependentSourceProfiles(user.id);
-  // Expired screenshot_ocr (10–15 days): refresh in background; keep serving last values.
-  const ocrRefreshStarted = await maybeRefreshExpiredScopusScreenshotOcr({
-    userId: user.id,
-    sources: data.sources,
-  });
+  // Expired sources refresh in the background; last good values keep being served.
+  const refreshing = await refreshExpiredSources(user.id);
 
   return NextResponse.json({
     researcherId: user.id,
     ...data,
-    scopusOcrRefreshStarted: ocrRefreshStarted || undefined,
+    scholarEnabled: isGoogleScholarSourceEnabled(),
+    sources: data.sources.map((s) =>
+      refreshing.includes(s.source)
+        ? { ...s, syncing: true, status: "SYNCING" as const }
+        : s
+    ),
   });
 }

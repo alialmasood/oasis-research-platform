@@ -59,19 +59,13 @@ export default async function ResearcherDashboardPage() {
   const initialMonth = "all";
   const initialType = "all";
 
-  const lifetime = await getResearchSummaryStats(user.id);
   const filtered = await getResearchSummaryStats(user.id);
-  const lifetimeAcademic = await getAcademicActivityStats(user.id);
   const filteredAcademic = await getAcademicActivityStats(user.id);
   const availableMonths: number[] = [];
   const charts = await getDashboardChartsData({
     userId: user.id,
     year: undefined,
     month: undefined,
-    type: "all",
-  });
-  const overallCharts = await getDashboardChartsData({
-    userId: user.id,
     type: "all",
   });
   const annualProgress = await getAnnualProgressData(
@@ -126,10 +120,9 @@ export default async function ResearcherDashboardPage() {
       initialType={initialType}
       initialAvailableYears={availableYears.map((y) => String(y))}
       initialAvailableMonths={availableMonths.map((m) => String(m))}
-      initialResearchStats={{ lifetime, filtered }}
-      initialAcademicStats={{ lifetime: lifetimeAcademic, filtered: filteredAcademic }}
+      initialResearchStats={{ filtered }}
+      initialAcademicStats={{ filtered: filteredAcademic }}
       initialCharts={charts}
-      initialOverallCharts={overallCharts}
       initialAnnualProgress={annualProgress}
       initialRecentActivities={recentActivities}
       initialEvaluation={{ score: evaluationScore, suggestions: evaluationSuggestions }}

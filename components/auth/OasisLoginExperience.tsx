@@ -66,6 +66,7 @@ function LoginAuthFormInner() {
           password: formData.password,
           // الإبقاء على الجلسة بعد إغلاق التطبيق/المتصفح
           rememberMe: true,
+          verifyToken: searchParams.get("verify") ?? undefined,
         }),
         credentials: "include",
       });
@@ -188,7 +189,20 @@ function LoginAuthFormInner() {
           role="status"
         >
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" aria-hidden="true" />
-          <p>تم إنشاء الحساب بنجاح، يمكنك الآن تسجيل الدخول.</p>
+          <p>
+            {searchParams.get("pending") === "true"
+              ? "تم إنشاء الحساب. أرسلنا رابط تفعيل إلى بريدك الجامعي؛ افتحه ثم سجّل الدخول. راجع أيضاً مجلد الرسائل غير المرغوبة."
+              : "تم إنشاء الحساب بنجاح، يمكنك الآن تسجيل الدخول."}
+          </p>
+        </div>
+      )}
+
+      {searchParams.get("verify") && (
+        <div
+          className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800"
+          role="status"
+        >
+          خطوة أخيرة: سجّل الدخول بالبريد وكلمة المرور اللذين سجّلت بهما ليُفعَّل حسابك.
         </div>
       )}
 

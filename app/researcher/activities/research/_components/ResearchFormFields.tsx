@@ -349,7 +349,7 @@ export function ResearchFormFields({
         <>
           <div className="space-y-1.5 md:space-y-2">
             <Label className="text-xs md:text-sm">التصنيفات *</Label>
-            <p className="text-[10px] md:text-xs text-slate-500">{ISI_DESCRIPTION}</p>
+            <p className="text-xs text-slate-500">{ISI_DESCRIPTION}</p>
             <div className="grid grid-cols-2 gap-1.5 md:flex md:flex-wrap md:gap-2">
               {categoryOptions.map((cat) => (
                 <label
@@ -367,7 +367,7 @@ export function ResearchFormFields({
                     }}
                     className="w-3.5 h-3.5 md:w-4 md:h-4"
                   />
-                  <span className="text-[11px] md:text-sm truncate">{cat.label}</span>
+                  <span className="text-xs md:text-sm truncate">{cat.label}</span>
                 </label>
               ))}
             </div>

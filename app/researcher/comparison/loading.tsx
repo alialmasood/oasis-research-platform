@@ -16,19 +16,19 @@ export default function Loading() {
 
       <div className="hidden md:grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="h-24 rounded-2xl bg-slate-100" />
+          <div key={idx} className="h-24 rounded-xl bg-slate-100" />
         ))}
       </div>
 
       <div className="grid gap-2 md:gap-4 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, idx) => (
-          <div key={idx} className="h-28 md:h-56 rounded-xl md:rounded-2xl bg-slate-100" />
+          <div key={idx} className="h-28 md:h-56 rounded-xl md:rounded-xl bg-slate-100" />
         ))}
       </div>
 
       <div className="grid gap-2 md:gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <div className="h-40 md:h-80 rounded-xl md:rounded-2xl bg-slate-100" />
-        <div className="h-40 md:h-80 rounded-xl md:rounded-2xl bg-slate-100" />
+        <div className="h-40 md:h-80 rounded-xl md:rounded-xl bg-slate-100" />
+        <div className="h-40 md:h-80 rounded-xl md:rounded-xl bg-slate-100" />
       </div>
     </div>
   );

@@ -5,10 +5,8 @@ import Link from "next/link";
 import {
   Copy,
   Check,
-  ExternalLink,
   Printer,
   Share2,
-  Sparkles,
   ChevronDown,
 } from "lucide-react";
 import type { CvLocale } from "@/lib/cv/cvLocale";
@@ -101,12 +99,8 @@ export function PublicProfileTools({
     await copyLink();
   };
 
-  const printProfile = () => {
-    window.print();
-  };
-
   const desktopBtn =
-    "inline-flex items-center justify-center gap-1.5 rounded-md border border-[#1e3a5f]/20 bg-white px-3 py-2 text-xs font-semibold text-[#1e3a5f] hover:bg-slate-50";
+    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#1e3a5f]/20 bg-white px-4 py-2 text-sm font-semibold text-[#1e3a5f] hover:bg-slate-50";
 
   const mobileItem =
     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-[#1e3a5f] transition hover:bg-slate-50 active:bg-slate-100";
@@ -114,15 +108,14 @@ export function PublicProfileTools({
   return (
     <>
       {/* هاتف: زر خدمات يفتح القائمة */}
-      <div className="relative sm:hidden" ref={panelRef}>
+      <div className="relative print:hidden sm:hidden" ref={panelRef}>
         <button
           type="button"
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => setOpen((v) => !v)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1e3a5f]/20 bg-[#0f2744] px-4 py-3 text-sm font-bold text-white shadow-sm"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1e3a5f]/20 bg-[#2563eb] px-4 py-3 text-sm font-bold text-white shadow-sm"
         >
-          <Sparkles className="h-4 w-4 shrink-0 text-teal-300" aria-hidden />
           <span>{isEn ? "Profile tools" : "خدمات الملف"}</span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`}
@@ -141,21 +134,9 @@ export function PublicProfileTools({
               className={mobileItem}
               onClick={() => setOpen(false)}
             >
-              <ExternalLink className="h-4 w-4 shrink-0 text-[#2563EB]" />
-              {isEn ? "View Academic CV" : "عرض السيرة الذاتية للباحث"}
+              <Printer className="h-4 w-4 shrink-0 text-[#2563EB]" />
+              {isEn ? "View & print CV" : "عرض السيرة وطباعتها"}
             </Link>
-            <button
-              type="button"
-              role="menuitem"
-              className={`${mobileItem} w-full border-t border-slate-100 text-start`}
-              onClick={() => {
-                printProfile();
-                setOpen(false);
-              }}
-            >
-              <Printer className="h-4 w-4 shrink-0 text-[#0d9488]" />
-              {isEn ? "Print profile" : "طباعة الملف"}
-            </button>
             <button
               type="button"
               role="menuitem"
@@ -193,17 +174,16 @@ export function PublicProfileTools({
       </div>
 
       {/* حاسوب: الأزرار ظاهرة كما كانت */}
-      <div className="hidden sm:flex sm:flex-wrap sm:gap-2">
-        <Link href={documentHref} className={desktopBtn}>
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+      <div className="hidden print:hidden sm:flex sm:flex-wrap sm:gap-2">
+        <Link
+          href={documentHref}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1d4ed8]"
+        >
+          <Printer className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">
-            {isEn ? "View Academic CV" : "عرض السيرة الذاتية للباحث"}
+            {isEn ? "View & print CV" : "عرض السيرة وطباعتها"}
           </span>
         </Link>
-        <button type="button" className={desktopBtn} onClick={printProfile}>
-          <Printer className="h-3.5 w-3.5 shrink-0" />
-          {isEn ? "Print profile" : "طباعة الملف"}
-        </button>
         <button
           type="button"
           className={desktopBtn}

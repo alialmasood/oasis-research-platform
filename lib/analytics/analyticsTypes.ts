@@ -87,6 +87,8 @@ export type AnalyticsComparison = {
 
 export type AnalyticsInsights = {
   growthText: string;
+  /** نسبة التغيّر عن السنة الماضية؛ السالب انخفاض */
+  growthTrend: number;
   warningText: string;
   highlightText: string;
   recommendations: string[];

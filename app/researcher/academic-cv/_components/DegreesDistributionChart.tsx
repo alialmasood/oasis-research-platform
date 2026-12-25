@@ -63,9 +63,9 @@ export function DegreesDistributionChart({
 
   if (chartData.length === 0 || totalDegrees === 0) {
     return (
-      <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm p-3 md:p-5 md:p-6 gap-0 overflow-hidden">
+      <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm p-3 md:p-5 md:p-6 gap-0 overflow-hidden">
         <CardHeader className="pb-2 md:pb-3 px-0 pt-0">
-          <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
+          <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
             توزيع الشهادات حسب الدرجة
           </CardTitle>
         </CardHeader>
@@ -77,9 +77,9 @@ export function DegreesDistributionChart({
   }
 
   return (
-    <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm p-3 md:p-5 md:p-6 gap-0 overflow-hidden">
+    <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm p-3 md:p-5 md:p-6 gap-0 overflow-hidden">
       <CardHeader className="pb-2.5 md:pb-4 px-0 pt-0">
-        <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
+        <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
           توزيع الشهادات حسب الدرجة
         </CardTitle>
       </CardHeader>
@@ -122,10 +122,10 @@ export function DegreesDistributionChart({
             )}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-gray-900">
+                <div className="text-2xl md:text-3xl font-bold text-slate-900">
                   {totalDegrees}
                 </div>
-                <div className="text-[10px] md:text-xs text-slate-500 mt-0.5 md:mt-1">
+                <div className="text-xs text-slate-500 mt-0.5 md:mt-1">
                   إجمالي الشهادات
                 </div>
               </div>
@@ -138,15 +138,15 @@ export function DegreesDistributionChart({
               return (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-1.5 md:gap-2.5 px-2 md:px-3 py-1.5 md:py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-[11px] md:text-sm"
+                  className="inline-flex items-center gap-1.5 md:gap-2.5 px-2 md:px-3 py-1.5 md:py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs md:text-sm"
                 >
                   <div
                     className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-gray-700 font-medium">{item.name}</span>
+                  <span className="text-slate-700 font-medium">{item.name}</span>
                   <span className="text-slate-600 font-semibold">{item.value}</span>
-                  <span className="text-slate-500 text-[10px] md:text-xs">
+                  <span className="text-slate-500 text-xs ">
                     ({percentage}%)
                   </span>
                 </div>

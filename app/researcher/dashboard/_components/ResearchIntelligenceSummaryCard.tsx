@@ -15,7 +15,7 @@ function fmtDate(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" });
+  return d.toLocaleString("ar-IQ-u-nu-latn", { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function ResearchIntelligenceSummaryCard({
@@ -32,7 +32,7 @@ export function ResearchIntelligenceSummaryCard({
           <CardTitle className="text-sm font-semibold text-slate-900">
             ملخص تحليلات البحث
           </CardTitle>
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-slate-500">
             بيانات مخزّنة فقط · {summary.metricScopeLabel}
           </p>
         </div>
@@ -68,12 +68,12 @@ export function ResearchIntelligenceSummaryCard({
             value={fmt(summary.needsReview)}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span className="inline-flex min-w-0 items-center gap-1">
             <Clock3 className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0">
               آخر تحديث:{" "}
-              <span className="font-medium tabular-nums text-slate-700" dir="ltr">
+              <span className="font-medium tabular-nums text-slate-700">
                 {fmtDate(summary.lastSuccessAt)}
               </span>
             </span>
@@ -101,14 +101,14 @@ function Metric({
 }) {
   return (
     <div className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/50 px-2.5 py-2">
-      <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-slate-500">
+      <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
         <Icon className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{label}</span>
       </div>
       <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900" dir="ltr">
         {value}
       </p>
-      {hint ? <p className="break-words text-[10px] leading-snug text-slate-400">{hint}</p> : null}
+      {hint ? <p className="break-words text-xs leading-snug text-slate-500">{hint}</p> : null}
     </div>
   );
 }

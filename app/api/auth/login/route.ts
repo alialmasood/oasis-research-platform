@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginUser } from "@/lib/auth";
+import { EmailNotVerifiedError, loginUser } from "@/lib/auth";
+import {
+  LOGIN_LIMIT_MESSAGE,
+  registerLoginAttempt,
+} from "@/lib/auth/loginRateLimit";
 import { applySessionCookie } from "@/lib/sessionCookie";
 import { loginSchema } from "@/lib/validations/auth";
 
@@ -14,8 +18,18 @@ export async function POST(request: NextRequest) {
       ? validatedData.email
       : validatedData.email;
 
+    const attempt = await registerLoginAttempt({
+      scope: "user",
+      identifier: loginIdentifier,
+      headers: request.headers,
+    });
+    if (!attempt.allowed) {
+      return NextResponse.json({ error: LOGIN_LIMIT_MESSAGE }, { status: 429 });
+    }
+
     const result = await loginUser(loginIdentifier, validatedData.password, {
       rememberMe,
+      verifyToken: validatedData.verifyToken,
     });
 
     if (!result) {
@@ -24,6 +38,8 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    await attempt.succeeded();
 
     const response = NextResponse.json({
       success: true,
@@ -36,6 +52,18 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error: any) {
+    if (error instanceof EmailNotVerifiedError) {
+      const detail =
+        error.emailOutcome === "sent"
+          ? "أرسلنا رابط تفعيل جديداً إلى بريدك الجامعي. افتحه ثم سجّل الدخول."
+          : error.emailOutcome === "rate_limited"
+            ? "افتح رابط التفعيل المرسل إلى بريدك الجامعي، أو انتظر قليلاً ثم أعد المحاولة لإرسال رابط جديد."
+            : "تعذّر إرسال رابط التفعيل الآن. حاول لاحقاً أو راجع إدارة المنصة.";
+      return NextResponse.json(
+        { error: `لم يُفعَّل الحساب بعد. ${detail}`, code: "EMAIL_NOT_VERIFIED" },
+        { status: 403 }
+      );
+    }
     console.error("Login error:", error);
 
     if (error.name === "ZodError") {

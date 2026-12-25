@@ -43,7 +43,7 @@ const years = Array.from({ length: currentYear + 1 - 1950 + 1 }, (_, i) => 1950 
 
 function SubmitButton({ isPending }: { isPending: boolean }) {
   return (
-    <Button type="submit" disabled={isPending} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white">
+    <Button type="submit" disabled={isPending} className="bg-primary hover:bg-blue-700 text-white">
       {isPending ? (
         <>
           <Loader2 className="h-4 w-4 ml-2 animate-spin" />
@@ -93,7 +93,7 @@ export function AcademicDegreeDialog({
     }
   };
 
-  const labelClass = "text-[11px] md:text-sm font-medium";
+  const labelClass = "text-xs md:text-sm font-medium";
   const controlClass = "h-9 md:h-10 text-sm";
 
   return (
@@ -103,7 +103,7 @@ export function AcademicDegreeDialog({
           <DialogTitle className="text-sm md:text-lg">
             {editingDegree ? "تعديل شهادة علمية" : "إضافة شهادة علمية"}
           </DialogTitle>
-          <DialogDescription className="text-[11px] md:text-sm">
+          <DialogDescription className="text-xs md:text-sm">
             أدخل معلومات الشهادة العلمية
           </DialogDescription>
         </DialogHeader>

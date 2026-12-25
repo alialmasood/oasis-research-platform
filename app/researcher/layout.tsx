@@ -30,6 +30,8 @@ export default async function ResearcherLayout({
     where: { id: user.id },
     select: {
       entity: true,
+      department: true,
+      departmentRelation: { select: { name: true } },
       fullNameAr: true,
       fullNameEn: true,
       academicTitle: true,
@@ -74,6 +76,10 @@ export default async function ResearcherLayout({
         nameHonorific,
         /** التشكيل/الكلية من الانتماء الأكاديمي (تسجيل الحساب) */
         entity: shell?.entity ?? null,
+        department:
+          shell?.department?.trim() ||
+          shell?.departmentRelation?.name?.trim() ||
+          null,
         avatarUrl,
       }}
       activityCounts={EMPTY_RESEARCHER_ACTIVITY_COUNTS}

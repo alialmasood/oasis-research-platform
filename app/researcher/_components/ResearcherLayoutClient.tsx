@@ -23,6 +23,7 @@ interface ResearcherLayoutClientProps {
     nameHonorific?: string | null;
     /** اسم التشكيل/الكلية من الانتماء الأكاديمي */
     entity: string | null;
+    department: string | null;
     roles: string[];
     avatarUrl: string | null;
   };
@@ -152,6 +153,7 @@ export function ResearcherLayoutClient({
             userName={user.fullName}
             nameHonorific={user.nameHonorific}
             entity={user.entity}
+            department={user.department}
             avatarUrl={user.avatarUrl}
             activityCounts={{
               research: counts.research,

@@ -38,24 +38,24 @@ export function KpiCards({ kpis }: KpiCardsProps) {
       value: kpis.conference,
       icon: Presentation,
       accent: "border-r-emerald-500 border-emerald-200",
-      softBg: "bg-emerald-50",
-      softText: "text-emerald-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
     {
       label: "الورش",
       value: kpis.workshop,
       icon: ClipboardList,
       accent: "border-r-amber-500 border-amber-200",
-      softBg: "bg-amber-50",
-      softText: "text-amber-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
     {
       label: "اللجان",
       value: kpis.committee,
       icon: Users,
       accent: "border-r-sky-500 border-sky-200",
-      softBg: "bg-sky-50",
-      softText: "text-sky-600",
+      softBg: "bg-blue-50",
+      softText: "text-blue-600",
     },
   ];
 
@@ -77,14 +77,14 @@ export function KpiCards({ kpis }: KpiCardsProps) {
   ];
 
   const renderDelta = (delta?: number) => {
-    if (delta === undefined) return <span className="text-xs text-slate-400">— بدون مقارنة</span>;
+    if (delta === undefined) return <span className="text-xs text-slate-500">— بدون مقارنة</span>;
     if (delta > 0) {
-      return <span className="text-xs text-emerald-600">↑ {delta}% عن الفترة السابقة</span>;
+      return <span className="text-xs text-blue-600">↑ {delta}% عن الفترة السابقة</span>;
     }
     if (delta < 0) {
-      return <span className="text-xs text-rose-600">↓ {Math.abs(delta)}% عن الفترة السابقة</span>;
+      return <span className="text-xs text-blue-600">↓ {Math.abs(delta)}% عن الفترة السابقة</span>;
     }
-    return <span className="text-xs text-slate-400">— بدون تغيير</span>;
+    return <span className="text-xs text-slate-500">— بدون تغيير</span>;
   };
 
   return (
@@ -102,25 +102,25 @@ export function KpiCards({ kpis }: KpiCardsProps) {
                   <Icon className={`h-3.5 w-3.5 ${softText}`} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold tabular-nums text-gray-900 leading-none truncate">
+                  <div className="text-sm font-bold tabular-nums text-slate-900 leading-none truncate">
                     {value}
                   </div>
-                  <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate">{label}</p>
+                  <p className="mt-1 text-xs text-slate-500 leading-tight truncate">{label}</p>
                 </div>
               </div>
             </div>
           ))}
         </div>
-        <div className="h-[64px] rounded-xl border border-amber-100 bg-amber-50/40 px-2.5 py-2 min-w-0 shadow-sm flex items-center">
+        <div className="h-[64px] rounded-xl border border-amber-100 bg-blue-50/40 px-2.5 py-2 min-w-0 shadow-sm flex items-center">
           <div className="flex items-center gap-2 min-w-0 w-full">
-            <div className="h-8 w-8 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
-              <Star className="h-3.5 w-3.5 text-amber-700" />
+            <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
+              <Star className="h-3.5 w-3.5 text-blue-600" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-gray-900 leading-none truncate">
+              <div className="text-sm font-bold text-slate-900 leading-none truncate">
                 {kpis.bestPeriodLabel}
               </div>
-              <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate">أفضل فترة</p>
+              <p className="mt-1 text-xs text-slate-500 leading-tight truncate">أفضل فترة</p>
             </div>
           </div>
         </div>
@@ -132,7 +132,7 @@ export function KpiCards({ kpis }: KpiCardsProps) {
           {items.map((item) => {
             const Icon = item.icon;
             return (
-              <Card key={item.label} className={`border bg-white shadow-sm border-r-4 ${item.accent}`}>
+              <Card key={item.label} className={`py-0 gap-0 border bg-white shadow-sm ${item.accent}`}>
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm text-slate-500">{item.label}</p>
@@ -149,7 +149,7 @@ export function KpiCards({ kpis }: KpiCardsProps) {
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <Card className="border border-slate-200 bg-white shadow-sm border-r-4 border-r-blue-600">
+          <Card className="py-0 gap-0 border border-slate-200 bg-white shadow-sm ">
             <CardContent className="pt-4 pb-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -163,14 +163,14 @@ export function KpiCards({ kpis }: KpiCardsProps) {
               <div className="mt-2">{renderDelta(kpis.growthPct)}</div>
             </CardContent>
           </Card>
-          <Card className="border border-amber-200 bg-amber-50/40 shadow-sm border-r-4 border-r-amber-500">
+          <Card className="py-0 gap-0 border border-amber-200 bg-blue-50/40 shadow-sm ">
             <CardContent className="pt-4 pb-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm text-amber-800/80">أفضل فترة</p>
+                  <p className="text-sm text-blue-600/80">أفضل فترة</p>
                   <p className="text-2xl font-bold text-slate-900 mt-2">{kpis.bestPeriodLabel}</p>
                 </div>
-                <span className="rounded-full bg-amber-100 p-1.5 text-amber-700">
+                <span className="rounded-full bg-blue-50 p-1.5 text-blue-600">
                   <Star className="h-4 w-4" />
                 </span>
               </div>

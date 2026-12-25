@@ -23,33 +23,33 @@ const insightIcons = {
 
 const insightStyles = {
   entity_most_no_research: {
-    border: "border-r-amber-500",
-    iconBg: "bg-amber-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-amber-600",
   },
   department_most_no_research: {
-    border: "border-r-orange-500",
-    iconBg: "bg-orange-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-orange-600",
   },
   entity_fewest_scopus_publishers: {
-    border: "border-r-cyan-500",
-    iconBg: "bg-cyan-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-cyan-600",
   },
   department_fewest_scopus_publishers: {
-    border: "border-r-teal-500",
-    iconBg: "bg-teal-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-teal-600",
   },
   entity_least_academic_activity: {
-    border: "border-r-indigo-500",
-    iconBg: "bg-indigo-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-indigo-600",
   },
   department_least_academic_activity: {
-    border: "border-r-violet-500",
-    iconBg: "bg-violet-100",
+    border: "border-slate-200",
+    iconBg: "bg-blue-50",
     iconColor: "text-violet-600",
   },
 } as const;
@@ -70,7 +70,7 @@ function getCountSuffix(insight: AdminResearcherOrgInsight): string {
 
 function InsightCountLine({ insight }: { insight: AdminResearcherOrgInsight }) {
   return (
-    <p className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs sm:leading-relaxed">
+    <p className="mt-1 text-xs leading-snug text-slate-500 sm:leading-relaxed">
       <span className="tabular-nums" dir="ltr">
         {formatNumber(insight.count)}
       </span>{" "}
@@ -91,7 +91,7 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <TrendingDown className="h-4 w-4 text-[#2563EB]" />
+        <TrendingDown className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-semibold text-slate-800">مؤشرات التشكيلات والأقسام</h2>
       </div>
 
@@ -105,7 +105,7 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
             <Card
               key={insight.id}
               className={cn(
-                "gap-0 border border-slate-100 border-r-4 bg-white py-0 shadow-sm sm:min-h-[132px] sm:gap-6 sm:py-6 sm:shadow-lg",
+                "gap-0 border border-slate-100 bg-white py-0 shadow-sm sm:min-h-[132px] sm:gap-6 sm:py-6 sm:shadow-sm",
                 styles.border
               )}
             >
@@ -115,7 +115,7 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
                     <Icon className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", styles.iconColor)} />
                   </div>
                   {hasData && insight.totalInGroup > 0 && (
-                    <span className="text-[11px] tabular-nums text-slate-400" dir="ltr">
+                    <span className="text-xs tabular-nums text-slate-500" dir="ltr">
                       {formatNumber(
                         Math.round((insight.count / insight.totalInGroup) * 100)
                       )}
@@ -124,8 +124,8 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
                   )}
                 </div>
 
-                <h3 className="text-[11px] font-semibold leading-snug text-slate-700 sm:text-xs">{insight.title}</h3>
-                <p className="mt-1 hidden text-[11px] leading-relaxed text-slate-500 sm:block">{insight.description}</p>
+                <h3 className="text-xs font-semibold leading-snug text-slate-700 ">{insight.title}</h3>
+                <p className="mt-1 hidden text-xs leading-relaxed text-slate-500 sm:block">{insight.description}</p>
 
                 <p className="mt-auto line-clamp-2 pt-2 text-sm font-bold leading-snug text-slate-900 sm:pt-3 sm:text-base">
                   {insight.groupName}
@@ -134,7 +134,7 @@ export function ResearchOrgInsightCards({ insights }: ResearchOrgInsightCardsPro
                 {hasData ? (
                   <InsightCountLine insight={insight} />
                 ) : (
-                  <p className="text-xs text-slate-400 mt-1">لا توجد بيانات كافية</p>
+                  <p className="text-xs text-slate-500 mt-1">لا توجد بيانات كافية</p>
                 )}
               </CardContent>
             </Card>

@@ -1,9 +1,22 @@
 @page {
   size: A4;
-  margin: 12mm;
+  margin: 12mm 12mm 14mm;
+
+  @bottom-center {
+    content: counter(page);
+    font-size: 8pt;
+    color: #64748b;
+  }
+}
+
+/* الشريط الملوّن يُطبع حتى لو كان خيار «رسومات الخلفية» مطفأً */
+.cv-band {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 @media print {
+  html,
   body {
     background: white !important;
   }
@@ -13,13 +26,15 @@
   }
 
   .cv-sheet {
-    box-shadow: none !important;
-    max-width: none !important;
     margin: 0 !important;
   }
 
-  /* اطبع النسخة الظاهرة فقط (عربية أو إنجليزية) */
-  .cv-sheet[data-cv-locale] {
-    page-break-inside: auto;
+  /* القسم الطويل ينقسم بين الصفحات، والسجل الواحد لا ينقسم */
+  .cv-entry {
+    break-inside: avoid;
+  }
+
+  .cv-section h2 {
+    break-after: avoid;
   }
 }

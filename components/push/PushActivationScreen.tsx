@@ -65,7 +65,7 @@ function IosShareGlyph({ className }: { className?: string }) {
     <span
       className={
         className ??
-        "inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2563EB]/10 text-[#2563EB] ring-1 ring-[#2563EB]/20"
+        "inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"
       }
       aria-hidden
     >
@@ -161,9 +161,9 @@ export function PushActivationScreen({
       />
 
       <div className="relative z-10 flex w-full max-w-lg flex-col justify-center px-4 py-8 sm:px-6">
-        <div className="rounded-3xl border border-white/10 bg-white p-5 shadow-2xl sm:p-7">
+        <div className="rounded-xl border border-white/10 bg-white p-5 shadow-sm sm:p-7">
           <div className="flex flex-col items-center text-center">
-            <div className="relative mb-4 h-20 w-20 overflow-hidden rounded-2xl bg-white shadow ring-2 ring-[#2563EB]/25">
+            <div className="relative mb-4 h-20 w-20 overflow-hidden rounded-xl bg-white shadow ring-2 ring-primary/25">
               <Image
                 src="/uob-logo.png"
                 alt="شعار جامعة البصرة"
@@ -173,12 +173,12 @@ export function PushActivationScreen({
                 priority
               />
             </div>
-            <p className="text-xs font-semibold tracking-wide text-[#2563EB]">
+            <p className="text-xs font-semibold tracking-wide text-primary">
               جامعة البصرة · واحة الباحث
             </p>
             <h1
               id="push-activation-title"
-              className="mt-2 text-2xl font-black text-slate-900"
+              className="mt-2 text-2xl font-bold text-slate-900"
             >
               {title}
             </h1>
@@ -202,7 +202,7 @@ export function PushActivationScreen({
                   key={item}
                   className="flex items-start gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-700"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -210,14 +210,14 @@ export function PushActivationScreen({
           ) : null}
 
           {showSafariHandoff ? (
-            <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+            <div className="mt-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4">
               <p className="text-center text-sm leading-relaxed text-slate-700">
                 لا تُعرض تعليمات التثبيت هنا. أولًا افتح المنصة في Safari، ثم
                 ستظهر خطوات الإضافة إلى الشاشة الرئيسية تلقائيًا.
               </p>
               <Button
                 type="button"
-                className="h-14 w-full rounded-2xl bg-[#2563EB] text-base font-bold hover:bg-[#1d4ed8]"
+                className="h-14 w-full rounded-xl bg-primary text-base font-bold hover:bg-blue-700"
                 disabled={busy}
                 onClick={() => openInSafariBestEffort(httpsUrl)}
               >
@@ -227,14 +227,14 @@ export function PushActivationScreen({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full rounded-2xl bg-white text-sm"
+                className="h-11 w-full rounded-xl bg-white text-sm"
                 disabled={busy}
                 onClick={() => void handleCopy()}
               >
                 <Copy className="h-4 w-4 ms-1" />
                 {copied ? "تم نسخ الرابط" : "نسخ رابط المنصة"}
               </Button>
-              <p className="text-center text-[11px] leading-relaxed text-slate-500">
+              <p className="text-center text-xs leading-relaxed text-slate-500">
                 إن لم يفتح Safari تلقائيًا، استخدم الزر أعلاه أو اختر «Open in
                 Browser» من قائمة التطبيق.
               </p>
@@ -246,7 +246,7 @@ export function PushActivationScreen({
               <div className="flex justify-center">
                 <IosShareGlyph />
               </div>
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-4">
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-4">
                 {SAFARI_INSTALL_STEPS.map((step, index) => {
                   const Icon = step.icon;
                   return (
@@ -254,12 +254,12 @@ export function PushActivationScreen({
                       key={step.title}
                       className="flex items-start gap-3 rounded-xl bg-white px-3 py-3 shadow-sm ring-1 ring-slate-100"
                     >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="flex items-center justify-start gap-1.5 text-sm font-bold text-slate-900">
-                          <Icon className="h-4 w-4 text-[#2563EB]" />
+                          <Icon className="h-4 w-4 text-primary" />
                           {step.title}
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -270,7 +270,7 @@ export function PushActivationScreen({
                   );
                 })}
               </div>
-              <p className="text-center text-[11px] leading-relaxed text-slate-500">
+              <p className="text-center text-xs leading-relaxed text-slate-500">
                 يتطلب iOS/iPadOS 16.4 أو أحدث في العادة، وفتح المنصة من أيقونة
                 الشاشة الرئيسية.
               </p>
@@ -316,7 +316,7 @@ export function PushActivationScreen({
               showUnsupported ? (
               <Button
                 type="button"
-                className="h-12 w-full rounded-2xl bg-[#2563EB] text-base font-bold hover:bg-[#1d4ed8]"
+                className="h-12 w-full rounded-xl bg-primary text-base font-bold hover:bg-blue-700"
                 disabled={busy}
                 onClick={onRecheck}
               >
@@ -330,7 +330,7 @@ export function PushActivationScreen({
             ) : (
               <Button
                 type="button"
-                className="h-12 w-full rounded-2xl bg-[#2563EB] text-base font-bold hover:bg-[#1d4ed8]"
+                className="h-12 w-full rounded-xl bg-primary text-base font-bold hover:bg-blue-700"
                 disabled={!canActivate}
                 onClick={onActivate}
               >
@@ -347,7 +347,7 @@ export function PushActivationScreen({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full rounded-2xl"
+                className="h-11 w-full rounded-xl"
                 disabled={busy}
                 onClick={onLogout}
               >
@@ -357,7 +357,7 @@ export function PushActivationScreen({
             ) : null}
           </div>
 
-          <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
             {showSafariHandoff
               ? "بعد الفتح في Safari ستظهر خطوات التثبيت مباشرة."
               : showIosInstall

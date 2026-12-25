@@ -69,7 +69,7 @@ export function FacultyExportButton({ filters }: FacultyExportButtonProps) {
           <Button
             type="button"
             disabled={busy}
-            className="h-9 rounded-lg bg-[#2563EB] px-3 text-white hover:bg-[#1d4ed8]"
+            className="h-9 rounded-lg bg-primary px-3 text-white hover:bg-blue-700"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
             تصدير
@@ -98,7 +98,7 @@ export function FacultyExportButton({ filters }: FacultyExportButtonProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {error ? <p className="max-w-56 text-[11px] text-red-600">{error}</p> : null}
+      {error ? <p className="max-w-56 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

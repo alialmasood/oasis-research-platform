@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -302,7 +303,7 @@ export function ResearchClient({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا البحث؟")) {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذا البحث؟"))) {
       return;
     }
 
@@ -372,7 +373,7 @@ export function ResearchClient({
         </>
       )}
 
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
         <CardContent className="p-3 md:p-6 pt-3 md:pt-6">
           <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div className="text-sm md:text-base font-semibold text-slate-800 truncate">
@@ -382,7 +383,7 @@ export function ResearchClient({
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportExcel}
                 disabled={isExporting}
               >
@@ -392,7 +393,7 @@ export function ResearchClient({
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-[11px] md:text-sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 px-2.5 md:px-3 text-xs md:text-sm"
                 onClick={handleExportPDF}
                 disabled={isExporting}
               >
@@ -492,8 +493,8 @@ export function ResearchClient({
           setViewingResearch(null);
           handleOpenDialog(r);
         }}
-        onDelete={(id) => {
-          if (confirm("هل أنت متأكد من حذف هذا البحث؟")) {
+        onDelete={async (id) => {
+          if (await confirmDialog("هل أنت متأكد من حذف هذا البحث؟")) {
             handleDeleteFromDetails(id);
           }
         }}

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/pageGuards";
 import {
   listDashboardAds,
   listNewsTickerItems,
@@ -5,6 +6,7 @@ import {
 import { AnnouncementsPageClient } from "./_components/AnnouncementsPageClient";
 
 export default async function AdminAnnouncementsPage() {
+  await requireAdminPage();
   const [news, ads] = await Promise.all([
     listNewsTickerItems(),
     listDashboardAds(),

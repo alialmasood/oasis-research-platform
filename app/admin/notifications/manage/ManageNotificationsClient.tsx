@@ -322,7 +322,7 @@ export function ManageNotificationsClient() {
   return (
     <div className="space-y-4 md:space-y-6 max-w-5xl mx-auto w-full min-w-0">
       <div>
-        <h1 className="text-xl md:text-2xl font-bold text-slate-900">إدارة الإشعارات</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy">إدارة الإشعارات</h1>
         <p className="mt-1 text-sm text-slate-500">
           أرسل إشعارات إدارية للباحثين عبر نظام الإشعارات الداخلي للمنصة.
         </p>
@@ -333,7 +333,7 @@ export function ManageNotificationsClient() {
           type="button"
           className={cn(
             "flex-1 sm:flex-none rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-            tab === "send" ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"
+            tab === "send" ? "bg-primary text-white" : "text-slate-600 hover:bg-slate-50"
           )}
           onClick={() => setTab("send")}
         >
@@ -343,7 +343,7 @@ export function ManageNotificationsClient() {
           type="button"
           className={cn(
             "flex-1 sm:flex-none rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-            tab === "history" ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"
+            tab === "history" ? "bg-primary text-white" : "text-slate-600 hover:bg-slate-50"
           )}
           onClick={() => setTab("history")}
         >
@@ -445,12 +445,12 @@ export function ManageNotificationsClient() {
                         type="button"
                         className={cn(
                           "w-full text-start px-3 py-2 text-sm hover:bg-slate-50",
-                          selected && "bg-[#2563EB]/5"
+                          selected && "bg-primary/5"
                         )}
                         onClick={() => toggleResearcher(r)}
                       >
                         <span className="font-medium text-slate-800">{r.name}</span>
-                        <span className="block text-[11px] text-slate-500 truncate">
+                        <span className="block text-xs text-slate-500 truncate">
                           {r.email}
                           {r.entity ? ` · ${r.entity}` : ""}
                         </span>
@@ -467,7 +467,7 @@ export function ManageNotificationsClient() {
                       <button
                         key={r.id}
                         type="button"
-                        className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-700"
+                        className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
                         onClick={() => toggleResearcher(r)}
                       >
                         {r.name} ×
@@ -505,7 +505,7 @@ export function ManageNotificationsClient() {
                 className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
                 placeholder="نص الإشعار الذي سيظهر للباحثين"
               />
-              <p className="mt-1 text-[11px] text-slate-400">{body.length} / 2000</p>
+              <p className="mt-1 text-xs text-slate-500">{body.length} / 2000</p>
             </div>
 
             {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
@@ -513,7 +513,7 @@ export function ManageNotificationsClient() {
 
             <Button
               type="button"
-              className="w-full sm:w-auto bg-[#2563EB] hover:bg-[#1d4ed8]"
+              className="w-full sm:w-auto bg-primary hover:bg-blue-700"
               disabled={!canSubmit || sending}
               onClick={openConfirm}
             >
@@ -525,7 +525,7 @@ export function ManageNotificationsClient() {
           <div className="lg:col-span-2 space-y-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex items-center gap-2 text-slate-700">
-                <Users className="h-4 w-4 text-[#2563EB]" />
+                <Users className="h-4 w-4 text-primary" />
                 <p className="text-sm font-semibold">عدد المستلمين المؤهلين</p>
               </div>
               <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
@@ -537,7 +537,7 @@ export function ManageNotificationsClient() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
               <p className="text-sm font-semibold text-slate-800">معاينة</p>
               <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                <p className="text-[10px] text-slate-500 mb-1">إشعار إداري</p>
+                <p className="text-xs text-slate-500 mb-1">إشعار إداري</p>
                 <p className="text-sm font-semibold text-slate-900">
                   {title.trim() || "عنوان الإشعار"}
                 </p>
@@ -578,7 +578,7 @@ export function ManageNotificationsClient() {
                     </div>
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                        "rounded-full px-2 py-0.5 text-xs font-medium",
                         item.status === "COMPLETED" && "bg-emerald-50 text-emerald-700",
                         item.status === "PARTIAL" && "bg-amber-50 text-amber-700",
                         item.status === "FAILED" && "bg-red-50 text-red-700",
@@ -588,7 +588,7 @@ export function ManageNotificationsClient() {
                       {statusLabel(item.status)}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                     <span>{item.audienceLabelAr}</span>
                     <span>المستهدفون: {item.targetCount}</span>
                     <span className="inline-flex items-center gap-1">
@@ -644,7 +644,7 @@ export function ManageNotificationsClient() {
             </Button>
             <Button
               type="button"
-              className="bg-[#2563EB] hover:bg-[#1d4ed8]"
+              className="bg-primary hover:bg-blue-700"
               disabled={sending}
               onClick={() => void sendNotification()}
             >

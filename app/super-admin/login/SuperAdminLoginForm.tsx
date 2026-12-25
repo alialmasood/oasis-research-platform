@@ -32,7 +32,11 @@ export function SuperAdminLoginForm() {
       const data = await response.json().catch(() => null);
 
       if (!response.ok || !data?.ok) {
-        setError("تعذر تسجيل الدخول. تحقق من البيانات وحاول مرة أخرى.");
+        setError(
+          response.status === 429
+            ? "محاولات دخول كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى."
+            : "تعذر تسجيل الدخول. تحقق من البيانات وحاول مرة أخرى."
+        );
         setLoading(false);
         return;
       }
@@ -50,7 +54,7 @@ export function SuperAdminLoginForm() {
       dir="rtl"
     >
       <div className="w-full max-w-md px-1">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 pb-5 pt-6 text-center sm:px-6 sm:pt-7">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-slate-100 bg-slate-50 sm:mb-4 sm:h-16 sm:w-16">
               <Image
@@ -62,7 +66,7 @@ export function SuperAdminLoginForm() {
                 priority
               />
             </div>
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
               <Shield className="h-3.5 w-3.5" aria-hidden />
               دخول الإدارة العليا
             </div>
@@ -90,7 +94,7 @@ export function SuperAdminLoginForm() {
               </Label>
               <div className="relative">
                 <Mail
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden
                 />
                 <Input
@@ -114,7 +118,7 @@ export function SuperAdminLoginForm() {
               </Label>
               <div className="relative">
                 <Lock
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden
                 />
                 <Input
@@ -132,7 +136,7 @@ export function SuperAdminLoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
                   aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

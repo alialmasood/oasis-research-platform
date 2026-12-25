@@ -1,3 +1,4 @@
+import { FeedbackHost } from "@/components/ui/feedback";
 import type { Metadata, Viewport } from "next";
 import { Cairo, Inter } from "next/font/google";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
@@ -83,6 +84,7 @@ export default function RootLayout({
         style={{ scrollbarGutter: "stable" }}
       >
         <PwaProvider>{children}</PwaProvider>
+        <FeedbackHost />
       </body>
     </html>
   );

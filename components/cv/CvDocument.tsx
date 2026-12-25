@@ -1,200 +1,152 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { FullCvData, CvListItem } from "@/lib/cv/getFullCvData";
 import { CV_COPY, type CvLocale } from "@/lib/cv/cvLocale";
 import { formatCvDisplayName } from "@/lib/cv/cvNameHonorific";
+import {
+  CV_ACCENTS,
+  CV_SECTION_ORDER,
+  doiHref,
+  publicationHref,
+  splitDoi,
+} from "@/lib/cv/cvSections";
 
 export type CvDocumentProps = {
   data: FullCvData;
   /** absolute or path for photo, e.g. /api/avatar/{userId} */
   avatarSrc?: string | null;
-  /** show "صفحة عامة" watermark/footer note */
   mode?: "export" | "public";
-  /** لغة عرض الوثيقة — نفس التصميم والألوان */
   locale?: CvLocale;
 };
 
-type ResearchLinkKey = Exclude<keyof NonNullable<FullCvData["links"]>, "otherLinks">;
-
-const LINK_KEYS: ResearchLinkKey[] = [
-  "googleScholar",
-  "researchGate",
-  "webOfScience",
-  "scopus",
-  "orcid",
-  "linkedIn",
-  "pubmed",
-  "github",
-  "personalWebsite",
-];
-
-const LINK_LABELS_STATIC: Record<ResearchLinkKey, string> = {
-  googleScholar: "Google Scholar",
-  researchGate: "ResearchGate",
-  webOfScience: "Web of Science",
-  scopus: "Scopus",
-  orcid: "ORCID",
-  linkedIn: "LinkedIn",
-  pubmed: "PubMed",
-  github: "GitHub",
-  personalWebsite: "Website",
-};
+/** اتجاه النص من محتواه، ومحاذاته من لغة الوثيقة. */
+const MIXED = "break-words [text-align:var(--cv-align)] [unicode-bidi:plaintext]";
 
 function Section({
   title,
+  count,
   children,
-  align,
 }: {
   title: string;
+  count?: number;
   children: ReactNode;
-  align: "right" | "left";
 }) {
   return (
-    <section className="mb-5 break-inside-avoid">
-      <h2
-        className={`mb-2 flex items-center gap-2 border-b border-[#1e3a5f]/20 pb-1.5 text-[13pt] font-bold text-[#1e3a5f] ${
-          align === "left" ? "flex-row" : ""
-        }`}
-      >
-        <span
-          className="inline-block h-4 w-1 shrink-0 rounded-sm bg-[#2563EB]"
-          aria-hidden
-        />
+    <section className="cv-section mt-5">
+      <h2 className="mb-1 flex items-baseline gap-2 border-b-[1.5px] border-[#1e3a5f] pb-1 text-[12.5pt] font-bold text-[#1e3a5f]">
         {title}
+        {count ? (
+          <span className="text-[9pt] font-semibold tabular-nums text-[#64748b]">
+            ({count})
+          </span>
+        ) : null}
       </h2>
       {children}
     </section>
   );
 }
 
-function CvTable({
-  headers,
-  rows,
-  align,
-}: {
-  headers: string[];
-  rows: Array<Array<string | null | undefined>>;
-  align: "right" | "left";
-}) {
-  const activeHeaders = headers
-    .map((h, i) => ({ h, i }))
-    .filter(({ h }) => Boolean(h));
-  const textAlign = align === "left" ? "text-left" : "text-right";
+type Entry = {
+  when: string | null;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  side?: string | null;
+  link?: { href: string; label: string } | null;
+};
 
+function Entries({ rows, wide = false }: { rows: Entry[]; wide?: boolean }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[8.5pt] sm:text-[9pt]">
-        <thead>
-          <tr className="bg-[#1e3a5f] text-white">
-            {activeHeaders.map(({ h, i }) => (
-              <th
-                key={`${h}-${i}`}
-                className={`border border-[#1e3a5f] px-2 py-1.5 font-semibold ${textAlign}`}
+    <ul>
+      {rows.map((row, i) => (
+        <li
+          key={i}
+          className={`cv-entry grid gap-x-3 border-b border-[#e2e8f0] py-1.5 last:border-b-0 ${
+            wide
+              ? "sm:grid-cols-[37mm_minmax(0,1fr)] print:grid-cols-[37mm_minmax(0,1fr)]"
+              : "grid-cols-[12mm_minmax(0,1fr)]"
+          }`}
+        >
+          <p className="pt-[1px] text-[9pt] font-bold tabular-nums text-[#2563eb]">
+            {row.when ?? "—"}
+          </p>
+          <div className="min-w-0 text-[9.5pt] leading-[1.55]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p
+                className={`min-w-0 max-w-full flex-1 basis-[60mm] font-semibold text-[#0f172a] ${MIXED}`}
               >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, ri) => (
-            <tr
-              key={ri}
-              className={ri % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}
-            >
-              {activeHeaders.map(({ i }) => {
-                const cell = row[i] ?? "—";
-                const isUrl = typeof cell === "string" && /^https?:\/\//i.test(cell);
-                return (
-                  <td
-                    key={`${ri}-${i}`}
-                    className={`border border-[#1e3a5f]/15 px-2 py-1.5 align-top text-[#0f172a] ${textAlign} ${
-                      isUrl ? "break-all" : ""
-                    }`}
-                    dir={isUrl ? "ltr" : undefined}
-                  >
-                    {isUrl ? (
-                      <a
-                        href={cell}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#2563EB] underline print:text-[#0f172a] print:no-underline"
-                      >
-                        {cell}
-                      </a>
-                    ) : (
-                      cell || "—"
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                {row.title}
+              </p>
+              {row.side ? (
+                <p className="text-[8.5pt] text-[#475569] [unicode-bidi:plaintext]">
+                  {row.side}
+                </p>
+              ) : null}
+            </div>
+            {row.subtitle ? (
+              <p className={`text-[9pt] text-[#475569] ${MIXED}`}>{row.subtitle}</p>
+            ) : null}
+            {row.description ? (
+              <p className={`text-[9pt] text-[#475569] ${MIXED}`}>
+                {row.description}
+              </p>
+            ) : null}
+            {row.link ? (
+              <p className="text-start text-[8.5pt]">
+                <a
+                  href={row.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="break-all text-[#2563eb]"
+                >
+                  {row.link.label}
+                </a>
+              </p>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function activityEntry(item: CvListItem): Entry {
+  const { text, doi } = splitDoi(item.subtitle);
+  return {
+    when: item.year ? String(item.year) : null,
+    title: item.title,
+    subtitle: text,
+    side: item.meta,
+    link: doi ? { href: doiHref(doi), label: `doi.org/${doi}` } : null,
+  };
+}
+
+function LabelValue({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="cv-entry flex gap-1.5 text-[9.5pt] leading-[1.6]">
+      <dt className="shrink-0 font-semibold text-[#1e3a5f]">{label}:</dt>
+      <dd className="min-w-0 break-words text-start text-[#334155]">{value}</dd>
     </div>
   );
 }
 
-function ActivityTable({
-  items,
-  headers,
-  align,
-}: {
-  items: CvListItem[];
-  headers: [string, string, string, string];
-  align: "right" | "left";
-}) {
-  return (
-    <CvTable
-      align={align}
-      headers={headers}
-      rows={items.map((item) => [
-        item.title,
-        item.subtitle || "—",
-        item.year != null && item.year !== "" ? String(item.year) : "—",
-        item.meta || "—",
-      ])}
-    />
+function collectLinks(links: FullCvData["links"], isEn: boolean) {
+  if (!links) return [];
+  const all: Array<[string, string | null]> = [
+    ["ORCID", links.orcid],
+    ["Google Scholar", links.googleScholar],
+    ["Scopus", links.scopus],
+    ["Web of Science", links.webOfScience],
+    ["ResearchGate", links.researchGate],
+    ["LinkedIn", links.linkedIn],
+    ["PubMed", links.pubmed],
+    ["GitHub", links.github],
+    [isEn ? "Personal website" : "الموقع الشخصي", links.personalWebsite],
+    ...links.otherLinks.map((l): [string, string] => [l.label, l.url]),
+  ];
+  return all.flatMap(([label, url]) =>
+    url?.trim() ? [{ label, url: url.trim() }] : []
   );
-}
-
-function PersonalRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null | undefined;
-}) {
-  if (!value) return null;
-  return (
-    <div className="flex gap-2 text-[9.5pt]">
-      <span className="shrink-0 font-semibold text-[#1e3a5f]">{label}:</span>
-      <span className="text-[#334155]">{value}</span>
-    </div>
-  );
-}
-
-function collectResearchLinks(
-  links: FullCvData["links"],
-  personalWebsiteLabel: string,
-  additionalLinkLabel: string
-) {
-  if (!links) return [] as Array<{ label: string; url: string }>;
-  const out: Array<{ label: string; url: string }> = [];
-  for (const key of LINK_KEYS) {
-    const url = links[key];
-    if (typeof url === "string" && url.trim()) {
-      const label =
-        key === "personalWebsite" ? personalWebsiteLabel : LINK_LABELS_STATIC[key];
-      out.push({ label, url: url.trim() });
-    }
-  }
-  for (const o of links.otherLinks ?? []) {
-    if (o.url?.trim()) {
-      out.push({ label: o.label || additionalLinkLabel, url: o.url.trim() });
-    }
-  }
-  return out;
 }
 
 export function CvDocument({
@@ -204,8 +156,7 @@ export function CvDocument({
   locale = "ar",
 }: CvDocumentProps) {
   const copy = CV_COPY[locale];
-  const isRtl = locale === "ar";
-  const align = isRtl ? "right" : "left";
+  const isEn = locale === "en";
   const {
     identity,
     personal,
@@ -213,442 +164,342 @@ export function CvDocument({
     experiences,
     languages,
     skills,
-    links,
     activities,
+    bibliometrics,
     extractedPublications = [],
   } = data;
 
-  const exportDate = new Date().toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  const rawPrimaryName =
-    locale === "en"
-      ? identity.fullNameEn || copy.researcherFallback
-      : identity.fullNameAr || identity.fullNameEn || copy.researcherFallback;
-
-  // اللقب العلمي (+ الدكتور عند وجود دكتوراه) ثم الاسم الكامل — بلا سيد/ماجستير
-  const namePrefix = identity.nameHonorific?.trim() || null;
-  const primaryName = formatCvDisplayName(
-    rawPrimaryName,
-    namePrefix,
-    locale
+  const exportDate = new Date().toLocaleDateString(
+    isEn ? "en-GB" : "ar-IQ-u-nu-latn",
+    { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Baghdad" }
   );
-  // الاسم الصافي للعرض بسطر منفصل على الهاتف
-  const nameOnly = formatCvDisplayName(rawPrimaryName, null, locale);
 
-  // النسخة الإنجليزية لا تعرض أي اسم عربي ثانوي
-  const secondaryName =
-    locale === "en"
-      ? null
-      : identity.fullNameEn && identity.fullNameAr
-        ? identity.fullNameEn
-        : null;
+  const rawName = isEn
+    ? identity.fullNameEn || identity.fullNameAr || copy.researcherFallback
+    : identity.fullNameAr || identity.fullNameEn || copy.researcherFallback;
+  const honorific = identity.nameHonorific?.trim() || null;
+  const nameOnly = formatCvDisplayName(rawName, null, locale);
 
-  const entityLine = [identity.entity, identity.department]
+  const entityLine = [identity.department, identity.entity, copy.universityName]
     .filter(Boolean)
+    .join(isEn ? ", " : "، ");
+  const specs = [identity.generalSpecialization, identity.specificSpecialization]
+    .filter((v, i, all) => Boolean(v) && all.indexOf(v) === i)
     .join(" · ");
 
-  const specs = [identity.generalSpecialization, identity.specificSpecialization]
-    .filter(Boolean)
-    .join(" — ");
-
-  const researchLinks = collectResearchLinks(
-    links,
-    locale === "en" ? "Personal website" : "الموقع الشخصي",
-    copy.additionalLink
-  );
-
-  // الصفحة العامة: محظور ما عدا تاريخ الميلاد عند موافقة صريحة فقط (يأتي منفّى من الخادم)
-  const personalEntries: Array<[string, string | null | undefined]> =
+  // الصفحة العامة: تاريخ الميلاد فقط وعند موافقة صريحة (يأتي منقّى من الخادم).
+  const personalEntries = (
     mode === "public"
       ? [[copy.dateOfBirth, personal.dateOfBirth]]
       : [
           [copy.nationality, personal.nationality],
+          [copy.dateOfBirth, personal.dateOfBirth],
+          [copy.gender, personal.gender],
+          [copy.appointmentYear, identity.appointmentYear],
           [copy.province, personal.province],
           [copy.district, personal.district],
           [copy.area, personal.area],
           [copy.address, personal.address],
-          [copy.dateOfBirth, personal.dateOfBirth],
-          [copy.gender, personal.gender],
-          [
-            copy.appointmentYear,
-            identity.appointmentYear != null
-              ? String(identity.appointmentYear)
-              : null,
-          ],
-        ];
-  const hasPersonal = personalEntries.some(([, v]) => Boolean(v));
-  // الهاتف العام يظهر فقط إن مرّره الخادم بعد الموافقة الصريحة
-  const showPhone = Boolean(identity.phone);
-  const showEmployeeNumber =
-    mode !== "public" && Boolean(identity.employeeNumber);
-  const showEmail = Boolean(identity.email);
+        ]
+  ).filter(([, value]) => Boolean(value));
 
-  const hasLanguages = languages.length > 0;
-  const hasSkills = skills.length > 0;
-
+  const researchLinks = collectLinks(data.links, isEn);
   const photoSrc =
     avatarSrc ||
     identity.avatarSrc ||
     (identity.hasAvatar ? `/api/avatar/${data.userId}` : null);
 
-  const activityEntries = Object.entries(copy.activitySections) as Array<
-    [
-      keyof FullCvData["activities"],
-      { title: string; headers: [string, string, string, string] },
-    ]
-  >;
+  const sections = CV_SECTION_ORDER.filter((key) => activities[key]?.length > 0);
+
+  const metrics = [
+    [isEn ? "Citations" : "الاستشهادات", bibliometrics?.citations],
+    ["h-index", bibliometrics?.hIndex],
+    ["i10-index", bibliometrics?.i10Index],
+  ].filter((m): m is [string, number] => typeof m[1] === "number");
+  const stats: Array<[string, number]> = [
+    ...sections
+      .slice(0, metrics.length ? 4 : 7)
+      .map((key): [string, number] => [
+        copy.activitySections[key].title,
+        activities[key].length,
+      ]),
+    ...metrics,
+  ];
+
+  const contacts = [
+    identity.email,
+    identity.phone,
+    mode !== "public" && identity.employeeNumber
+      ? `${copy.employeeNumber}: ${identity.employeeNumber}`
+      : null,
+  ].filter((v): v is string => Boolean(v));
+
+  const extractedSection =
+    extractedPublications.length > 0 ? (
+      <Section
+        key="extracted"
+        title={copy.extractedPublicationsSection}
+        count={extractedPublications.length}
+      >
+        <Entries
+          rows={extractedPublications.map((item) => {
+            const href = publicationHref(item);
+            return {
+              when: item.year != null ? String(item.year) : null,
+              title: item.title,
+              subtitle: item.venue,
+              side: item.sources,
+              link: href
+                ? { href, label: href.replace(/^https?:\/\/(www\.)?/, "") }
+                : null,
+            };
+          })}
+        />
+      </Section>
+    ) : null;
 
   return (
     <article
-      dir={isRtl ? "rtl" : "ltr"}
+      dir={isEn ? "ltr" : "rtl"}
+      style={{ "--cv-align": isEn ? "left" : "right" } as CSSProperties}
       lang={locale}
-      className="cv-sheet mx-auto max-w-[210mm] bg-white text-[#0f172a] print:max-w-none"
+      className="cv-sheet mx-auto max-w-[210mm] bg-white text-start text-[#0f172a] shadow-lg shadow-slate-900/10 print:max-w-none print:shadow-none"
       data-cv-locale={locale}
     >
-      <div className="relative overflow-hidden border border-[#1e3a5f]/15 print:border-0">
-        <header className="relative border-b-2 border-[#2563EB] bg-[#1e3a5f] px-5 py-5 text-white sm:px-7">
-          {mode === "public" ? (
-            <span
-              className={`absolute top-2 text-[8pt] font-medium tracking-wide text-white/50 ${
-                isRtl ? "left-3" : "right-3"
-              }`}
-            >
-              {copy.publicBadge}
+      <header className="cv-band border-b-[3px] border-[#c9a227] bg-[#1e3a5f] text-white">
+        <div className="flex items-center gap-2.5 px-6 pt-4 sm:px-8 print:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/uob-logo.png"
+            alt=""
+            className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-0.5"
+          />
+          <p className="text-[10.5pt] font-bold leading-tight">
+            {copy.universityName}
+            <span className="block text-[8.5pt] font-normal text-[#bfdbfe]">
+              {copy.platformName}
             </span>
-          ) : null}
-
-          {/* شريط جامعة البصرة */}
-          <div
-            className={`mb-4 flex items-center gap-3 border-b border-white/20 pb-3 ${
-              isRtl ? "" : "flex-row"
-            }`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/uob-logo.png"
-              alt={copy.universityName}
-              className="h-11 w-11 shrink-0 rounded-full bg-white/95 object-contain p-1 shadow-sm sm:h-12 sm:w-12"
-            />
-            <div className={`min-w-0 ${isRtl ? "text-right" : "text-left"}`}>
-              <p className="text-[11pt] font-extrabold leading-tight tracking-tight sm:text-[12pt]">
-                {copy.universityName}
-              </p>
-              <p className="mt-0.5 text-[8.5pt] font-medium text-[#93c5fd]">
-                {copy.platformName}
-                <span className="mx-1.5 text-white/40">·</span>
-                {copy.cvTitle}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 sm:gap-5">
-            {photoSrc ? (
-              <div className="h-[32mm] w-[32mm] shrink-0 overflow-hidden rounded-lg border-2 border-white/50 bg-white shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photoSrc}
-                  alt={primaryName || copy.photoAlt}
-                  className="h-full w-full object-cover"
-                  crossOrigin="anonymous"
-                />
-              </div>
-            ) : (
-              <div
-                className="flex h-[32mm] w-[32mm] shrink-0 items-center justify-center rounded-lg border-2 border-white/30 bg-white/10 text-[16pt] font-bold text-white/70"
-                aria-hidden
-              >
-                {rawPrimaryName.trim().charAt(0)}
-              </div>
-            )}
-
-            <div className={`min-w-0 flex-1 ${isRtl ? "text-right" : "text-left"}`}>
-              {/* هاتف: اللقب بسطر والاسم بسطر — شاشات أوسع/طباعة: سطر واحد */}
-              {namePrefix ? (
-                <>
-                  <p className="mb-0.5 text-[10pt] font-semibold leading-snug text-[#93c5fd] sm:hidden print:hidden">
-                    {namePrefix}
-                  </p>
-                  <h1 className="text-[15pt] font-extrabold leading-tight tracking-tight sm:hidden print:hidden">
-                    {nameOnly}
-                  </h1>
-                  <h1 className="hidden text-[16pt] font-extrabold leading-tight tracking-tight sm:block sm:text-[18pt] print:block">
-                    {primaryName}
-                  </h1>
-                </>
-              ) : (
-                <h1 className="text-[16pt] font-extrabold leading-tight tracking-tight sm:text-[18pt]">
-                  {primaryName}
-                </h1>
-              )}
-              {secondaryName ? (
-                <p
-                  className="mt-0.5 text-[10pt] font-medium text-white/80"
-                  dir={locale === "en" ? "rtl" : "ltr"}
-                >
-                  {secondaryName}
-                </p>
-              ) : null}
-              {entityLine ? (
-                <p className="mt-1.5 text-[9.5pt] text-white/85">{entityLine}</p>
-              ) : null}
-              {specs ? (
-                <p className="mt-1 text-[9pt] text-[#93c5fd]">{specs}</p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/20 pt-3 text-[8.5pt] text-white/90">
-            {showEmail ? (
-              <span dir="ltr" className="inline-flex items-center gap-1">
-                <span aria-hidden className="opacity-70">
-                  ✉
-                </span>
-                {identity.email}
-              </span>
-            ) : null}
-            {showPhone ? (
-              <span dir="ltr" className="inline-flex items-center gap-1">
-                <span aria-hidden className="opacity-70">
-                  ☎
-                </span>
-                {identity.phone}
-              </span>
-            ) : null}
-            {showEmployeeNumber ? (
-              <span className="inline-flex items-center gap-1">
-                <span className="opacity-70">{copy.employeeNumber}:</span>
-                {identity.employeeNumber}
-              </span>
-            ) : null}
-          </div>
-        </header>
-
-        <div className="px-5 py-5 sm:px-7">
-          {(identity.headline || identity.bio) && (
-            <div className="mb-5 rounded-sm border border-[#1e3a5f]/12 bg-[#f8fafc] px-3 py-2.5">
-              {identity.headline ? (
-                <p className="text-[10.5pt] font-semibold text-[#1e3a5f]">
-                  {identity.headline}
-                </p>
-              ) : null}
-              {identity.bio ? (
-                <p
-                  className={`text-[9.5pt] leading-relaxed text-[#475569] ${
-                    identity.headline ? "mt-1" : ""
-                  }`}
-                >
-                  {identity.bio}
-                </p>
-              ) : null}
-            </div>
-          )}
-
-          {hasPersonal ? (
-            <Section title={copy.personalSection} align={align}>
-              <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
-                {personalEntries.map(([label, value]) => (
-                  <PersonalRow key={label} label={label} value={value} />
-                ))}
-              </div>
-            </Section>
-          ) : null}
-
-          {degrees.length > 0 ? (
-            <Section title={copy.degreesSection} align={align}>
-              <CvTable
-                align={align}
-                headers={[
-                  copy.degreeCol,
-                  copy.universityCol,
-                  copy.countryCol,
-                  copy.majorCol,
-                  copy.graduationYearCol,
-                ]}
-                rows={degrees.map((d) => [
-                  d.degree,
-                  d.university,
-                  d.country,
-                  [d.majorGeneral, d.majorSpecific].filter(Boolean).join(" — ") || "—",
-                  String(d.year),
-                ])}
-              />
-            </Section>
-          ) : null}
-
-          {experiences.length > 0 ? (
-            <Section title={copy.experiencesSection} align={align}>
-              <CvTable
-                align={align}
-                headers={[
-                  copy.jobTitleCol,
-                  copy.organizationCol,
-                  copy.periodCol,
-                  copy.descriptionCol,
-                ]}
-                rows={experiences.map((e) => [
-                  e.title,
-                  e.organization || "—",
-                  e.period,
-                  e.description || "—",
-                ])}
-              />
-            </Section>
-          ) : null}
-
-          {(hasLanguages || hasSkills) && (
-            <Section title={copy.languagesSkillsSection} align={align}>
-              <div
-                className={`grid gap-4 ${
-                  hasLanguages && hasSkills ? "sm:grid-cols-2" : "grid-cols-1"
-                }`}
-              >
-                {hasLanguages ? (
-                  <CvTable
-                    align={align}
-                    headers={[copy.languageCol, copy.levelCol]}
-                    rows={languages.map((l) => [l.name, l.level])}
-                  />
-                ) : null}
-                {hasSkills ? (
-                  <CvTable
-                    align={align}
-                    headers={[copy.skillCol, copy.levelCol]}
-                    rows={skills.map((s) => [s.name, s.level])}
-                  />
-                ) : null}
-              </div>
-            </Section>
-          )}
-
-          {researchLinks.length > 0 ? (
-            <Section title={copy.researchLinksSection} align={align}>
-              <CvTable
-                align={align}
-                headers={[copy.linkTypeCol, copy.linkUrlCol]}
-                rows={researchLinks.map((link) => [link.label, link.url])}
-              />
-            </Section>
-          ) : null}
-
-          {activityEntries.map(([key, section]) => {
-            const items = activities[key];
-            if (!items || items.length === 0) return null;
-            return (
-              <Section key={key} title={section.title} align={align}>
-                <ActivityTable items={items} headers={section.headers} align={align} />
-              </Section>
-            );
-          })}
-
-          {extractedPublications.length > 0 ? (
-            <Section title={copy.extractedPublicationsSection} align={align}>
-              {/* هاتف (شاشة): بطاقات */}
-              <ul className="space-y-2 sm:hidden print:hidden">
-                {extractedPublications.map((item, i) => {
-                  const href =
-                    item.url ||
-                    (item.doi
-                      ? `https://doi.org/${item.doi.replace(
-                          /^https?:\/\/(dx\.)?doi\.org\//i,
-                          ""
-                        )}`
-                      : null);
-                  return (
-                    <li
-                      key={`ex-${i}-${item.title.slice(0, 24)}`}
-                      className="rounded-lg border border-[#0d9488]/25 bg-gradient-to-br from-[#f0fdfa] to-white p-2.5"
-                    >
-                      <p
-                        className="text-[10pt] font-bold leading-snug text-[#1e3a5f] break-words"
-                        dir="auto"
-                      >
-                        {item.title}
-                      </p>
-                      {item.venue ? (
-                        <p className="mt-1 text-[8pt] text-[#64748b]" dir="auto">
-                          {item.venue}
-                        </p>
-                      ) : null}
-                      <div className="mt-1.5 flex flex-wrap gap-1.5 text-[8pt] text-[#475569]">
-                        {item.year != null ? (
-                          <span className="rounded bg-white px-1.5 py-0.5 ring-1 ring-[#99f6e4]" dir="ltr">
-                            {item.year}
-                          </span>
-                        ) : null}
-                        {item.doi ? (
-                          <span className="rounded bg-white px-1.5 py-0.5 ring-1 ring-slate-200" dir="ltr">
-                            {item.doi}
-                          </span>
-                        ) : null}
-                        {item.sources ? (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5">
-                            {item.sources}
-                          </span>
-                        ) : null}
-                        {item.citedByCount > 0 ? (
-                          <span className="rounded bg-amber-50 px-1.5 py-0.5" dir="ltr">
-                            {copy.extractedCitationsCol}: {item.citedByCount}
-                          </span>
-                        ) : null}
-                      </div>
-                      {href ? (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1.5 inline-block text-[8pt] font-semibold text-[#2563EB] underline"
-                          dir="ltr"
-                        >
-                          {href}
-                        </a>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {/* حاسوب + طباعة: جدول */}
-              <div className="hidden sm:block print:block">
-                <CvTable
-                  align={align}
-                  headers={[
-                    copy.extractedTitleCol,
-                    copy.extractedVenueCol,
-                    copy.extractedYearCol,
-                    copy.extractedDoiCol,
-                    copy.extractedLinkCol,
-                  ]}
-                  rows={extractedPublications.map((item) => {
-                    const href =
-                      item.url ||
-                      (item.doi
-                        ? `https://doi.org/${item.doi.replace(
-                            /^https?:\/\/(dx\.)?doi\.org\//i,
-                            ""
-                          )}`
-                        : null);
-                    return [
-                      item.title,
-                      item.venue || "—",
-                      item.year != null ? String(item.year) : "—",
-                      item.doi || "—",
-                      href,
-                    ];
-                  })}
-                />
-              </div>
-            </Section>
-          ) : null}
+          </p>
+          <p className="ms-auto text-[10pt] font-semibold text-[#f3dc8b]">
+            {copy.cvTitle}
+          </p>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1e3a5f]/20 bg-[#f8fafc] px-5 py-2.5 text-[8pt] text-[#64748b] sm:px-7">
+        <div className="flex items-center gap-4 px-6 py-5 sm:gap-6 sm:px-8 print:gap-6 print:px-6">
+          {photoSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photoSrc}
+              alt={copy.photoAlt}
+              className="h-[34mm] w-[28mm] shrink-0 rounded-md border-2 border-white bg-white object-cover"
+            />
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <h1>
+              {honorific ? (
+                <span className="block text-[10.5pt] font-semibold text-[#bfdbfe]">
+                  {honorific}{" "}
+                </span>
+              ) : null}
+              <span
+                className={`block text-[17pt] font-extrabold leading-snug sm:text-[20pt] print:text-[20pt] ${MIXED}`}
+              >
+                {nameOnly}
+              </span>
+            </h1>
+            {!isEn && identity.fullNameEn && identity.fullNameAr ? (
+              <p className="text-start text-[10pt] text-white/80">
+                <bdi dir="ltr">{identity.fullNameEn}</bdi>
+              </p>
+            ) : null}
+            {entityLine ? (
+              <p className={`mt-1.5 text-[10pt] leading-relaxed ${MIXED}`}>
+                {entityLine}
+              </p>
+            ) : null}
+            {specs ? (
+              <p className={`text-[9.5pt] text-[#bfdbfe] ${MIXED}`}>{specs}</p>
+            ) : null}
+            {contacts.length > 0 ? (
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[9pt]">
+                {contacts.map((c) => (
+                  <bdi key={c} className="break-all">
+                    {c}
+                  </bdi>
+                ))}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      <div className="px-6 pb-6 sm:px-8 print:px-0">
+        {identity.headline || identity.bio ? (
+          <Section title={isEn ? "Profile" : "نبذة"}>
+            {identity.headline ? (
+              <p
+                className={`mt-1.5 text-[10.5pt] font-semibold text-[#1e3a5f] ${MIXED}`}
+              >
+                {identity.headline}
+              </p>
+            ) : null}
+            {identity.bio ? (
+              <p
+                className={`mt-1 whitespace-pre-line text-[9.5pt] leading-[1.75] text-[#334155] ${MIXED}`}
+              >
+                {identity.bio}
+              </p>
+            ) : null}
+          </Section>
+        ) : null}
+
+        {stats.length > 0 ? (
+          <div className="cv-entry mt-5">
+            <dl
+              className="cv-band flex flex-wrap rounded-md py-2.5"
+              style={{ backgroundColor: CV_ACCENTS.profile.soft }}
+            >
+              {stats.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex min-w-[25%] flex-1 flex-col-reverse items-center justify-end px-1 py-1 sm:min-w-0 print:min-w-0"
+                >
+                  <dt className="text-center text-[8.5pt] leading-tight text-[#475569]">
+                    {label}
+                  </dt>
+                  <dd className="text-[14pt] font-extrabold tabular-nums leading-tight text-[#1e3a5f]">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {metrics.length > 0 ? (
+              <p className="mt-1 text-[8pt] text-[#64748b]">
+                {isEn
+                  ? "Citation metrics source: OpenAlex"
+                  : "مصدر مؤشرات الاستشهاد: OpenAlex"}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {personalEntries.length > 0 ? (
+          <Section title={copy.personalSection}>
+            <dl className="mt-1.5 grid grid-cols-1 gap-x-6 gap-y-0.5 sm:grid-cols-2 print:grid-cols-2">
+              {personalEntries.map(([label, value]) => (
+                <LabelValue key={String(label)} label={String(label)} value={value} />
+              ))}
+            </dl>
+          </Section>
+        ) : null}
+
+        {degrees.length > 0 ? (
+          <Section title={copy.degreesSection}>
+            <Entries
+              rows={degrees.map((d) => ({
+                when: String(d.year),
+                title: [
+                  d.degree,
+                  [d.majorGeneral, d.majorSpecific]
+                    .filter((v, i, all) => Boolean(v) && all.indexOf(v) === i)
+                    .join(" / "),
+                ]
+                  .filter(Boolean)
+                  .join(" — "),
+                subtitle: [d.university, d.country]
+                  .filter(Boolean)
+                  .join(isEn ? ", " : "، "),
+              }))}
+            />
+          </Section>
+        ) : null}
+
+        {experiences.length > 0 ? (
+          <Section title={copy.experiencesSection}>
+            <Entries
+              wide
+              rows={experiences.map((e) => ({
+                when: e.period,
+                title: e.title,
+                subtitle: e.organization,
+                description: e.description,
+              }))}
+            />
+          </Section>
+        ) : null}
+
+        {languages.length > 0 || skills.length > 0 ? (
+          <Section title={copy.languagesSkillsSection}>
+            <dl className="mt-1.5 space-y-0.5">
+              {languages.length > 0 ? (
+                <LabelValue
+                  label={isEn ? "Languages" : "اللغات"}
+                  value={languages
+                    .map((l) => (l.level ? `${l.name} (${l.level})` : l.name))
+                    .join(isEn ? ", " : "، ")}
+                />
+              ) : null}
+              {skills.length > 0 ? (
+                <LabelValue
+                  label={isEn ? "Skills" : "المهارات"}
+                  value={skills.map((s, i) => (
+                    <span key={i}>
+                      {i > 0 ? (isEn ? ", " : "، ") : ""}
+                      <bdi>{s.name}</bdi>
+                      {s.level ? (
+                        <>
+                          {" "}
+                          <bdi dir="ltr">({s.level})</bdi>
+                        </>
+                      ) : null}
+                    </span>
+                  ))}
+                />
+              ) : null}
+            </dl>
+          </Section>
+        ) : null}
+
+        {researchLinks.length > 0 ? (
+          <Section title={copy.researchLinksSection}>
+            <dl className="mt-1.5 space-y-0.5">
+              {researchLinks.map((link) => (
+                <LabelValue
+                  key={link.url}
+                  label={link.label}
+                  value={
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      className="break-all text-[#2563eb]"
+                    >
+                      {link.url.replace(/^https?:\/\/(www\.)?/, "")}
+                    </a>
+                  }
+                />
+              ))}
+            </dl>
+          </Section>
+        ) : null}
+
+        {sections.includes("research") ? null : extractedSection}
+
+        {sections.map((key) => [
+          <Section
+            key={key}
+            title={copy.activitySections[key].title}
+            count={activities[key].length}
+          >
+            <Entries rows={activities[key].map(activityEntry)} />
+          </Section>,
+          key === "research" ? extractedSection : null,
+        ])}
+
+        <footer className="mt-6 flex flex-wrap justify-between gap-2 border-t border-[#cbd5e1] pt-2 text-[8pt] text-[#64748b]">
           <span>
             {copy.universityName} · {copy.platformName}
-            {mode === "public" ? ` · ${copy.publicBadge}` : ""}
           </span>
           <span>
             {copy.exportDateLabel}: {exportDate}

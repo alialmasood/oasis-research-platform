@@ -1,8 +1,10 @@
+import { requireAdminPage } from "@/lib/auth/pageGuards";
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { getAdminResearchSyncStatusPageData } from "@/lib/admin/researchSyncStatus";
 import { ResearchSyncStatusClient } from "./_components/ResearchSyncStatusClient";
 
 export default async function AdminResearchSyncStatusPage() {
+  await requireAdminPage();
   const data = await getAdminResearchSyncStatusPageData();
 
   return (

@@ -63,7 +63,7 @@ export function ResearchPageClient({ data, section = "overview" }: ResearchPageC
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-slate-700">النشاط البحثي حسب الفترة</h2>
           {data.filters.period !== "all" && (
-            <span className="text-xs text-[#2563EB] bg-[#2563EB]/10 px-2 py-1 rounded-md">
+            <span className="text-xs text-primary bg-primary/10 px-2 py-1 rounded-md">
               عرض: {data.periodLabel}
             </span>
           )}

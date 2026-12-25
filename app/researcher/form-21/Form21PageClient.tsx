@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/ui/feedback";
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export function Form21PageClient({
       formData: formData as unknown as Record<string, unknown>,
     });
     setIsSaving(false);
-    if (result.error) alert(result.error);
+    if (result.error) notify(result.error);
   };
 
   return (
@@ -85,13 +86,13 @@ export function Form21PageClient({
             />
           </div>
           <div className="min-w-0 flex-1 text-right space-y-0">
-            <p className="text-[10px] font-semibold text-slate-800 leading-tight truncate">
+            <p className="text-xs font-semibold text-slate-800 leading-tight truncate">
               وزارة التعليم العالي والبحث العلمي
             </p>
-            <p className="text-[9px] text-slate-600 leading-tight truncate">
+            <p className="text-xs text-slate-600 leading-tight truncate">
               جهاز الإشراف والتقويم العلمي · ضمان الجودة
             </p>
-            <p className="text-[9px] text-slate-500 leading-tight">
+            <p className="text-xs text-slate-500 leading-tight">
               رقم الاستمارة: — · الترميز: —
             </p>
           </div>
@@ -131,14 +132,14 @@ export function Form21PageClient({
         </div>
 
         <div className="no-print text-center mb-3 md:mb-4">
-          <h1 className="text-sm md:text-xl font-bold text-slate-900 leading-snug md:leading-relaxed">
+          <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug md:leading-relaxed">
             <span className="md:hidden">
               استمارة (21) — تقييم الأداء{" "}
-              <span className="text-[#2563EB]">{academicYearLabel}</span>
+              <span className="text-primary">{academicYearLabel}</span>
             </span>
             <span className="hidden md:inline">
               استمارة رقم (21): تقييم أداء أعضاء الهيئة التدريسية للعام الدراسي (
-              <span className="text-[#2563EB]">{academicYearLabel}</span>)
+              <span className="text-primary">{academicYearLabel}</span>)
             </span>
           </h1>
         </div>
@@ -147,7 +148,7 @@ export function Form21PageClient({
         <div className="no-print mb-4 md:mb-8 flex justify-center">
           <Button
             onClick={handlePrint}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-9 px-3 md:px-4 text-[11px] md:text-sm"
+            className="bg-primary hover:bg-blue-700 text-white h-8 md:h-9 px-3 md:px-4 text-xs md:text-sm"
           >
             <span className="md:hidden">🖨 طباعة</span>
             <span className="hidden md:inline">🖨 طباعة الاستمارة الوزارية</span>

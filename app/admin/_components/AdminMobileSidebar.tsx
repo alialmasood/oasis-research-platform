@@ -20,13 +20,13 @@ export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProp
   };
 
   return (
-    <aside className="flex h-full w-64 flex-col border-l border-gray-200 bg-white">
+    <aside className="flex h-full w-64 flex-col border-l border-slate-200 bg-white">
       <SheetTitle className="sr-only">قائمة الإدارة</SheetTitle>
       <SheetDescription className="sr-only">
         التنقل بين صفحات لوحة إدارة جامعة البصرة
       </SheetDescription>
-      <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-5">
-        <div className="relative h-10 w-10 flex-shrink-0 rounded-lg overflow-hidden bg-white shadow-sm border border-gray-100">
+      <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-5">
+        <div className="relative h-10 w-10 flex-shrink-0 rounded-lg overflow-hidden bg-white shadow-sm border border-slate-100">
           <Image
             src="/uob-logo.png"
             alt="شعار جامعة البصرة"
@@ -37,19 +37,19 @@ export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProp
           />
         </div>
         <div className="flex flex-col">
-          <span className="text-sm font-semibold text-gray-900">واحة الباحث</span>
-          <span className="text-xs text-[#2563EB]">لوحة الإدارة</span>
+          <span className="text-sm font-semibold text-slate-900">واحة الباحث</span>
+          <span className="text-xs text-primary">لوحة الإدارة</span>
         </div>
       </div>
 
-      <div className="border-b border-gray-100 px-6 py-4">
+      <div className="border-b border-slate-100 px-6 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2563EB]/10">
-            <Shield className="h-5 w-5 text-[#2563EB]" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+            <Shield className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">{userName}</p>
-            <p className="text-xs text-gray-500">مدير النظام</p>
+            <p className="text-sm font-medium text-slate-900 truncate">{userName}</p>
+            <p className="text-xs text-slate-500">مدير النظام</p>
           </div>
         </div>
       </div>
@@ -66,7 +66,7 @@ export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProp
         ))}
       </nav>
 
-      <div className="border-t border-gray-100 px-4 py-4">
+      <div className="border-t border-slate-100 px-4 py-4">
         <Button
           variant="outline"
           className="w-full border-red-200 text-red-600 hover:bg-red-50"

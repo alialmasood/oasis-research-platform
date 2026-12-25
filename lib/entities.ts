@@ -236,6 +236,36 @@ export function isCenterEntity(name: string): boolean {
   return name.trim().startsWith("مركز");
 }
 
+export type PeerAffiliationLabel = "قسمي" | "فرعي" | "كليتي" | "مركزي";
+
+function isCenterLikeEntity(name: string): boolean {
+  const trimmed = name.trim();
+  return isCenterEntity(trimmed) || trimmed === "المكتبة المركزية";
+}
+
+/**
+ * شارة انتماء المتصل نسبةً لصاحب الحساب:
+ * القسم أو الفرع أولاً، ثم الكلية أو المركز.
+ */
+export function peerAffiliationLabel(
+  me: { entity?: string | null; department?: string | null },
+  peer: { entity?: string | null; department?: string | null }
+): PeerAffiliationLabel | null {
+  const myEntity = me.entity?.trim() || "";
+  const peerEntity = peer.entity?.trim() || "";
+  if (!myEntity || !peerEntity || myEntity !== peerEntity) return null;
+
+  const myDept = me.department?.trim() || "";
+  const peerDept = peer.department?.trim() || "";
+  if (myDept && peerDept && myDept === peerDept) {
+    return isBranchUnit(myDept, myEntity) ? "فرعي" : "قسمي";
+  }
+
+  if (isCenterLikeEntity(myEntity)) return "مركزي";
+  if (isCollegeEntity(myEntity)) return "كليتي";
+  return null;
+}
+
 /**
  * كليات تعتمد نظام الفروع فقط (لا أقسام علمية).
  * كل الوحدات التابعة لها تُصنَّف فروعًا بغض النظر عن صياغة الاسم.

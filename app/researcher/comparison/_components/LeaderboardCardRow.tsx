@@ -50,7 +50,7 @@ function FacultyAvatar({
 
   return (
     <div
-      className={`${box} rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-[10px] md:text-xs font-semibold border border-slate-200 shrink-0`}
+      className={`${box} rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs md:text-xs font-semibold border border-slate-200 shrink-0`}
     >
       {getInitials(name)}
     </div>
@@ -77,17 +77,17 @@ export function LeaderboardCardRow({
           </span>
         </div>
         <div className="space-y-0.5 md:space-y-1 min-w-0 flex-1">
-          <p className="text-[11px] md:text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
+          <p className="text-xs md:text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
             {[entry.academicTitle, entry.fullName].filter(Boolean).join(" ")}
           </p>
-          <p className="text-[10px] md:text-[11px] text-slate-500 leading-snug line-clamp-2">
+          <p className="text-xs text-slate-500 leading-snug line-clamp-2">
             {[entry.collegeName, entry.departmentName, entry.specificSpecialization || null]
               .filter(Boolean)
               .join(" — ")}
           </p>
         </div>
         <div className="pt-1.5 md:pt-2 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-[10px] md:text-[11px] text-slate-500">النقاط</span>
+          <span className="text-xs text-slate-500">النقاط</span>
           <span className="text-xs md:text-sm font-bold tabular-nums text-slate-900">
             {entry.totalPoints}
           </span>
@@ -108,19 +108,19 @@ export function LeaderboardCardRow({
             <FacultyAvatar name={entry.fullName} src={entry.avatarUrl} size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 md:gap-2">
-                <span className="text-[10px] md:text-[11px] font-bold text-slate-500">#{rank}</span>
-                <p className="text-[11px] md:text-sm font-semibold text-slate-900 truncate">
+                <span className="text-xs font-bold text-slate-500">#{rank}</span>
+                <p className="text-xs md:text-sm font-semibold text-slate-900 truncate">
                   {[entry.academicTitle, entry.fullName].filter(Boolean).join(" ")}
                 </p>
               </div>
-              <p className="text-[10px] md:text-xs text-slate-500 truncate">
+              <p className="text-xs text-slate-500 truncate">
                 {[entry.collegeName, entry.departmentName, entry.specificSpecialization || null]
                   .filter(Boolean)
                   .join(" — ")}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-1.5 md:px-2 py-0.5 text-[10px] md:text-xs font-semibold text-slate-700 shrink-0">
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-1.5 md:px-2 py-0.5 text-xs font-semibold text-slate-700 shrink-0">
             النقاط: {entry.totalPoints}
           </span>
         </div>

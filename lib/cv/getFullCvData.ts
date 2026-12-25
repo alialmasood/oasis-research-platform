@@ -52,6 +52,26 @@ export type CvListItem = {
   year?: string | number | null;
 };
 
+/** سقف أمان فقط — السيرة يجب أن تعرض كل السجلات. */
+export const CV_LIST_LIMIT = 500;
+
+/** يضيف الفهرسة العالمية إلى حالة البحث، مثل: منشور · Scopus Q2 */
+export function withIndexing(
+  status: string | undefined,
+  r: { categories: string[]; scopusQuartile: string | null }
+): string | undefined {
+  const quartile = r.scopusQuartile?.match(/Q[1-4]/)?.[0];
+  const index = [
+    r.categories.includes("SCOPUS") || quartile
+      ? ["Scopus", quartile].filter(Boolean).join(" ")
+      : null,
+    r.categories.includes("ISI")
+      ? "Web of Science"
+      : null,
+  ].filter(Boolean);
+  return [status, ...index].filter(Boolean).join(" · ") || undefined;
+}
+
 export type FullCvData = {
   userId: string;
   profileSlug: string | null;
@@ -140,6 +160,12 @@ export type FullCvData = {
     doi: string | null;
     venue?: string | null;
   }>;
+  /** مؤشرات OpenAlex — تُمرَّر إلى السيرة المصدّرة الخاصة بصاحب الحساب فقط */
+  bibliometrics?: {
+    citations: number | null;
+    hIndex: number | null;
+    i10Index: number | null;
+  } | null;
 };
 
 const DEGREE_LABELS_AR: Record<string, string> = {
@@ -169,7 +195,7 @@ const SKILL_LABELS: Record<string, string> = {
 function fmtDate(d: Date | null | undefined, locale: CvLocale): string | null {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
+    return new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn", {
       year: "numeric",
       month: "short",
     });
@@ -245,21 +271,21 @@ export async function getFullCvData(
       },
       academicDegrees: { orderBy: { graduationYear: "desc" } },
       researcherLinks: true,
-      research: { orderBy: { year: "desc" }, take: 50 },
-      researcherConferences: { orderBy: { date: "desc" }, take: 40 },
-      positions: { orderBy: { positionDate: "desc" }, take: 40 },
-      seminars: { orderBy: { date: "desc" }, take: 40 },
-      courses: { orderBy: { date: "desc" }, take: 40 },
-      workshops: { orderBy: { date: "desc" }, take: 40 },
-      assignments: { orderBy: { assignmentDate: "desc" }, take: 40 },
-      thankYouLetters: { orderBy: { date: "desc" }, take: 40 },
-      committees: { orderBy: { assignmentDate: "desc" }, take: 40 },
-      certificates: { orderBy: { date: "desc" }, take: 40 },
-      journals: { orderBy: { startDate: "desc" }, take: 40 },
-      supervisions: { orderBy: { startDate: "desc" }, take: 40 },
-      reviewings: { orderBy: { date: "desc" }, take: 40 },
-      volunteerings: { orderBy: { startDate: "desc" }, take: 40 },
-      fieldVisits: { orderBy: { activityDate: "desc" }, take: 40 },
+      research: { orderBy: { year: "desc" }, take: CV_LIST_LIMIT },
+      researcherConferences: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      positions: { orderBy: { positionDate: "desc" }, take: CV_LIST_LIMIT },
+      seminars: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      courses: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      workshops: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      assignments: { orderBy: { assignmentDate: "desc" }, take: CV_LIST_LIMIT },
+      thankYouLetters: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      committees: { orderBy: { assignmentDate: "desc" }, take: CV_LIST_LIMIT },
+      certificates: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      journals: { orderBy: { startDate: "desc" }, take: CV_LIST_LIMIT },
+      supervisions: { orderBy: { startDate: "desc" }, take: CV_LIST_LIMIT },
+      reviewings: { orderBy: { date: "desc" }, take: CV_LIST_LIMIT },
+      volunteerings: { orderBy: { startDate: "desc" }, take: CV_LIST_LIMIT },
+      fieldVisits: { orderBy: { activityDate: "desc" }, take: CV_LIST_LIMIT },
     },
   });
 
@@ -367,9 +393,11 @@ export async function getFullCvData(
       research: user.research.map((r) => ({
         title: r.title,
         subtitle: [r.publisher, r.doi].filter(Boolean).join(" · ") || undefined,
-        meta:
+        meta: withIndexing(
           pickLabel(locale, r.publishStatus ?? undefined, PUBLISH_STATUS_AR, PUBLISH_STATUS_EN) ||
-          pickLabel(locale, r.status, RESEARCH_STATUS_AR, RESEARCH_STATUS_EN),
+            pickLabel(locale, r.status, RESEARCH_STATUS_AR, RESEARCH_STATUS_EN),
+          r
+        ),
         year: r.year,
       })),
       conferences: user.researcherConferences.map((c) => ({

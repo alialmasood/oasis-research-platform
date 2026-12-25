@@ -97,7 +97,7 @@ function CitationsCell({ work }: { work: WorkItem }) {
       <span className="tabular-nums text-sm font-medium text-slate-900" dir="ltr">
         {fmtNum(value)}
       </span>
-      <p className="text-[10px] text-slate-500" dir="ltr">
+      <p className="text-xs text-slate-500" dir="ltr">
         {sourceLabel(source)}
       </p>
     </div>
@@ -116,7 +116,7 @@ function ReviewBadge({ status }: { status: string }) {
     <Badge
       variant="outline"
       className={cn(
-        "text-[10px]",
+        "text-xs",
         REVIEW_STATUS_STYLES[status] ?? "border-slate-200 bg-slate-50 text-slate-600"
       )}
     >
@@ -140,8 +140,8 @@ function DecisionButtons({
   const rejected = work.reviewStatus === "REJECTED_BY_USER";
   const decided = confirmed || rejected;
   const btn = compact
-    ? "h-11 min-w-[2.75rem] flex-1 touch-manipulation px-2 text-xs sm:h-7 sm:min-w-0 sm:flex-none sm:px-2 sm:text-[11px]"
-    : "h-7 px-2 text-[11px]";
+    ? "h-11 min-w-[2.75rem] flex-1 touch-manipulation px-2 text-xs sm:h-7 sm:min-w-0 sm:flex-none sm:px-2 "
+    : "h-7 px-2 text-xs";
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", compact && "w-full")}>
       <Button
@@ -264,7 +264,7 @@ function WorkDetailsSheet({
                   </li>
                 ))
               ) : (
-                <li className="text-slate-400">لا مصادر</li>
+                <li className="text-slate-500">لا مصادر</li>
               )}
             </ul>
           </div>
@@ -272,7 +272,7 @@ function WorkDetailsSheet({
           {notes ? (
             <div>
               <h4 className="mb-1.5 text-xs font-semibold text-slate-700">أدلة السلامة</h4>
-              <p className="rounded-lg border border-slate-100 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">
+              <p className="rounded-lg border border-slate-100 bg-white px-2.5 py-2 text-xs leading-relaxed text-slate-600">
                 {notes}
               </p>
             </div>
@@ -285,7 +285,7 @@ function WorkDetailsSheet({
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 text-sm text-blue-700 touch-manipulation sm:h-9 sm:w-auto sm:px-3 sm:text-[11px]"
+                className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 text-sm text-blue-700 touch-manipulation sm:h-9 sm:w-auto sm:px-3 sm:text-xs"
               >
                 <ExternalLink className="h-4 w-4" />
                 فتح الرابط
@@ -293,7 +293,7 @@ function WorkDetailsSheet({
             ) : null}
           </div>
           {work.decision?.decidedAt ? (
-            <p className="text-[10px] text-slate-400">
+            <p className="text-xs text-slate-500">
               آخر قرار: {fmtDate(work.decision.decidedAt)}
             </p>
           ) : null}
@@ -321,7 +321,7 @@ function PublicationCard({
         <h3 className="text-[15px] font-semibold leading-snug text-slate-900" dir="auto">
           {work.title}
         </h3>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           <span className="rounded-md bg-slate-50 px-1.5 py-0.5 font-medium tabular-nums text-slate-700 ring-1 ring-slate-200">
             {yearLabel(work.year)}
           </span>
@@ -335,14 +335,14 @@ function PublicationCard({
           </p>
         ) : null}
         {work.doi ? (
-          <p className="break-all text-[11px] text-slate-500" dir="ltr">
+          <p className="break-all text-xs text-slate-500" dir="ltr">
             DOI: {work.doi}
           </p>
         ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className="h-7 gap-1 px-2 text-[10px] tabular-nums">
+        <Badge variant="outline" className="h-7 gap-1 px-2 text-xs tabular-nums">
           {cites.value == null || !cites.source
             ? "استشهادات: —"
             : `${fmtNum(cites.value)} · ${sourceLabel(cites.source)}`}
@@ -360,7 +360,7 @@ function PublicationCard({
             <Badge
               key={s.source}
               variant="outline"
-              className="border-slate-200 bg-slate-50 text-[10px] text-slate-600"
+              className="border-slate-200 bg-slate-50 text-xs text-slate-600"
             >
               <span dir="ltr">{sourceLabel(s.source)}</span>
             </Badge>
@@ -666,7 +666,7 @@ export function PublicationsTable({
       <div className={cn(cardShell, "space-y-3 p-3")}>
         <div className="flex flex-col gap-2">
           <div className="relative w-full">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -706,7 +706,7 @@ export function PublicationsTable({
           <FilterFields {...filterProps} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <p>
             {loading ? "جارٍ التحميل…" : `${fmtNum(filtered.length)} من ${fmtNum(works.length)} منشور`}
           </p>
@@ -714,7 +714,7 @@ export function PublicationsTable({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-blue-700 touch-manipulation hover:bg-blue-50"
+              className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-blue-700 touch-manipulation hover:bg-blue-50"
             >
               <Filter className="h-3.5 w-3.5" />
               إعادة ضبط الفلاتر ({activeFilterCount})
@@ -793,7 +793,7 @@ export function PublicationsTable({
                         <p className="text-sm font-medium leading-snug text-slate-900" dir="auto">
                           {w.title}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500" dir="auto">
+                        <p className="mt-1 text-xs text-slate-500" dir="auto">
                           {w.venue || "—"}
                           {w.doi ? (
                             <>
@@ -805,7 +805,7 @@ export function PublicationsTable({
                         <Button
                           variant="link"
                           size="sm"
-                          className="mt-0.5 h-auto px-0 text-[11px] text-blue-600"
+                          className="mt-0.5 h-auto px-0 text-xs text-blue-600"
                           onClick={() => setDetails(w)}
                         >
                           التفاصيل
@@ -822,7 +822,7 @@ export function PublicationsTable({
                             <Badge
                               key={s.source}
                               variant="outline"
-                              className="border-slate-200 bg-slate-50 text-[10px] text-slate-600"
+                              className="border-slate-200 bg-slate-50 text-xs text-slate-600"
                             >
                               <span dir="ltr">{sourceLabel(s.source)}</span>
                             </Badge>

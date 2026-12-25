@@ -83,15 +83,15 @@ export function ResearchChartsSection({ stats, hiddenCharts = [] }: ResearchChar
   const hasPlannedVsUnplanned = plannedVsUnplannedData.length > 0;
 
   const chartCardClass =
-    "border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl";
-  const chartTitleClass = "text-sm md:text-base font-semibold text-gray-900";
+    "border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl";
+  const chartTitleClass = "text-sm md:text-base font-semibold text-slate-900";
   const chartHeightClass = "h-[180px] md:h-[220px]";
   const showCompleted = !hidden.has("completedVsInProgress");
   const showPlanned = !hidden.has("plannedVsUnplanned");
 
   return (
     <div className="space-y-2.5 md:space-y-6">
-      <h3 className="text-sm md:text-lg font-semibold text-gray-900">الرسوم البيانية</h3>
+      <h3 className="text-sm md:text-lg font-semibold text-slate-900">الرسوم البيانية</h3>
       <div className="grid gap-2.5 md:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         <Card className={chartCardClass}>
           <CardHeader className="p-3 md:p-6 pb-2 md:pb-3">
@@ -114,7 +114,7 @@ export function ResearchChartsSection({ stats, hiddenCharts = [] }: ResearchChar
             {showCompleted && (
               <Card className={chartCardClass}>
                 <CardHeader className="p-2 pb-1">
-                  <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                  <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                     منجز / غير منجز
                   </CardTitle>
                 </CardHeader>
@@ -132,7 +132,7 @@ export function ResearchChartsSection({ stats, hiddenCharts = [] }: ResearchChar
             {showPlanned && (
               <Card className={chartCardClass}>
                 <CardHeader className="p-2 pb-1">
-                  <CardTitle className="text-[11px] font-semibold text-gray-900 leading-tight">
+                  <CardTitle className="text-xs font-semibold text-slate-900 leading-tight">
                     مخطط / غير مخطط
                   </CardTitle>
                 </CardHeader>
@@ -154,7 +154,7 @@ export function ResearchChartsSection({ stats, hiddenCharts = [] }: ResearchChar
         {showCompleted && (
           <Card className={`${chartCardClass} hidden md:block`}>
             <CardHeader className="p-6 pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">
+              <CardTitle className="text-base font-semibold text-slate-900">
                 منجز مقابل غير منجز
               </CardTitle>
             </CardHeader>
@@ -229,7 +229,7 @@ export function ResearchChartsSection({ stats, hiddenCharts = [] }: ResearchChar
         {showPlanned && (
           <Card className={`${chartCardClass} hidden md:block`}>
             <CardHeader className="p-6 pb-3">
-              <CardTitle className="text-base font-semibold text-gray-900">
+              <CardTitle className="text-base font-semibold text-slate-900">
                 مخطط مقابل غير مخطط
               </CardTitle>
             </CardHeader>

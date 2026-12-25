@@ -101,10 +101,10 @@ export function AnnualProgressCard({
   };
 
   return (
-    <Card className="border-0 md:border md:border-slate-100 bg-transparent md:bg-white shadow-none md:shadow-lg overflow-hidden rounded-none md:rounded-xl">
+    <Card className="border-0 md:border md:border-slate-100 bg-transparent md:bg-white shadow-none md:shadow-sm overflow-hidden rounded-none md:rounded-xl">
       <CardHeader className="p-0 md:p-6 pb-2.5 md:pb-3">
         <div className="flex flex-row items-center justify-between gap-2">
-          <CardTitle className="text-sm md:text-lg font-semibold text-gray-900 flex items-center gap-2 min-w-0">
+          <CardTitle className="text-sm md:text-lg font-semibold text-slate-900 flex items-center gap-2 min-w-0">
             <Target className="h-4 w-4 md:h-5 md:w-5 text-blue-600 shrink-0" />
             <span className="truncate">التقدم السنوي {year}</span>
           </CardTitle>
@@ -113,7 +113,7 @@ export function AnnualProgressCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2.5 md:px-3 text-[11px] md:text-xs text-slate-600 hover:text-slate-900 shrink-0"
+                className="h-8 px-2.5 md:px-3 text-xs text-slate-600 hover:text-slate-900 shrink-0"
               >
                 <Edit className="h-3.5 w-3.5 ml-1" />
                 <span className="md:hidden">تعديل</span>
@@ -134,11 +134,11 @@ export function AnnualProgressCard({
                     className="grid grid-cols-1 gap-2 rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2.5 md:grid-cols-[1fr_72px_88px] md:gap-2 md:items-end"
                   >
                     <div className="min-w-0">
-                      <Label className="text-sm font-medium text-gray-800">{target.label}</Label>
+                      <Label className="text-sm font-medium text-slate-800">{target.label}</Label>
                     </div>
                     <div className="grid grid-cols-2 gap-2 md:contents">
                       <div>
-                        <Label className="text-[11px] text-slate-500 mb-1 block">المنجز</Label>
+                        <Label className="text-xs text-slate-500 mb-1 block">المنجز</Label>
                         <Input
                           type="number"
                           value={target.current}
@@ -148,7 +148,7 @@ export function AnnualProgressCard({
                         />
                       </div>
                       <div>
-                        <Label className="text-[11px] text-slate-500 mb-1 block">الهدف</Label>
+                        <Label className="text-xs text-slate-500 mb-1 block">الهدف</Label>
                         <Input
                           type="number"
                           min={0}
@@ -187,10 +187,10 @@ export function AnnualProgressCard({
       <CardContent className="space-y-3 md:space-y-4 p-0 pt-0 md:p-6 md:pt-0">
         <div className="rounded-xl border border-blue-200/70 bg-gradient-to-l from-blue-50 via-sky-50/80 to-indigo-50/60 p-3 shadow-sm md:rounded-none md:border-0 md:bg-transparent md:bg-none md:p-0 md:shadow-none">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs md:text-sm font-semibold text-blue-900 md:font-medium md:text-gray-700">
+            <span className="text-xs md:text-sm font-semibold text-blue-900 md:font-medium md:text-slate-700">
               إنجاز هذا العام
             </span>
-            <span className="text-sm md:text-sm font-black text-blue-700 md:font-semibold md:text-blue-600 tabular-nums">
+            <span className="text-sm md:text-sm font-bold text-blue-700 md:font-semibold md:text-blue-600 tabular-nums">
               {progress}%
             </span>
           </div>
@@ -205,10 +205,10 @@ export function AnnualProgressCard({
               return (
                 <div key={target.id} className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs md:text-sm text-gray-700 truncate min-w-0">
+                    <span className="text-xs md:text-sm text-slate-700 truncate min-w-0">
                       {target.label}
                     </span>
-                    <span className="text-[11px] md:text-xs font-medium text-slate-600 tabular-nums shrink-0">
+                    <span className="text-xs font-medium text-slate-600 tabular-nums shrink-0">
                       {target.current} / {target.goal}
                     </span>
                   </div>

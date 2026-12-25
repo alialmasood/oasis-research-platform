@@ -81,7 +81,7 @@ export function FacultyPasswordButton({
         className={
           showLabel
             ? "h-9 gap-1.5"
-            : "h-8 px-2 text-[#1e3a8a] hover:bg-blue-50 hover:text-[#1e3a8a]"
+            : "h-8 px-2 text-navy hover:bg-blue-50 hover:text-navy"
         }
         title="تغيير كلمة المرور"
       >
@@ -121,7 +121,7 @@ export function FacultyPasswordButton({
                 />
                 <button
                   type="button"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500"
                   onClick={() => setShow((value) => !value)}
                   aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                 >

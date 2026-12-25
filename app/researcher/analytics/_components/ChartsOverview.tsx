@@ -42,7 +42,7 @@ export function ChartsOverview({ timeline }: ChartsOverviewProps) {
     return (
       <>
         <div className="md:hidden rounded-xl border border-slate-100 bg-white shadow-sm h-[168px]" />
-        <div className="hidden md:block rounded-2xl border border-slate-100 bg-white shadow-lg h-[280px]" />
+        <div className="hidden md:block rounded-xl border border-slate-100 bg-white shadow-sm h-[280px]" />
       </>
     );
   }

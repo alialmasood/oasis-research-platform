@@ -87,7 +87,7 @@ function GapTablePaginationBar({
 
         {pageNumbers.map((item, index) =>
           item === "ellipsis" ? (
-            <span key={`e-${index}`} className="px-1 text-slate-400 text-sm">
+            <span key={`e-${index}`} className="px-1 text-slate-500 text-sm">
               …
             </span>
           ) : (
@@ -98,7 +98,7 @@ function GapTablePaginationBar({
               className={cn(
                 "h-8 min-w-8 px-2 text-xs",
                 item === page
-                  ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                  ? "bg-primary hover:bg-blue-700 text-white"
                   : "border-slate-200"
               )}
               onClick={() => onPageChange(item)}
@@ -152,7 +152,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
           <p className="mt-0.5 text-xs text-slate-500 sm:hidden">{table.description}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
-          <span className="text-xs text-slate-400 tabular-nums" dir="ltr">
+          <span className="text-xs text-slate-500 tabular-nums" dir="ltr">
             {formatNumber(table.count)} من {formatNumber(totalResearchers)} تدريسي
           </span>
           <ResearchResearcherGapExportBar
@@ -168,23 +168,23 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
           لا يوجد تدريسيون في هذه الفئة — الوضع ممتاز
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-sm">
           <ul className="divide-y divide-slate-100 sm:hidden">
             {visibleMembers.map((member, index) => (
               <li key={member.id} className="px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={`/admin/faculty/${member.id}`}
-                    className="min-w-0 text-sm font-medium text-[#2563EB]"
+                    className="min-w-0 text-sm font-medium text-primary"
                   >
                     {member.displayName}
                   </Link>
-                  <span className="shrink-0 text-[11px] tabular-nums text-slate-400" dir="ltr">
+                  <span className="shrink-0 text-xs tabular-nums text-slate-500" dir="ltr">
                     {formatNumber(rowOffset + index + 1)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-600">{member.entity ?? "—"}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {member.academicTitle ?? "—"}
                   <span className="text-slate-300"> · </span>
                   {member.highestDegree ?? "—"}
@@ -195,7 +195,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
           <div className="hidden overflow-x-auto sm:block">
             <Table className="w-full min-w-[720px] text-xs">
               <TableHeader>
-                <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+                <TableRow className="bg-navy hover:bg-navy border-0">
                   <TableHead className="text-white font-semibold text-center px-2 py-2.5 w-[44px]">
                     #
                   </TableHead>
@@ -217,7 +217,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
                 {visibleMembers.map((member, index) => (
                   <TableRow key={member.id} className="hover:bg-slate-50/80 border-slate-100">
                     <TableCell
-                      className="text-center text-slate-400 tabular-nums px-2 py-2.5"
+                      className="text-center text-slate-500 tabular-nums px-2 py-2.5"
                       dir="ltr"
                     >
                       {formatNumber(rowOffset + index + 1)}
@@ -225,7 +225,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
                     <TableCell className="px-3 py-2.5">
                       <Link
                         href={`/admin/faculty/${member.id}`}
-                        className="font-medium text-[#2563EB] hover:underline"
+                        className="font-medium text-primary hover:underline"
                       >
                         {member.displayName}
                       </Link>

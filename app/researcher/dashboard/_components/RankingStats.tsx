@@ -50,7 +50,7 @@ export function RankingStats({
               <Icon className="h-4 w-4" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[11px] text-slate-600 leading-tight whitespace-nowrap">
+              <span className="text-xs text-slate-600 leading-tight whitespace-nowrap">
                 {ranking.label}
               </span>
               <span className={`text-base font-bold ${ranking.color} leading-tight`}>

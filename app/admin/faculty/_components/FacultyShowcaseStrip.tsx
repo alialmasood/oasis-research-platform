@@ -54,10 +54,10 @@ function ShowcaseCell({ item }: { item: FacultyShowcaseItem }) {
     <div className="group relative w-[7.5rem] shrink-0 flex flex-col border-l border-slate-200 bg-white">
       <ShowcaseAvatar name={item.displayName} src={item.avatarUrl} />
       <div className="px-2 py-2 text-center min-h-[3.6rem] flex flex-col justify-center gap-0.5 bg-slate-50/90">
-        <p className="text-[11px] font-semibold leading-snug text-slate-900 line-clamp-2">
+        <p className="text-xs font-semibold leading-snug text-slate-900 line-clamp-2">
           {item.displayName}
         </p>
-        <p className="text-[10px] leading-snug text-slate-500 line-clamp-1">
+        <p className="text-xs leading-snug text-slate-500 line-clamp-1">
           {item.entity?.trim() || "جامعة البصرة"}
         </p>
       </div>
@@ -107,7 +107,7 @@ export function FacultyShowcaseStrip({ items, entity = "", department = "" }: Fa
           <p className="text-[13px] font-semibold text-slate-900">
             {scopeLabel || "تدريسيو الجامعة"}
           </p>
-          <p className="text-[11px] text-slate-400 tabular-nums">
+          <p className="text-xs text-slate-500 tabular-nums">
             {formatNumber(items.length)} بصورة شخصية
           </p>
         </div>

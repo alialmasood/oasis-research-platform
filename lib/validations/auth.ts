@@ -9,6 +9,8 @@ export const loginSchema = z.object({
   password: z.string().min(6, "كلمة المرور يجب أن تكون 6 أحرف على الأقل"),
   /** عند التفعيل تبقى الجلسة على الجهاز حتى تسجيل الخروج */
   rememberMe: z.boolean().optional().default(true),
+  /** رمز رابط تفعيل البريد — يُرسل مع أول دخول بعد التسجيل */
+  verifyToken: z.string().max(1000).optional(),
 });
 
 export const registerSchema = z.object({

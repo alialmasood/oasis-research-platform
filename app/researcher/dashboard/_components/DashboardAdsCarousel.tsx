@@ -151,7 +151,7 @@ export function DashboardAdsCarousel({
                   </>
                 ) : null}
                 <div className="relative z-10">
-                  <p className="text-[10px] font-medium tracking-wider text-white/70 mb-1">
+                  <p className="text-xs font-medium tracking-wider text-white/70 mb-1">
                     إعلان
                   </p>
                   <h3 className="text-base font-bold leading-snug">

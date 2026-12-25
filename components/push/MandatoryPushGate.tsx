@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   activatePushNotifications,
   recheckPushActivation,
+  syncPushRegistration,
 } from "@/lib/push/client/activate";
 import { logoutWithPushCleanup } from "@/lib/push/client/logoutCleanup";
 import { detectPushSupport, type PushSupportKind } from "@/lib/push/client/support";
@@ -28,6 +29,7 @@ export function MandatoryPushGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>({ phase: "checking" });
   const [busy, setBusy] = useState(false);
   const mountedRef = useRef(true);
+  const tokenSyncRef = useRef(false);
 
   const applyRecheck = useCallback(async () => {
     const support = detectPushSupport();
@@ -53,18 +55,33 @@ export function MandatoryPushGate({ children }: { children: React.ReactNode }) {
 
       if (status.deviceRegistered && support.permission === "granted") {
         setState({ phase: "open" });
+        if (!tokenSyncRef.current) {
+          tokenSyncRef.current = true;
+          void syncPushRegistration();
+        }
         return;
       }
 
-      // Permission granted alone is not enough without server registration.
+      // الإذن وحده لا يكفي. إن كان ممنوحاً نعيد تسجيل الجهاز بصمت قبل إظهار شاشة التفعيل.
+      if (
+        status.gateActive &&
+        support.permission === "granted" &&
+        !status.deviceRegistered
+      ) {
+        const registered = await syncPushRegistration();
+        if (!mountedRef.current) return;
+        if (registered) {
+          tokenSyncRef.current = true;
+          setState({ phase: "open" });
+          return;
+        }
+      }
+
       setState({
         phase: "blocked",
         supportKind: support.kind,
         permissionDenied: support.permission === "denied",
-        error:
-          support.permission === "granted" && !status.deviceRegistered
-            ? "الإذن ممنوح لكن هذا الجهاز غير مسجّل بعد. اضغط تفعيل الإشعارات والمتابعة."
-            : null,
+        error: null,
       });
     } catch {
       if (!mountedRef.current) return;

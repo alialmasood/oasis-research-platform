@@ -136,12 +136,27 @@ async function pageBodyText(page) {
   return page.locator("body").innerText().catch(() => "");
 }
 
+/** The profile header or metrics table — never plain text, which gate pages share. */
 async function hasScholarContent(page) {
-  const text = await pageBodyText(page);
-  return (
-    (/Cited by/i.test(text) && /h-index/i.test(text)) ||
-    /gsc_a_tr|TITLE/i.test(await page.content().catch(() => ""))
-  );
+  return page
+    .evaluate(() =>
+      Boolean(document.querySelector("#gsc_prf_in, #gsc_rsb_st"))
+    )
+    .catch(() => false);
+}
+
+/**
+ * Google may first serve a short "enable JavaScript" page that reloads itself.
+ * Stop early only on a real CAPTCHA; anything else gets the full time to load.
+ */
+async function waitForProfile(page, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await hasScholarContent(page)) return true;
+    if ((await detectGate(page))?.kind === "bot_challenge") return false;
+    await page.waitForTimeout(500);
+  }
+  return hasScholarContent(page);
 }
 
 async function detectGate(page, httpStatus = 0) {
@@ -152,14 +167,16 @@ async function detectGate(page, httpStatus = 0) {
   if (httpStatus === 403 || httpStatus === 401 || httpStatus === 429) {
     return { kind: "http_auth", detail: `HTTP ${httpStatus}` };
   }
+  // Not a bare "sorry": every normal Scholar page contains that word.
   if (
-    /captcha|unusual traffic|not a robot|sorry|enable cookies|please show you/i.test(
+    /\/sorry\/|captcha|unusual traffic|not a robot/i.test(
       blob
     )
   ) {
     return { kind: "bot_challenge", detail: "CAPTCHA / unusual traffic" };
   }
-  if (/sign in|log in/.test(blob) && !/cited by|h-index/i.test(text)) {
+  // Every Scholar page has a "Sign in" link; only the login site itself is a wall.
+  if (/^https:\/\/accounts\.google\./i.test(url)) {
     return { kind: "sign_in", detail: "Login wall" };
   }
   return null;
@@ -251,7 +268,7 @@ async function extractAll(page) {
     let i10IndexRecent = null;
 
     const rows = document.querySelectorAll("#gsc_rsb_st tbody tr");
-    rows.forEach((tr) => {
+    rows.forEach((tr, rowIndex) => {
       const label = (
         tr.querySelector(".gsc_rsb_st_lbl, td")?.textContent || ""
       )
@@ -266,13 +283,17 @@ async function extractAll(page) {
       );
       const all = nums[0] ?? cells.find((n) => n != null) ?? null;
       const recent = nums[1] ?? null;
-      if (/citation/.test(label)) {
+      // Row order is fixed; it covers pages shown in another language.
+      if (/citation/.test(label) || (rowIndex === 0 && !/index/.test(label))) {
         citationsAll = all;
         citationsRecent = recent;
-      } else if (/h-index|h index/.test(label)) {
+      } else if (
+        /h-index|h index/.test(label) ||
+        (rowIndex === 1 && !/i10/.test(label))
+      ) {
         hIndexAll = all;
         hIndexRecent = recent;
-      } else if (/i10/.test(label)) {
+      } else if (/i10/.test(label) || rowIndex === 2) {
         i10IndexAll = all;
         i10IndexRecent = recent;
       }
@@ -466,16 +487,16 @@ async function main() {
       timeout: 90_000,
     });
     const status = response?.status() ?? 0;
-    await page.waitForTimeout(3500);
-
-    let ready = await hasScholarContent(page);
+    let ready = await waitForProfile(page, 25_000);
+    if (!ready && args.waitHuman && !args.headless) {
+      await page.bringToFront().catch(() => undefined);
+      ready = await waitForHuman(page, {
+        timeoutMs: args.waitHumanMs,
+        httpStatus: status,
+      });
+    }
     if (!ready) {
-      if (args.waitHuman && !args.headless) {
-        ready = await waitForHuman(page, {
-          timeoutMs: args.waitHumanMs,
-          httpStatus: status,
-        });
-      } else {
+      {
         const gate = await detectGate(page, status);
         if (!textOnly) {
           screenshotPath = path.join(
@@ -486,7 +507,7 @@ async function main() {
         }
         const result = {
           ok: false,
-          stage: "navigation_blocked",
+          stage: gate ? "navigation_blocked" : "profile_not_shown",
           runId: RUN_ID,
           mode: textOnly ? "text_only" : "screenshot",
           url,
@@ -495,8 +516,11 @@ async function main() {
           finalUrl: page.url(),
           gate: gate || { kind: "metrics_missing", detail: "scholar content not found" },
           screenshot: screenshotPath,
-          reason:
-            "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once.",
+          // What the page showed instead — for the server log.
+          page: `${await page.title().catch(() => "")} | ${(await pageBodyText(page)).replace(/\s+/g, " ").slice(0, 200)}`,
+          reason: gate
+            ? "Stopped on 403/429/CAPTCHA/auth — no bypass. Re-run headed with --wait-human once."
+            : "profile not shown in time",
           elapsedMs: Date.now() - started,
         };
         await writeFile(
@@ -527,7 +551,8 @@ async function main() {
       metrics.publicationsTruncated = true;
     }
     const found = countFound(metrics);
-    ready = found >= 2;
+    // A new researcher can have a real profile with no citations table yet.
+    ready = (await hasScholarContent(page)) && found >= 1;
 
     // Keep page text for TXT-style enrichment in the Node wrapper (no screenshots).
     const bodyText = await page.locator("body").innerText().catch(() => "");

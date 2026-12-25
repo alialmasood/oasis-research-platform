@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, notify } from "@/components/ui/feedback";
 import { useEffect, useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +57,7 @@ export function SkillsAndExperiencesDisplayCard({
   }, [experiences]);
 
   const formatDate = (date: Date | string): string => {
-    return new Date(date).toLocaleDateString("en-GB", {
+    return new Date(date).toLocaleDateString("ar-IQ-u-nu-latn", {
       year: "numeric",
       month: "short",
     });
@@ -82,8 +83,8 @@ export function SkillsAndExperiencesDisplayCard({
     setEditingExperience(null);
   };
 
-  const handleDeleteSkill = (skill: Skill) => {
-    if (!confirm(`حذف المهارة «${skill.name}»؟`)) return;
+  const handleDeleteSkill = async (skill: Skill) => {
+    if (!(await confirmDialog(`حذف المهارة «${skill.name}»؟`))) return;
 
     startTransition(async () => {
       const result = await deleteSkill(skill.id);
@@ -94,13 +95,13 @@ export function SkillsAndExperiencesDisplayCard({
           return next;
         });
       } else {
-        alert(result.error || "حدث خطأ أثناء حذف المهارة");
+        notify(result.error || "حدث خطأ أثناء حذف المهارة");
       }
     });
   };
 
-  const handleDeleteExperience = (experience: Experience) => {
-    if (!confirm(`حذف الخبرة «${experience.title}»؟`)) return;
+  const handleDeleteExperience = async (experience: Experience) => {
+    if (!(await confirmDialog(`حذف الخبرة «${experience.title}»؟`))) return;
 
     startTransition(async () => {
       const result = await deleteExperience(experience.id);
@@ -111,16 +112,16 @@ export function SkillsAndExperiencesDisplayCard({
           return next;
         });
       } else {
-        alert(result.error || "حدث خطأ أثناء حذف الخبرة");
+        notify(result.error || "حدث خطأ أثناء حذف الخبرة");
       }
     });
   };
 
   return (
     <>
-      <Card className="rounded-xl md:rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2 gap-0 overflow-hidden">
+      <Card className="rounded-xl md:rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2 gap-0 overflow-hidden">
         <CardHeader className="p-3 md:p-6 pb-2.5 md:pb-4">
-          <CardTitle className="text-sm md:text-base font-semibold text-gray-900 flex items-center gap-2">
+          <CardTitle className="text-sm md:text-base font-semibold text-slate-900 flex items-center gap-2">
             <Code className="h-4 w-4 md:h-5 md:w-5 text-blue-600 shrink-0" />
             المهارات والخبرات
           </CardTitle>
@@ -128,7 +129,7 @@ export function SkillsAndExperiencesDisplayCard({
         <CardContent className="p-3 md:p-6 pt-0 space-y-4 md:space-y-6">
           {/* Skills */}
           <div>
-            <h3 className="text-xs md:text-sm font-medium text-gray-700 mb-2 md:mb-3">المهارات</h3>
+            <h3 className="text-xs md:text-sm font-medium text-slate-700 mb-2 md:mb-3">المهارات</h3>
             {localSkills.length > 0 ? (
               <div className="space-y-2">
                 {localSkills.map((skill) => (
@@ -137,12 +138,12 @@ export function SkillsAndExperiencesDisplayCard({
                     className="rounded-xl border border-slate-200 bg-white overflow-hidden"
                   >
                     <div className="flex items-center gap-2 px-2.5 md:px-3 py-2 md:py-2.5">
-                      <span className="font-medium text-gray-900 text-[12px] md:text-sm truncate flex-1 min-w-0">
+                      <span className="font-medium text-slate-900 text-[12px] md:text-sm truncate flex-1 min-w-0">
                         {skill.name}
                       </span>
                       <Badge
                         variant="outline"
-                        className={`text-[10px] md:text-xs shrink-0 ${
+                        className={`text-xs md:text-xs shrink-0 ${
                           skillLevelColors[skill.level] ||
                           "bg-slate-100 text-slate-700 border-slate-200"
                         }`}
@@ -157,7 +158,7 @@ export function SkillsAndExperiencesDisplayCard({
                         size="sm"
                         disabled={isPending}
                         onClick={() => handleOpenSkillDialog(skill)}
-                        className="h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-blue-700"
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-blue-700"
                         aria-label={`تعديل ${skill.name}`}
                       >
                         <Pencil className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -169,7 +170,7 @@ export function SkillsAndExperiencesDisplayCard({
                         size="sm"
                         disabled={isPending}
                         onClick={() => handleDeleteSkill(skill)}
-                        className="h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-rose-700"
+                        className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-rose-700"
                         aria-label={`حذف ${skill.name}`}
                       >
                         <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -180,13 +181,13 @@ export function SkillsAndExperiencesDisplayCard({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-400 text-center py-2">لا توجد مهارات مضافة</p>
+              <p className="text-sm text-slate-500 text-center py-2">لا توجد مهارات مضافة</p>
             )}
           </div>
 
           {/* Experiences */}
           <div>
-            <h3 className="text-xs md:text-sm font-medium text-gray-700 flex items-center gap-2 mb-2 md:mb-3">
+            <h3 className="text-xs md:text-sm font-medium text-slate-700 flex items-center gap-2 mb-2 md:mb-3">
               <Briefcase className="h-3.5 w-3.5 md:h-4 md:w-4" />
               الخبرات
             </h3>
@@ -216,20 +217,20 @@ export function SkillsAndExperiencesDisplayCard({
                       <div className="p-2.5 md:p-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 md:gap-2 mb-1 flex-wrap">
-                            <h4 className="text-xs md:text-sm font-semibold text-gray-900">
+                            <h4 className="text-xs md:text-sm font-semibold text-slate-900">
                               {experience.title}
                             </h4>
                             <Badge
                               variant="outline"
-                              className={`text-[10px] md:text-xs ${experienceTypeColor}`}
+                              className={`text-xs md:text-xs ${experienceTypeColor}`}
                             >
                               {experienceType}
                             </Badge>
                           </div>
-                          <p className="text-[11px] md:text-xs text-slate-600 mb-1.5 md:mb-2">
+                          <p className="text-xs text-slate-600 mb-1.5 md:mb-2">
                             {experience.organization}
                           </p>
-                          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs text-slate-500">
+                          <div className="flex items-center gap-1.5 md:gap-2 text-xs text-slate-500">
                             <Calendar className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0" />
                             <span>
                               {formatDate(experience.startDate)} -{" "}
@@ -239,7 +240,7 @@ export function SkillsAndExperiencesDisplayCard({
                             </span>
                           </div>
                           {experience.description && (
-                            <p className="text-[11px] md:text-xs text-slate-600 mt-1.5 md:mt-2 leading-relaxed">
+                            <p className="text-xs text-slate-600 mt-1.5 md:mt-2 leading-relaxed">
                               {experience.description}
                             </p>
                           )}
@@ -252,7 +253,7 @@ export function SkillsAndExperiencesDisplayCard({
                           size="sm"
                           disabled={isPending}
                           onClick={() => handleOpenExperienceDialog(experience)}
-                          className="h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-blue-700"
+                          className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-blue-700"
                           aria-label={`تعديل ${experience.title}`}
                         >
                           <Pencil className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -264,7 +265,7 @@ export function SkillsAndExperiencesDisplayCard({
                           size="sm"
                           disabled={isPending}
                           onClick={() => handleDeleteExperience(experience)}
-                          className="h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-rose-700"
+                          className="h-7 px-2 text-xs gap-1 text-slate-600 hover:text-rose-700"
                           aria-label={`حذف ${experience.title}`}
                         >
                           <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -276,7 +277,7 @@ export function SkillsAndExperiencesDisplayCard({
                 })}
               </div>
             ) : (
-              <p className="text-sm text-slate-400 text-center py-2">لا توجد خبرات مضافة</p>
+              <p className="text-sm text-slate-500 text-center py-2">لا توجد خبرات مضافة</p>
             )}
           </div>
         </CardContent>

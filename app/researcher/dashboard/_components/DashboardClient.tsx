@@ -10,7 +10,6 @@ import { AcademicActivitiesGrid } from "./AcademicActivitiesGrid";
 import { FiltersBar } from "./FiltersBar";
 import { ChartsPanel } from "./ChartsPanel";
 import { EvaluationCard } from "./EvaluationCard";
-import { FilteredAcademicActivities } from "./FilteredAcademicActivities";
 import { KpiRow } from "./KpiRow";
 import { InsightsCard } from "./InsightsCard";
 import { RankStatInline } from "./RankStatInline";
@@ -25,8 +24,6 @@ import type { DashboardChartsData } from "@/lib/dashboardCharts";
 import type { AnnualProgressData } from "@/lib/annualProgress";
 import type { TimelineActivity } from "@/lib/recentActivities";
 import type { WeeklyTask } from "@/lib/weeklyPlan";
-import { PieChart } from "@/components/charts/pie-chart";
-import { EmptyChartState } from "./EmptyChartState";
 import { getAcademicYearLabel } from "@/lib/academicYear";
 import type { IntelligenceDashboardSummary } from "@/lib/research/intelligence/read/approvedExtracted";
 import { ResearchIntelligenceSummaryCard } from "./ResearchIntelligenceSummaryCard";
@@ -81,7 +78,7 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
   const next: DashboardSourceMetrics = {
     orcid: { ...EMPTY_SOURCE_METRICS.orcid },
     scopus: { ...EMPTY_SOURCE_METRICS.scopus },
-    googleScholar: { ...EMPTY_SOURCE_METRICS.googleScholar },
+    scholar: { ...EMPTY_SOURCE_METRICS.scholar },
   };
 
   for (const raw of sources) {
@@ -117,6 +114,29 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
       continue;
     }
 
+    if (view.source === "GOOGLE_SCHOLAR") {
+      next.scholar.statusLabel = statusLabel;
+      if (!payload || typeof payload !== "object" || payload.source !== "GOOGLE_SCHOLAR") {
+        continue;
+      }
+      let publications =
+        typeof payload.publicationsRetrieved === "number" &&
+        Number.isFinite(payload.publicationsRetrieved)
+          ? payload.publicationsRetrieved
+          : null;
+      if (publications == null && Array.isArray(payload.publications)) {
+        publications = payload.publications.length;
+      }
+      next.scholar = {
+        hIndex: metricNum(asMetric(payload.hIndexAll)),
+        citations: metricNum(asMetric(payload.citationsAll)),
+        publications,
+        i10: metricNum(asMetric(payload.i10IndexAll)),
+        statusLabel,
+      };
+      continue;
+    }
+
     if (!payload || typeof payload !== "object") continue;
 
     if (view.source === "SCOPUS" && payload.source === "SCOPUS") {
@@ -136,22 +156,6 @@ function extractSourceMetrics(sources: unknown[]): DashboardSourceMetrics {
         statusLabel,
       };
     }
-
-    if (view.source === "GOOGLE_SCHOLAR" && payload.source === "GOOGLE_SCHOLAR") {
-      next.googleScholar = {
-        hIndex: metricNum(asMetric(payload.hIndexAll)),
-        citations: metricNum(asMetric(payload.citationsAll)),
-        publications:
-          typeof payload.publicationsRetrieved === "number" &&
-          Number.isFinite(payload.publicationsRetrieved)
-            ? payload.publicationsRetrieved
-            : Array.isArray(payload.publications)
-              ? payload.publications.length
-              : null,
-        i10: metricNum(asMetric(payload.i10IndexAll)),
-        statusLabel,
-      };
-    }
   }
 
   return next;
@@ -167,15 +171,12 @@ type DashboardClientProps = {
   initialAvailableYears: string[];
   initialAvailableMonths: string[];
   initialResearchStats: {
-    lifetime: ResearchSummaryStats;
     filtered: ResearchSummaryStats;
   };
   initialAcademicStats: {
-    lifetime: AcademicActivityStats;
     filtered: AcademicActivityStats;
   };
   initialCharts: DashboardChartsData;
-  initialOverallCharts: DashboardChartsData;
   initialAnnualProgress: AnnualProgressData;
   initialRecentActivities: TimelineActivity[];
   initialEvaluation: { score: number; suggestions: string[] };
@@ -205,7 +206,6 @@ export function DashboardClient({
   initialResearchStats,
   initialAcademicStats,
   initialCharts,
-  initialOverallCharts,
   initialAnnualProgress,
   initialRecentActivities,
   initialEvaluation,
@@ -223,12 +223,6 @@ export function DashboardClient({
   const [selectedType, setSelectedType] = useState(initialType);
   const [availableYears, setAvailableYears] = useState(initialAvailableYears);
   const [availableMonths, setAvailableMonths] = useState(initialAvailableMonths);
-  const [lifetimeResearchStats, setLifetimeResearchStats] = useState(
-    initialResearchStats.lifetime
-  );
-  const [lifetimeAcademicStats, setLifetimeAcademicStats] = useState(
-    initialAcademicStats.lifetime
-  );
   const [filteredResearchStats, setFilteredResearchStats] = useState(
     initialResearchStats.filtered
   );
@@ -236,14 +230,12 @@ export function DashboardClient({
     initialAcademicStats.filtered
   );
   const [chartsData, setChartsData] = useState(initialCharts);
-  const [overallChartsData, setOverallChartsData] = useState(initialOverallCharts);
   const [annualProgress, setAnnualProgress] = useState(initialAnnualProgress);
   const [evaluation, setEvaluation] = useState(initialEvaluation);
   const [weeklyPlan, setWeeklyPlan] = useState(initialWeeklyPlan);
   const [pointsScore, setPointsScore] = useState(initialPointsScore);
   const [ranks, setRanks] = useState(initialRanks);
   const [kpiData, setKpiData] = useState(initialKpiData);
-  const [isMobile, setIsMobile] = useState(false);
   const [sourceMetrics, setSourceMetrics] = useState<DashboardSourceMetrics>(
     EMPTY_SOURCE_METRICS
   );
@@ -425,13 +417,6 @@ export function DashboardClient({
     if (data.filtered) setFilteredResearchStats(data.filtered);
   };
 
-  const refreshLifetimeResearch = async (signal?: AbortSignal) => {
-    const response = await fetch("/api/researcher/dashboard/research-stats", { signal });
-    if (!response.ok) return;
-    const data = (await response.json()) as { filtered?: ResearchSummaryStats };
-    if (data.filtered) setLifetimeResearchStats(data.filtered);
-  };
-
   const refreshFilteredAcademic = async (signal?: AbortSignal) => {
     const query = new URLSearchParams({
       year: selectedYear || "all",
@@ -446,13 +431,6 @@ export function DashboardClient({
     if (data.filtered) setFilteredAcademicStats(data.filtered);
   };
 
-  const refreshLifetimeAcademic = async (signal?: AbortSignal) => {
-    const response = await fetch("/api/researcher/dashboard/academic-stats", { signal });
-    if (!response.ok) return;
-    const data = (await response.json()) as { filtered?: AcademicActivityStats };
-    if (data.filtered) setLifetimeAcademicStats(data.filtered);
-  };
-
   const refreshCharts = async (signal?: AbortSignal) => {
     const query = new URLSearchParams({
       year: selectedYear || "all",
@@ -463,13 +441,6 @@ export function DashboardClient({
     if (!response.ok) return;
     const data = (await response.json()) as { charts?: DashboardChartsData };
     if (data.charts) setChartsData(data.charts);
-  };
-
-  const refreshOverallCharts = async (signal?: AbortSignal) => {
-    const response = await fetch(`/api/researcher/dashboard/charts?type=all`, { signal });
-    if (!response.ok) return;
-    const data = (await response.json()) as { charts?: DashboardChartsData };
-    if (data.charts) setOverallChartsData(data.charts);
   };
 
   const refreshAnnualProgress = async (signal?: AbortSignal) => {
@@ -522,12 +493,6 @@ export function DashboardClient({
 
   useEffect(() => {
     const controller = new AbortController();
-    refreshOverallCharts(controller.signal).catch(() => undefined);
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
     refreshAnnualProgress(controller.signal).catch(() => undefined);
     return () => controller.abort();
   }, [selectedYear]);
@@ -558,12 +523,9 @@ export function DashboardClient({
 
   const silentRefreshDashboard = useCallback(async () => {
     await Promise.allSettled([
-      refreshLifetimeResearch(),
-      refreshLifetimeAcademic(),
       refreshFilteredResearch(),
       refreshFilteredAcademic(),
       refreshCharts(),
-      refreshOverallCharts(),
       refreshAnnualProgress(),
       refreshEvaluation(),
       refreshWeeklyPlan(),
@@ -589,22 +551,6 @@ export function DashboardClient({
 
   useSilentRefresh(silentRefreshDashboard, { intervalMs: 45_000 });
 
-  useEffect(() => {
-    const m = window.matchMedia("(max-width: 768px)");
-    setIsMobile(m.matches);
-    const listener = () => setIsMobile(m.matches);
-    m.addEventListener("change", listener);
-    return () => m.removeEventListener("change", listener);
-  }, []);
-
-  const pieLegendLayout = isMobile ? "horizontal" : "vertical";
-  const pieLegendVerticalAlign = isMobile ? "bottom" : "middle";
-  const legendWrapperStyle = isMobile ? { fontSize: 11 } : undefined;
-
-  // Lifetime stats (لا تتغير)
-  const lifetimeResearchKpis = statsToKpis(lifetimeResearchStats);
-  const lifetimeActivitiesKpis = activitiesToKpis(lifetimeAcademicStats);
-
   // Filtered stats (تتغير حسب الفلتر)
   const filteredKpis = statsToKpis(filteredResearchStats);
   const filteredActivitiesKpis = activitiesToKpis(filteredAcademicStats);
@@ -615,41 +561,41 @@ export function DashboardClient({
   const flushBandEdge =
     "w-full px-0 py-0 md:px-0 md:py-0 border-b border-slate-200/70 md:border-0";
   const flushCard =
-    "rounded-none border-0 shadow-none md:rounded-2xl md:border md:border-slate-100 md:shadow-lg overflow-hidden";
+    "rounded-none border-0 shadow-none md:rounded-xl md:border md:border-slate-100 md:shadow-sm overflow-hidden";
 
   return (
     <div className="w-full max-w-full px-0 md:px-8 space-y-0 md:space-y-6 bg-slate-50/80 md:bg-transparent dashboard-print-container">
       {/* Welcome + metrics — شريط ترحيب بعرض كامل */}
       <section className="w-full py-4 md:py-0 border-b border-slate-200/70 md:border-0 bg-gradient-to-l from-blue-50 via-white to-slate-50 md:bg-none">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2">
+        <div className="flex flex-col gap-3 md:gap-4">
           {/* الهاتف: ترحيب + نقاط بنفس السطر؛ الاسم + العام الدراسي بسطر واحد بلا كبسولة */}
           <div className="min-w-0 px-3 md:hidden space-y-1">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-gray-900 leading-snug break-words min-w-0">
+              <p className="text-sm font-semibold text-slate-900 leading-snug break-words min-w-0">
                 مرحبًا بك
                 {welcomeHonorific ? (
                   <>
                     {" "}
-                    <span className="font-bold text-[#1e3a5f]">
+                    <span className="font-bold text-navy">
                       {welcomeHonorific}
                     </span>
                   </>
                 ) : null}
               </p>
               <p className="shrink-0 inline-flex items-baseline gap-1.5 leading-none">
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-xs font-medium text-slate-500">
                   نقاطك
                 </span>
-                <span className="text-base font-black tabular-nums text-[#1e3a5f]">
+                <span className="text-base font-bold tabular-nums text-navy">
                   {pointsScore}
                 </span>
               </p>
             </div>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-              <h1 className="text-base font-bold text-slate-900 leading-snug break-words min-w-0">
+              <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug break-words min-w-0">
                 {welcomeName}
               </h1>
-              <span className="text-[10px] text-slate-400 leading-snug whitespace-nowrap ms-auto">
+              <span className="text-xs text-slate-500 leading-snug whitespace-nowrap ms-auto">
                 {getAcademicYearLabel()}
               </span>
             </div>
@@ -682,23 +628,23 @@ export function DashboardClient({
 
           {/* حاسوب: كما كان */}
           <div className="hidden md:block min-w-0">
-            <p className="text-lg font-semibold text-gray-900 leading-snug break-words">
+            <p className="text-lg font-semibold text-slate-900 leading-snug break-words">
               مرحبًا بك
               {welcomeHonorific ? (
                 <>
                   {" "}
-                  <span className="font-bold text-[#1e3a5f]">{welcomeHonorific}</span>
+                  <span className="font-bold text-navy">{welcomeHonorific}</span>
                 </>
               ) : null}
             </p>
-            <h1 className="mt-0.5 text-2xl font-bold text-slate-900 leading-snug break-words">
+            <h1 className="text-lg md:text-2xl font-bold text-navy mt-0.5 leading-snug break-words">
               {welcomeName}
             </h1>
             <p className="text-base text-muted-foreground mt-0.5 leading-snug">
               {`العام الدراسي ${getAcademicYearLabel()}`}
             </p>
           </div>
-          <div className="w-full min-w-0 md:max-w-3xl lg:max-w-4xl md:shrink-0">
+          <div className="w-full min-w-0">
             <SourceMetricsStrip metrics={sourceMetrics} />
             <DashboardAdsCarousel initialSlides={initialAds} />
           </div>
@@ -707,19 +653,19 @@ export function DashboardClient({
 
       {/* SECTION A: Lifetime Stats */}
       <section className={`${flushBand} bg-white overflow-hidden`}>
-        <Card className={`${flushCard} gap-2 md:gap-6 bg-transparent md:bg-white border-r-0 border-t-0 md:border-l-4 md:border-l-blue-500 p-0 md:p-6`}>
+        <Card className={`${flushCard} gap-2 md:gap-6 bg-transparent md:bg-white border-r-0 border-t-0 p-0 md:p-6`}>
           <CardHeader className="pb-0 md:pb-3 px-0 pt-0 gap-1.5 md:gap-2">
             <div className="flex-1 min-w-0 space-y-1.5 md:space-y-2">
               {/* موبايل: عنوان القسم فقط — شريط الترتيب نُقل أسفل الاسم */}
               <div className="md:hidden space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="h-4 w-1 rounded-full bg-blue-500 shrink-0" aria-hidden />
-                  <CardTitle className="text-sm font-semibold text-gray-900 min-w-0">
-                    الإحصائيات العامة
+                  <CardTitle className="text-sm font-semibold text-slate-900 min-w-0">
+                    البحوث والنشاطات
                   </CardTitle>
                 </div>
                 <CardDescription className="text-xs text-slate-500 leading-snug">
-                  ملخص مسيرتك البحثية والأكاديمية
+                  بحوثك ونشاطاتك، كلها أو حسب السنة والشهر
                 </CardDescription>
               </div>
 
@@ -727,15 +673,11 @@ export function DashboardClient({
               <div className="hidden md:block space-y-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                      Overview
-                    </p>
                     <CardTitle className="mt-0.5 text-xl font-semibold text-slate-900">
-                      الإحصائيات العامة
+                      البحوث والنشاطات
                     </CardTitle>
                     <CardDescription className="mt-1 max-w-2xl text-sm leading-snug text-slate-500">
-                      ملخص كامل لمسيرتك البحثية والأكاديمية منذ بداية مسيرتك
-                      الأكاديمية والعلمية
+                      بحوثك ونشاطاتك منذ بداية مسيرتك، أو لسنة وشهر تختارهما
                     </CardDescription>
                   </div>
 
@@ -743,10 +685,10 @@ export function DashboardClient({
                     <div className="flex items-stretch">
                       <div className="flex items-center gap-2.5 border-e border-slate-200 bg-white px-3.5 py-2.5">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400">
+                          <p className="text-xs font-medium uppercase tracking-[0.06em] text-slate-500">
                             النقاط
                           </p>
-                          <p className="mt-0.5 text-xl font-semibold tabular-nums leading-none text-[#1e3a5f]">
+                          <p className="mt-0.5 text-xl font-semibold tabular-nums leading-none text-navy">
                             {pointsScore}
                           </p>
                         </div>
@@ -790,7 +732,7 @@ export function DashboardClient({
                               {item.icon}
                             </span>
                             <div className="min-w-0">
-                              <p className="text-[10px] font-medium text-slate-500 leading-none">
+                              <p className="text-xs font-medium text-slate-500 leading-none">
                                 {item.label}
                               </p>
                               <p className="mt-0.5 text-sm font-semibold tabular-nums leading-none text-slate-800">
@@ -813,166 +755,47 @@ export function DashboardClient({
               lastUpdate={kpiData.lastUpdate}
               extractedCount={extractedCount}
             />
-            <div>
-              <h3 className="text-sm md:text-base font-semibold text-gray-800 mb-2 md:mb-3">
-                ملخص البحوث (عام)
-              </h3>
-              <KpiStrip kpis={lifetimeResearchKpis} />
-            </div>
-            <div className="pt-1">
-              <div className="flex items-center gap-2 mb-2 md:mb-3">
-                <span className="md:hidden h-3.5 w-1 rounded-full bg-emerald-500 shrink-0" aria-hidden />
-                <h3 className="text-sm md:text-base font-semibold text-gray-800">
-                  ملخص النشاطات الأكاديمية (عام)
-                </h3>
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+              <div className="min-w-0 flex-1">
+                <FiltersBar
+                  selectedYear={selectedYear}
+                  selectedMonth={selectedMonth}
+                  availableYears={availableYears}
+                  availableMonths={availableMonths}
+                  selectedType={selectedType}
+                  onYearChange={handleYearChange}
+                  onMonthChange={setSelectedMonth}
+                  onTypeChange={setSelectedType}
+                />
               </div>
-              <AcademicActivitiesGrid activities={lifetimeActivitiesKpis} />
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* الرسوم العامة */}
-      <section className={`${flushBand} bg-slate-50/90 md:bg-transparent`}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 dashboard-print-general-charts">
-          <Card className={`${flushCard} bg-white rounded-xl md:rounded-2xl p-3 md:p-6`}>
-            <CardHeader className="pb-1.5 pt-0 px-0 md:pb-3">
-              <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
-                توزيع الفهرسة (عام)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-0 pb-0 pt-0">
-              <div className="h-[210px] sm:h-[220px] md:h-[300px]">
-                {overallChartsData.indexingData.some((d) => d.value > 0) ? (
-                  <PieChart
-                    data={overallChartsData.indexingData}
-                    legendLayout="horizontal"
-                    legendVerticalAlign="bottom"
-                    legendWrapperStyle={legendWrapperStyle}
-                    outerRadius={isMobile ? 56 : 80}
-                    innerRadius={isMobile ? 20 : 28}
-                    tooltipLabel={(name, value) => `${name}: ${value}`}
-                  />
-                ) : (
-                  <EmptyChartState type="pie" />
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className={`${flushCard} bg-white rounded-xl md:rounded-2xl p-3 md:p-6`}>
-            <CardHeader className="pb-1.5 pt-0 px-0 md:pb-3">
-              <CardTitle className="text-sm md:text-base font-semibold text-gray-900">
-                توزيع النشاطات الأكاديمية (عام)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-0 pb-0 pt-0">
-              <div className="h-[210px] sm:h-[220px] md:h-[300px]">
-                {overallChartsData.activitiesDistributionData.some((d) => d.value > 0) ? (
-                  <PieChart
-                    data={overallChartsData.activitiesDistributionData}
-                    legendLayout="horizontal"
-                    legendVerticalAlign="bottom"
-                    legendWrapperStyle={legendWrapperStyle}
-                    outerRadius={isMobile ? 56 : 80}
-                    innerRadius={isMobile ? 20 : 28}
-                    tooltipLabel={(name, value) => `${name}: ${value}`}
-                  />
-                ) : (
-                  <EmptyChartState type="pie" />
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* SECTION B: Filtered Stats */}
-      <section className={`${flushBand} bg-white overflow-hidden`}>
-        <Card className={`${flushCard} bg-transparent md:bg-white border-r-0 md:border-l-4 md:border-l-[#2563EB] p-0 md:p-6`}>
-          <CardHeader className="pb-2.5 md:pb-3 px-0 pt-0 gap-2">
-            <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-3">
-              <div className="flex items-start justify-between gap-2 w-full md:contents">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="md:hidden h-4 w-1 rounded-full bg-[#2563EB] shrink-0" aria-hidden />
-                    <CardTitle className="text-sm md:text-xl font-semibold text-gray-900 mb-0 md:mb-1">
-                      إحصائيات حسب السنة والشهر
-                    </CardTitle>
-                  </div>
-                  <CardDescription className="text-[11px] md:text-sm text-slate-500 leading-snug mt-0.5 md:mt-0">
-                    اختر سنة أو شهر لعرض الأداء التفصيلي.
-                  </CardDescription>
-                </div>
-                {/* موبايل: أزرار التصدير بنفس سطر العنوان */}
-                <div className="flex items-center gap-1 shrink-0 md:hidden print:hidden">
-                  <Button
-                    onClick={handleExportReport}
-                    size="sm"
-                    className="h-8 px-2.5 text-[11px] bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    <Download className="h-3.5 w-3.5 ml-1" />
-                    تصدير
-                  </Button>
-                  <Button
-                    onClick={handlePrint}
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-2.5 text-[11px] border-slate-200 text-slate-700"
-                  >
-                    <Printer className="h-3.5 w-3.5 ml-1" />
-                    طباعة
-                  </Button>
-                </div>
-              </div>
-              {/* حاسوب: أزرار التصدير كما كانت */}
-              <div className="hidden md:flex md:items-center md:gap-2 flex-shrink-0 print:hidden">
-                <Button
-                  onClick={handleExportReport}
-                  className="h-8 px-3 text-xs bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  <Download className="h-3.5 w-3.5 ml-1" />
+              <div className="flex shrink-0 items-center gap-2 print:hidden">
+                <Button onClick={handleExportReport} size="sm">
+                  <Download className="h-4 w-4" />
                   تصدير تقرير السنة
                 </Button>
-                <Button
-                  onClick={handlePrint}
-                  variant="outline"
-                  className="h-8 px-3 text-xs border-slate-200 text-slate-700 hover:bg-slate-50"
-                >
-                  <Printer className="h-3.5 w-3.5 ml-1" />
+                <Button onClick={handlePrint} variant="outline" size="sm">
+                  <Printer className="h-4 w-4" />
                   طباعة
                 </Button>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-3 md:space-y-4 px-0 pb-0 pt-0">
-            <FiltersBar
-              selectedYear={selectedYear}
-              selectedMonth={selectedMonth}
-              availableYears={availableYears}
-              availableMonths={availableMonths}
-              selectedType={selectedType}
-              onYearChange={handleYearChange}
-              onMonthChange={setSelectedMonth}
-              onTypeChange={setSelectedType}
-            />
 
-            {(selectedType === "all" || selectedType === "research") && (
+            {selectedType !== "activities" && (
               <div>
-                <h3 className="text-sm md:text-base font-semibold text-gray-800 mb-2 md:mb-3">
-                  ملخص البحوث (حسب الفلتر)
+                <h3 className="text-sm md:text-base font-semibold text-slate-800 mb-2 md:mb-3">
+                  ملخص البحوث
                 </h3>
                 <KpiStrip kpis={filteredKpis} />
               </div>
             )}
 
-            {(selectedType === "all" || selectedType === "activities") && (
-              <FilteredAcademicActivities
-                activities={filteredActivitiesKpis}
-                year={selectedYear}
-                month={selectedMonth}
-                type={selectedType}
-              />
+            {selectedType !== "research" && (
+              <div>
+                <h3 className="text-sm md:text-base font-semibold text-slate-800 mb-2 md:mb-3">
+                  ملخص النشاطات الأكاديمية
+                </h3>
+                <AcademicActivitiesGrid activities={filteredActivitiesKpis} />
+              </div>
             )}
           </CardContent>
         </Card>
@@ -1026,12 +849,13 @@ export function DashboardClient({
       </section>
 
       {/* Timeline & Insights */}
-      <section className={`${flushBand} bg-amber-50/40 md:bg-transparent`}>
+      <section className={`${flushBand} bg-white md:bg-transparent border-b-0`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6">
           <div className="min-w-0">
             <ActivityTimeline initialActivities={initialRecentActivities} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-3 md:space-y-4">
+            <EvaluationCard score={evaluation.score} />
             <InsightsCard
               suggestions={evaluation.suggestions}
               weeklyTasks={weeklyPlan}
@@ -1040,14 +864,6 @@ export function DashboardClient({
         </div>
       </section>
 
-      {/* Evaluation */}
-      <section className={`${flushBand} bg-white border-b-0`}>
-        <div className="grid grid-cols-1 gap-3 md:gap-6">
-          <div className="min-w-0">
-            <EvaluationCard score={evaluation.score} suggestions={evaluation.suggestions} />
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

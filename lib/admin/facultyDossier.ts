@@ -136,6 +136,7 @@ const SOURCE_LABELS: Record<string, string> = {
   ORCID: "ORCID",
   SCOPUS: "Scopus",
   GOOGLE_SCHOLAR: "Google Scholar",
+  OPENALEX: "OpenAlex",
   RESEARCHGATE: "ResearchGate",
   WEB_OF_SCIENCE: "Web of Science",
 };
@@ -207,6 +208,26 @@ function summarizePayload(payload: SourcePayload | null): {
       metrics,
       publications: publications.slice(0, PUBLICATION_CAP),
       publicationsTotal: payload.totalWorks,
+    };
+  }
+
+  if (payload.source === "OPENALEX") {
+    pushMetric(metrics, "معامل h", metricValue(payload.hIndex));
+    pushMetric(metrics, "الاستشهادات", metricValue(payload.citations));
+    pushMetric(metrics, "i10", metricValue(payload.i10Index));
+    pushMetric(metrics, "البحوث", payload.worksCount);
+    for (const work of payload.works) {
+      publications.push({
+        title: work.title,
+        year: work.year,
+        detail: `${work.citedBy} استشهاد`,
+        url: work.url,
+      });
+    }
+    return {
+      metrics,
+      publications: publications.slice(0, PUBLICATION_CAP),
+      publicationsTotal: payload.works.length,
     };
   }
 

@@ -27,6 +27,10 @@ export async function GET() {
     where: {
       id: { not: user.id },
       isActive: true,
+      role: "RESEARCHER",
+      userRoles: {
+        none: { role: { name: "ADMIN" } },
+      },
       researcherProfile: { isNot: null },
     },
     select: {

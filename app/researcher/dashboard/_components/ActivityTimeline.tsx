@@ -209,7 +209,7 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
     : filteredActivities.slice(0, 6);
 
   const formatDate = (dateString: string) => {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -224,15 +224,15 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
   ];
 
   return (
-    <Card className="border-0 md:border md:border-slate-100 bg-white/80 md:bg-white shadow-none md:shadow-lg overflow-hidden rounded-xl md:rounded-xl">
+    <Card className="border-0 md:border md:border-slate-100 bg-white/80 md:bg-white shadow-none md:shadow-sm overflow-hidden rounded-xl md:rounded-xl">
       <CardHeader className="pb-2 p-3 md:p-6 pt-3 md:pt-6">
         <div className="flex flex-row items-center justify-between gap-2 md:gap-4">
-          <CardTitle className="text-sm md:text-xl font-semibold text-gray-900 shrink-0">
+          <CardTitle className="text-sm md:text-xl font-semibold text-slate-900 shrink-0">
             آخر النشاطات
           </CardTitle>
           <div className="flex items-center gap-1.5 min-w-0 md:gap-3">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[7.5rem] md:w-[140px] h-8 md:h-9 text-[11px] md:text-sm border-gray-200 px-2">
+              <SelectTrigger className="w-[7.5rem] md:w-[140px] h-8 md:h-9 text-xs md:text-sm border-slate-200 px-2">
                 <SelectValue placeholder="فلتر الحالة" />
               </SelectTrigger>
               <SelectContent>
@@ -246,7 +246,7 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
             <Button
               onClick={() => setShowAll(!showAll)}
               variant="outline"
-              className="h-8 md:h-9 px-2.5 md:px-4 text-[11px] md:text-sm border-gray-200 text-gray-700 hover:bg-gray-50 whitespace-nowrap shrink-0"
+              className="h-8 md:h-9 px-2.5 md:px-4 text-xs md:text-sm border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
               <span className="md:hidden">{showAll ? "أقل" : "الكل"}</span>
               <span className="hidden md:inline">{showAll ? "عرض أقل" : "عرض الكل"}</span>
@@ -289,19 +289,19 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
                     <div className="flex-1 pt-0.5 min-w-0 rounded-xl border border-slate-100 bg-slate-50/40 p-2.5 md:rounded-none md:border-0 md:bg-transparent md:p-0">
                       <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                         <Badge
-                          className={`h-5 px-1.5 md:px-2 text-[10px] md:text-xs ${typeInfo.bgColor} ${typeInfo.color} ${typeInfo.borderColor} border`}
+                          className={`h-5 px-1.5 md:px-2 text-xs md:text-xs ${typeInfo.bgColor} ${typeInfo.color} ${typeInfo.borderColor} border`}
                         >
                           {typeInfo.label}
                         </Badge>
-                        <Badge className="h-5 px-1.5 md:px-2 text-[10px] md:text-xs bg-slate-100 text-slate-700 border-slate-200">
+                        <Badge className="h-5 px-1.5 md:px-2 text-xs bg-slate-100 text-slate-700 border-slate-200">
                           <StatusIcon className={`h-3 w-3 ${statusInfo.color} ml-1`} />
                           {statusInfo.label}
                         </Badge>
                       </div>
-                      <h4 className="text-xs md:text-sm font-medium text-gray-900 mb-0.5 leading-snug line-clamp-2">
+                      <h4 className="text-xs md:text-sm font-medium text-slate-900 mb-0.5 leading-snug line-clamp-2">
                         {activity.title}
                       </h4>
-                      <div className="flex items-center gap-1 text-[10px] md:text-xs text-slate-500">
+                      <div className="flex items-center gap-1 text-xs text-slate-500">
                         <Calendar className="h-3 w-3 shrink-0" />
                         <span className="truncate">{formatDate(activity.date)}</span>
                       </div>

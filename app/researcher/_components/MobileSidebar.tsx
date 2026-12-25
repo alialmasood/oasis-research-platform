@@ -125,18 +125,18 @@ function MobileNavLink({
           "relative flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
           nested ? "px-3 py-2 me-1" : "px-3 py-2.5",
           active
-            ? "bg-blue-50 text-[#2563EB]"
+            ? "bg-blue-50 text-primary"
             : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
         )}
       >
         {active && (
-          <span className="absolute right-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-l-full bg-[#2563EB]" />
+          <span className="absolute right-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-l-full bg-primary" />
         )}
         <Icon
           className={cn(
             "flex-shrink-0",
             nested ? "h-3.5 w-3.5" : "h-4 w-4",
-            active ? "text-[#2563EB]" : "text-slate-400"
+            active ? "text-primary" : "text-slate-400"
           )}
         />
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -144,7 +144,7 @@ function MobileNavLink({
           {typeof count === "number" && count > 0 ? (
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                "rounded-full px-1.5 py-0.5 text-xs font-semibold",
                 active ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"
               )}
               title="مدخلة يدوياً"
@@ -155,7 +155,7 @@ function MobileNavLink({
           {typeof extractedCount === "number" && extractedCount > 0 ? (
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                "rounded-full px-1.5 py-0.5 text-xs font-semibold",
                 active ? "bg-teal-100 text-teal-800" : "bg-teal-50 text-teal-700"
               )}
               title="منشورات مستخرجة"
@@ -172,7 +172,7 @@ function MobileNavLink({
 function NavGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <h3 className="px-3 pt-1 pb-1.5 text-[11px] font-semibold text-slate-400 tracking-wide">
+      <h3 className="px-3 pt-1 pb-1.5 text-xs font-semibold text-slate-400 tracking-wide">
         {title}
       </h3>
       <div className="space-y-0.5">{children}</div>
@@ -209,16 +209,16 @@ export function MobileSidebar({
           />
         </div>
         <div className="flex flex-col min-w-0 leading-tight pt-0.5">
-          <span className="text-[11px] text-slate-500">جامعة البصرة</span>
+          <span className="text-xs text-slate-500">جامعة البصرة</span>
           <span className="text-sm font-semibold text-slate-900 truncate">واحة الباحث</span>
-          <span className="text-[10px] text-slate-400 mt-0.5 truncate">Oasis Research Platform</span>
+          <span className="text-xs text-slate-400 mt-0.5 truncate">Oasis Research Platform</span>
         </div>
       </div>
 
       {/* User */}
       <div className="border-b border-slate-100 px-4 py-3 flex-shrink-0">
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-2.5 py-2">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#2563EB]/10 overflow-hidden flex-shrink-0">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 overflow-hidden flex-shrink-0">
             {user.avatarUrl ? (
               <Image
                 src={user.avatarUrl}
@@ -231,12 +231,12 @@ export function MobileSidebar({
                 }
               />
             ) : (
-              <User className="h-4 w-4 text-[#2563EB]" />
+              <User className="h-4 w-4 text-primary" />
             )}
           </div>
           <div className="flex-1 min-w-0">
             {user.nameHonorific ? (
-              <p className="text-[11px] font-bold leading-snug text-[#1e3a5f] break-words">
+              <p className="text-xs font-bold leading-snug text-navy break-words">
                 {user.nameHonorific}
               </p>
             ) : null}
@@ -247,7 +247,7 @@ export function MobileSidebar({
             >
               {user.fullName}
             </p>
-            <p className="text-[11px] text-slate-500 break-words">
+            <p className="text-xs text-slate-500 break-words">
               {user.entity?.trim() || "—"}
             </p>
           </div>
@@ -269,18 +269,18 @@ export function MobileSidebar({
             className={cn(
               "relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
               activitiesOpen || isActivitiesPage
-                ? "bg-blue-50 text-[#2563EB]"
+                ? "bg-blue-50 text-primary"
                 : "text-slate-700 hover:bg-slate-50"
             )}
           >
             {(activitiesOpen || isActivitiesPage) && (
-              <span className="absolute right-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-l-full bg-[#2563EB]" />
+              <span className="absolute right-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-l-full bg-primary" />
             )}
             <span className="flex items-center gap-3 min-w-0">
               <FileText
                 className={cn(
                   "h-4 w-4 flex-shrink-0",
-                  activitiesOpen || isActivitiesPage ? "text-[#2563EB]" : "text-slate-400"
+                  activitiesOpen || isActivitiesPage ? "text-primary" : "text-slate-400"
                 )}
               />
               <span className="truncate">النشاطات الأكاديمية</span>
@@ -288,7 +288,7 @@ export function MobileSidebar({
             <ChevronDown
               className={cn(
                 "h-4 w-4 flex-shrink-0 transition-transform duration-200",
-                activitiesOpen ? "rotate-180 text-[#2563EB]" : "text-slate-400"
+                activitiesOpen ? "rotate-180 text-primary" : "text-slate-400"
               )}
             />
           </button>

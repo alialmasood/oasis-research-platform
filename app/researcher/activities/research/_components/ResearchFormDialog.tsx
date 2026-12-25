@@ -178,7 +178,7 @@ export function ResearchFormDialog({
               type="submit"
               size="sm"
               disabled={isPending}
-              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-9"
+              className="bg-primary hover:bg-blue-700 text-white h-9"
             >
               {isPending ? (
                 <>

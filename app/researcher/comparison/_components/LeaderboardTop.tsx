@@ -88,7 +88,7 @@ function FacultyAvatar({
       className={cn(
         "rounded-full bg-white/80 text-slate-700 flex items-center justify-center font-semibold border border-white/80 shadow-sm shrink-0",
         box,
-        size === "lg" ? "text-base" : "text-[10px]"
+        size === "lg" ? "text-base" : "text-xs"
       )}
     >
       {getInitials(name)}
@@ -113,7 +113,7 @@ export function LeaderboardTop({ entries }: LeaderboardTopProps) {
         </CardHeader>
         <CardContent className="grid grid-cols-3 gap-1.5 px-3 pb-3">
           {visible.length === 0 ? (
-            <div className="col-span-3 text-[10px] text-slate-500">
+            <div className="col-span-3 text-xs text-slate-500">
               لا توجد بيانات كافية للترتيب حالياً.
             </div>
           ) : (
@@ -135,14 +135,14 @@ export function LeaderboardTop({ entries }: LeaderboardTopProps) {
                     </div>
                   </div>
                   <div className="space-y-0.5 min-w-0 flex-1">
-                    <p className="text-[10px] font-semibold text-slate-900 leading-snug line-clamp-2">
+                    <p className="text-xs font-semibold text-slate-900 leading-snug line-clamp-2">
                       {[entry.academicTitle, entry.fullName]
                         .filter(Boolean)
                         .join(" ")}
                     </p>
                   </div>
                   <div className="mt-auto pt-1 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[9px] text-slate-500">النقاط</span>
+                    <span className="text-xs text-slate-500">النقاط</span>
                     <span className="text-xs font-bold tabular-nums text-slate-900">
                       {entry.totalPoints}
                     </span>
@@ -157,9 +157,6 @@ export function LeaderboardTop({ entries }: LeaderboardTopProps) {
       {/* حاسوب — 3 بطاقات عمودية متلاصقة بعرض كامل */}
       <section className="hidden md:block space-y-3">
         <div className="px-0.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-            University Podium
-          </p>
           <h2 className="mt-0.5 text-[15px] font-semibold text-slate-900">
             أعلى 3 تدريسيين في الجامعة
           </h2>
@@ -229,7 +226,7 @@ export function LeaderboardTop({ entries }: LeaderboardTopProps) {
                       style.pointsWrap
                     )}
                   >
-                    <span className={cn("text-[10px] font-medium uppercase tracking-[0.06em]", style.muted)}>
+                    <span className={cn("text-xs font-medium uppercase tracking-[0.06em]", style.muted)}>
                       النقاط
                     </span>
                     <span

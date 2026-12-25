@@ -48,7 +48,7 @@ function FacultyAvatar({ name, src }: { name: string; src?: string | null }) {
   }
 
   return (
-    <div className="h-9 w-9 md:h-12 md:w-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-[10px] md:text-xs font-semibold border border-slate-200 shrink-0">
+    <div className="h-9 w-9 md:h-12 md:w-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-semibold border border-slate-200 shrink-0">
       {getInitials(name)}
     </div>
   );
@@ -91,22 +91,22 @@ function TopThreePanel({
 
   return (
     <div
-      className={`rounded-xl md:rounded-2xl border p-2.5 md:p-4 h-full flex flex-col gap-2 md:gap-3 ${accentClasses.panel}`}
+      className={`rounded-xl md:rounded-xl border p-2.5 md:p-4 h-full flex flex-col gap-2 md:gap-3 ${accentClasses.panel}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-1.5 md:gap-2">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[11px] md:text-sm font-semibold text-slate-900">{title}</p>
-          <p className="text-[10px] md:text-xs text-slate-500 truncate">{scopeLabel || "—"}</p>
+          <p className="text-xs md:text-sm font-semibold text-slate-900">{title}</p>
+          <p className="text-xs text-slate-500 truncate">{scopeLabel || "—"}</p>
         </div>
         <span
-          className={`inline-flex items-center rounded-full border px-1.5 md:px-2.5 py-0.5 md:py-1 text-[9px] md:text-[11px] font-semibold shrink-0 ${accentClasses.chip}`}
+          className={`inline-flex items-center rounded-full border px-1.5 md:px-2.5 py-0.5 md:py-1 text-xs md:text-xs font-semibold shrink-0 ${accentClasses.chip}`}
         >
           ترتيبك: #{myRank}
         </span>
       </div>
 
       {entries.length === 0 ? (
-        <div className="flex-1 min-h-[96px] md:min-h-[140px] flex items-center justify-center text-[10px] md:text-sm text-slate-500 text-center px-2">
+        <div className="flex-1 min-h-[96px] md:min-h-[140px] flex items-center justify-center text-xs md:text-sm text-slate-500 text-center px-2">
           لا توجد بيانات كافية لهذا الترتيب.
         </div>
       ) : (
@@ -133,23 +133,23 @@ function TopThreePanel({
                         <span className="text-sm md:text-base leading-none" aria-hidden>
                           {medals[0]}
                         </span>
-                        <p className="text-[11px] md:text-sm font-semibold text-slate-900 leading-snug">
+                        <p className="text-xs md:text-sm font-semibold text-slate-900 leading-snug">
                           {[entry.academicTitle, entry.fullName].filter(Boolean).join(" ")}
                           {isCurrent ? (
-                            <span className="mr-1 text-[10px] md:text-[11px] font-medium text-slate-500">
+                            <span className="mr-1 text-xs font-medium text-slate-500">
                               (أنت)
                             </span>
                           ) : null}
                         </p>
                       </div>
-                      <p className="text-[10px] md:text-[11px] text-slate-500 leading-snug line-clamp-1 md:line-clamp-none">
+                      <p className="text-xs text-slate-500 leading-snug line-clamp-1 md:line-clamp-none">
                         {[entry.departmentName, entry.specificSpecialization || null]
                           .filter(Boolean)
                           .join(" — ")}
                       </p>
                     </div>
                     <div className="shrink-0 text-left">
-                      <p className="text-[9px] md:text-[11px] text-slate-500">النقاط</p>
+                      <p className="text-xs text-slate-500">النقاط</p>
                       <p className="text-sm md:text-base font-bold tabular-nums text-slate-900">
                         {entry.totalPoints}
                       </p>
@@ -176,22 +176,22 @@ function TopThreePanel({
                     </span>
                   </div>
                   <div className="space-y-0.5 md:space-y-1 min-w-0 flex-1">
-                    <p className="text-[10px] md:text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
+                    <p className="text-xs md:text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
                       {[entry.academicTitle, entry.fullName].filter(Boolean).join(" ")}
                       {isCurrent ? (
-                        <span className="mr-1 text-[9px] md:text-[11px] font-medium text-slate-500">
+                        <span className="mr-1 text-xs font-medium text-slate-500">
                           (أنت)
                         </span>
                       ) : null}
                     </p>
-                    <p className="hidden md:block text-[11px] text-slate-500 leading-snug line-clamp-2">
+                    <p className="hidden md:block text-xs text-slate-500 leading-snug line-clamp-2">
                       {[entry.departmentName, entry.specificSpecialization || null]
                         .filter(Boolean)
                         .join(" — ")}
                     </p>
                   </div>
                   <div className="pt-1.5 md:pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[9px] md:text-[11px] text-slate-500">النقاط</span>
+                    <span className="text-xs text-slate-500">النقاط</span>
                     <span className="text-xs md:text-sm font-bold tabular-nums text-slate-900">
                       {entry.totalPoints}
                     </span>
@@ -201,7 +201,7 @@ function TopThreePanel({
             })}
           </div>
           {entries.length < 3 ? (
-            <p className="text-[9px] md:text-[11px] text-slate-500 text-center">
+            <p className="text-xs text-slate-500 text-center">
               يظهر حالياً {entries.length === 1 ? "تدريسي واحد فقط" : "تدريسيان فقط"} ضمن هذا المستوى.
             </p>
           ) : null}
@@ -222,7 +222,7 @@ export function CollegeDepartmentLeaders({
   moreHref,
 }: CollegeDepartmentLeadersProps) {
   return (
-    <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+    <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
       <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6 flex flex-row items-center justify-between gap-2 md:gap-3">
         <div className="min-w-0 space-y-0.5 md:space-y-1">
           <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
@@ -236,7 +236,7 @@ export function CollegeDepartmentLeaders({
           asChild
           variant="outline"
           size="sm"
-          className="h-8 rounded-lg shrink-0 text-[10px] md:text-sm px-2 md:px-3"
+          className="h-8 rounded-lg shrink-0 text-xs md:text-sm px-2 md:px-3"
         >
           <Link href={moreHref}>عرض المزيد</Link>
         </Button>

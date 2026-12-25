@@ -61,10 +61,10 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
   return (
     <div className="space-y-6">
       {/* Score Card */}
-      <Card className="border-slate-100 bg-white shadow-lg">
+      <Card className="border-slate-100 bg-white shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-gray-900 flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#2563EB]" />
+          <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <Award className="h-5 w-5 text-primary" />
             نقاط التقييم
           </CardTitle>
         </CardHeader>
@@ -73,10 +73,10 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
             <div
               className={`${getScoreBg(score)} rounded-full p-8 mb-4 relative`}
             >
-              <div className={`text-6xl font-black ${getScoreColor(score)}`}>
+              <div className={`text-6xl font-bold ${getScoreColor(score)}`}>
                 {score}
               </div>
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-sm text-gray-500">
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-sm text-slate-500">
                 / 100
               </div>
             </div>
@@ -93,9 +93,9 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
       </Card>
 
       {/* Suggestions */}
-      <Card className="border-slate-100 bg-white shadow-lg">
+      <Card className="border-slate-100 bg-white shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-gray-900">
+          <CardTitle className="text-base font-semibold text-slate-900">
             ما ينقصني؟
           </CardTitle>
         </CardHeader>
@@ -104,7 +104,7 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
             {suggestions.map((suggestion) => (
               <div
                 key={suggestion.id}
-                className="flex items-start gap-3 p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors"
+                className="flex items-start gap-3 p-4 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors"
               >
                 <div className="flex-shrink-0 mt-0.5">
                   {suggestion.priority === "high" ? (
@@ -114,7 +114,7 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
                   )}
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-900 mb-1">
+                  <p className="text-sm font-medium text-slate-900 mb-1">
                     {suggestion.text}
                   </p>
                   <span
@@ -138,7 +138,7 @@ export function EvaluationTab({ year, month }: EvaluationTabProps) {
       {/* Action Button */}
       <div className="flex justify-center">
         <Button
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6"
+          className="bg-primary hover:bg-blue-700 text-white px-6"
         >
           عرض تفاصيل التقييم
           <ArrowRight className="h-4 w-4 mr-2" />

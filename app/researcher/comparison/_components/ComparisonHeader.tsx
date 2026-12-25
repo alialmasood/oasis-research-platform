@@ -24,7 +24,7 @@ const selectClass =
   "h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 max-w-[130px]";
 
 const selectClassMobile =
-  "h-8 rounded-lg border border-slate-200 bg-white px-1.5 text-[10px] text-slate-700 min-w-0 flex-1";
+  "h-8 rounded-lg border border-slate-200 bg-white px-1.5 text-xs text-slate-700 min-w-0 flex-1";
 
 export function ComparisonHeader({
   rank,
@@ -54,18 +54,18 @@ export function ComparisonHeader({
       {/* موبايل */}
       <div className="md:hidden space-y-1.5">
         <div className="flex items-start justify-between gap-2">
-          <h1 className="text-base font-semibold text-gray-900 leading-snug min-w-0">
+          <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug min-w-0">
             المقارنات
           </h1>
           <div className="flex items-center gap-1 shrink-0">
-            <Badge className="rounded-lg bg-[#2563EB] text-white px-1.5 h-8 text-[10px] font-semibold flex items-center">
+            <Badge className="rounded-lg bg-primary text-white px-1.5 h-8 text-xs font-semibold flex items-center">
               <Trophy className="h-3 w-3 ml-0.5" />
               {totalPoints}
             </Badge>
             <Button
               variant="outline"
               size="sm"
-              className="border-[#2563EB]/60 text-[#2563EB] hover:bg-[#2563EB]/10 h-8 px-1.5 text-[10px] shrink-0"
+              className="border-primary/60 text-primary hover:bg-primary/10 h-8 px-1.5 text-xs shrink-0"
             >
               <GitCompare className="h-3 w-3 ml-0.5" />
               {rank}/{total}
@@ -123,7 +123,7 @@ export function ComparisonHeader({
 
       {/* سطح المكتب — مطابق للأصل */}
       <div className="hidden md:flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-gray-900">المقارنات</h1>
+        <h1 className="text-lg md:text-2xl font-bold text-navy">المقارنات</h1>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 justify-between">
           <p className="text-sm text-slate-500 leading-snug min-w-0">
@@ -173,14 +173,14 @@ export function ComparisonHeader({
               <option value="volunteering">الأعمال الطوعية</option>
               <option value="fieldVisits">الزيارات الميدانية</option>
             </select>
-            <Badge className="rounded-full bg-[#2563EB] text-white px-2.5 h-8 text-xs font-semibold flex items-center shrink-0">
+            <Badge className="rounded-full bg-primary text-white px-2.5 h-8 text-xs font-semibold flex items-center shrink-0">
               <Trophy className="h-3.5 w-3.5 ml-1" />
               النقاط: {totalPoints}
             </Badge>
             <Button
               variant="outline"
               size="sm"
-              className="border-[#2563EB]/60 text-[#2563EB] hover:bg-[#2563EB]/10 h-8 px-2.5 text-xs shrink-0"
+              className="border-primary/60 text-primary hover:bg-primary/10 h-8 px-2.5 text-xs shrink-0"
             >
               <GitCompare className="h-3.5 w-3.5 ml-1" />
               المركز {rank} من {total}

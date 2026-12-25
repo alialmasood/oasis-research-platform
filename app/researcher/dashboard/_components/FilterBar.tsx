@@ -44,11 +44,11 @@ export function FilterBar({
   onApply,
 }: FilterBarProps) {
   return (
-    <div className="flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-      <Filter className="h-5 w-5 text-gray-500" />
+    <div className="flex items-center gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <Filter className="h-5 w-5 text-slate-500" />
       <div className="flex items-center gap-2 flex-1">
         <Select value={selectedYear} onValueChange={onYearChange}>
-          <SelectTrigger className="w-[140px] h-9 border-gray-200">
+          <SelectTrigger className="w-[140px] h-9 border-slate-200">
             <SelectValue placeholder="السنة" />
           </SelectTrigger>
           <SelectContent>
@@ -61,7 +61,7 @@ export function FilterBar({
         </Select>
 
         <Select value={selectedMonth} onValueChange={onMonthChange}>
-          <SelectTrigger className="w-[140px] h-9 border-gray-200">
+          <SelectTrigger className="w-[140px] h-9 border-slate-200">
             <SelectValue placeholder="الشهر" />
           </SelectTrigger>
           <SelectContent>
@@ -75,7 +75,7 @@ export function FilterBar({
       </div>
       <Button
         onClick={onApply}
-        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-9 px-4"
+        className="bg-primary hover:bg-blue-700 text-white h-9 px-4"
       >
         تطبيق
       </Button>

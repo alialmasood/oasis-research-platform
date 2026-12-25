@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/pageGuards";
 import { AdminPageHeader } from "../_components/AdminPageHeader";
 import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
 import { prisma } from "@/lib/db";
@@ -12,6 +13,7 @@ type ResearcherNameRow = {
 };
 
 export default async function AdminHIndexPage() {
+  await requireAdminPage();
   const researchers: ResearcherNameRow[] = await prisma.user.findMany({
     where: FACULTY_BASE_WHERE,
     select: {

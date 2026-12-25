@@ -61,7 +61,7 @@ export function ActivityTrendsCard({ trends }: ActivityTrendsCardProps) {
     return (
       <>
         <div className="md:hidden rounded-xl border border-slate-100 bg-white shadow-sm h-[220px]" />
-        <div className="hidden md:block rounded-2xl border border-slate-100 bg-white shadow-lg h-[340px]" />
+        <div className="hidden md:block rounded-xl border border-slate-100 bg-white shadow-sm h-[340px]" />
       </>
     );
   }
@@ -93,7 +93,7 @@ export function ActivityTrendsCard({ trends }: ActivityTrendsCardProps) {
             size="sm"
             variant={metricView === item.id ? "default" : "outline"}
             onClick={() => setMetricView(item.id)}
-            className="h-8 px-1.5 text-[10px] shrink-0"
+            className="h-8 px-1.5 text-xs shrink-0"
           >
             {item.short}
           </Button>
@@ -193,7 +193,7 @@ export function ActivityTrendsCard({ trends }: ActivityTrendsCardProps) {
   );
 
   return (
-    <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg">
+    <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm">
       <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
         <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
           تحليل نشاطك الأكاديمي
@@ -202,11 +202,11 @@ export function ActivityTrendsCard({ trends }: ActivityTrendsCardProps) {
       <CardContent className="px-3 md:px-6 pb-3 md:pb-6">
         <Tabs defaultValue="yearly">
           <TabsList className="mb-3 md:mb-4 w-full md:w-auto h-auto md:h-9 flex flex-nowrap gap-1 md:gap-0 rounded-xl md:rounded-lg bg-slate-100 p-1 overflow-x-auto">
-            <TabsTrigger value="yearly" className="text-[10px] md:text-sm px-2 md:px-3 py-1.5 md:py-1 flex-1 md:flex-none shrink-0">
+            <TabsTrigger value="yearly" className="text-xs md:text-sm px-2 md:px-3 py-1.5 md:py-1 flex-1 md:flex-none shrink-0">
               <span className="md:hidden">عبر السنوات</span>
               <span className="hidden md:inline">تطوّر النشاط عبر السنوات</span>
             </TabsTrigger>
-            <TabsTrigger value="monthly" className="text-[10px] md:text-sm px-2 md:px-3 py-1.5 md:py-1 flex-1 md:flex-none shrink-0">
+            <TabsTrigger value="monthly" className="text-xs md:text-sm px-2 md:px-3 py-1.5 md:py-1 flex-1 md:flex-none shrink-0">
               <span className="md:hidden">نشاط الأشهر</span>
               <span className="hidden md:inline">نشاط الأشهر في السنة الحالية</span>
             </TabsTrigger>
@@ -221,7 +221,7 @@ export function ActivityTrendsCard({ trends }: ActivityTrendsCardProps) {
           <TabsContent value="monthly" className="space-y-2 md:space-y-3">
             <p className="hidden md:block text-sm text-slate-600">نشاطك خلال أشهر السنة الحالية</p>
             {chartBlock("monthly")}
-            <p className="text-[10px] md:text-xs text-slate-500">{bestMonthLabel}</p>
+            <p className="text-xs text-slate-500">{bestMonthLabel}</p>
             <p className="hidden md:block text-xs text-slate-500">
               ركّز على تكرار نشاطاتك في الأشهر الأقل أداءً لضبط التقدم الشهري.
             </p>

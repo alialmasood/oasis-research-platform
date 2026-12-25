@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/ui/feedback";
 import { useState } from "react";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function ResearchExportBar({ filters, totalCount }: ResearchExportBarProp
   const fetchExportItems = async () => {
     const result = await exportAdminResearchAction(filters);
     if ("error" in result) {
-      alert(result.error);
+      notify(result.error);
       return null;
     }
     return result.items;

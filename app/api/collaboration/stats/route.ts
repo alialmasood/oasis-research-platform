@@ -21,8 +21,21 @@ export async function GET() {
     (prisma as any).joinRequest?.count?.({
       where: { status: "PENDING", project: { ownerId: user.id } },
     }).catch(() => 0) ?? 0,
-    prisma.user.count({ where: { isActive: true } }),
-    prisma.user.count({ where: { isActive: true, researcherProfile: { availabilityStatus: "AVAILABLE" } } }),
+    prisma.user.count({
+      where: {
+        isActive: true,
+        role: "RESEARCHER",
+        userRoles: { none: { role: { name: "ADMIN" } } },
+      },
+    }),
+    prisma.user.count({
+      where: {
+        isActive: true,
+        role: "RESEARCHER",
+        userRoles: { none: { role: { name: "ADMIN" } } },
+        researcherProfile: { availabilityStatus: "AVAILABLE" },
+      },
+    }),
     (prisma as any).recommendationSnapshot?.findUnique?.({
       where: { researcherId_type: { researcherId: user.id, type: "PROJECTS_FOR_YOU" } },
       select: { payloadJson: true },

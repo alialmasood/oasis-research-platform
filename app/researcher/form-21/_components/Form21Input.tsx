@@ -32,8 +32,8 @@ const cardMobile =
 const headerMobile = "px-3 md:px-6 gap-1.5 md:gap-2";
 const contentMobile = "px-3 md:px-6";
 const titleMobile = "text-sm md:text-base";
-const labelMobile = "text-[11px] md:text-sm";
-const inputMobile = "mt-0.5 md:mt-1 h-8 md:h-9 text-[11px] md:text-sm w-full";
+const labelMobile = "text-xs md:text-sm";
+const inputMobile = "mt-0.5 md:mt-1 h-8 md:h-9 text-xs md:text-sm w-full";
 
 export function Form21Input({
   data,
@@ -196,7 +196,7 @@ export function Form21Input({
           <CardTitle className={titleMobile}>المحور الأول (الوزن 50%)</CardTitle>
         </CardHeader>
         <CardContent className={`${contentMobile} space-y-3 md:space-y-4`}>
-          <label className="flex items-center gap-2 text-[11px] md:text-sm">
+          <label className="flex items-center gap-2 text-xs md:text-sm">
             <input
               type="checkbox"
               checked={data.axis1.notTeaching}
@@ -243,7 +243,7 @@ export function Form21Input({
               {[0, 1, 2, 3].map((i) => (
                 <label
                   key={i}
-                  className="flex items-center gap-1 md:gap-2 text-[10px] md:text-sm min-h-[28px] md:min-h-0"
+                  className="flex items-center gap-1 md:gap-2 text-xs md:text-sm min-h-[28px] md:min-h-0"
                 >
                   <input
                     type="checkbox"
@@ -263,7 +263,7 @@ export function Form21Input({
               {[0, 1, 2, 3, 4].map((i) => (
                 <label
                   key={i}
-                  className="flex items-center gap-1 md:gap-2 text-[10px] md:text-sm min-h-[28px] md:min-h-0"
+                  className="flex items-center gap-1 md:gap-2 text-xs md:text-sm min-h-[28px] md:min-h-0"
                 >
                   <input
                     type="checkbox"
@@ -283,7 +283,7 @@ export function Form21Input({
               {[0, 1, 2, 3, 4].map((i) => (
                 <label
                   key={i}
-                  className="flex items-center gap-1 md:gap-2 text-[10px] md:text-sm min-h-[28px] md:min-h-0"
+                  className="flex items-center gap-1 md:gap-2 text-xs md:text-sm min-h-[28px] md:min-h-0"
                 >
                   <input
                     type="checkbox"
@@ -437,7 +437,7 @@ export function Form21Input({
               value={data.penalty}
               onValueChange={(v) => onChange({ ...data, penalty: v as PenaltyOption })}
             >
-              <SelectTrigger className="w-full md:max-w-xs h-8 md:h-9 text-[11px] md:text-sm">
+              <SelectTrigger className="w-full md:max-w-xs h-8 md:h-9 text-xs md:text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -459,7 +459,7 @@ export function Form21Input({
         </CardHeader>
         <CardContent className={`${contentMobile} space-y-2`}>
           {computed.axis2Item1Zero && (
-            <div className="p-2 md:p-3 rounded-lg bg-amber-100 text-amber-900 text-[10px] md:text-sm font-medium leading-snug">
+            <div className="p-2 md:p-3 rounded-lg bg-amber-100 text-amber-900 text-xs md:text-sm font-medium leading-snug">
               تنبيه: درجة الفقرة 1 في المحور الثاني = 0، لذلك النتيجة النهائية لا تتجاوز 75.
             </div>
           )}
@@ -481,10 +481,10 @@ export function Form21Input({
                   key={item.label}
                   className="h-[64px] rounded-xl border border-slate-100 bg-white px-2.5 py-2 min-w-0 shadow-sm flex flex-col justify-center"
                 >
-                  <p className="text-sm font-bold tabular-nums text-gray-900 leading-none truncate">
+                  <p className="text-sm font-bold tabular-nums text-slate-900 leading-none truncate">
                     {item.value}
                   </p>
-                  <p className="mt-1 text-[10px] text-slate-500 leading-tight truncate">
+                  <p className="mt-1 text-xs text-slate-500 leading-tight truncate">
                     {item.label}
                   </p>
                 </div>
@@ -495,13 +495,13 @@ export function Form21Input({
                 <p className="text-base font-bold tabular-nums text-blue-900 leading-none truncate">
                   {computed.finalScore.toFixed(1)}
                 </p>
-                <p className="mt-1 text-[10px] text-slate-600 leading-tight">النتيجة النهائية</p>
+                <p className="mt-1 text-xs text-slate-600 leading-tight">النتيجة النهائية</p>
               </div>
               <div className="h-[64px] rounded-xl border border-blue-200 bg-blue-100 px-2.5 py-2 min-w-0 shadow-sm flex flex-col justify-center">
                 <p className="text-base font-bold text-blue-900 leading-none truncate">
                   {computed.finalGrade}
                 </p>
-                <p className="mt-1 text-[10px] text-slate-600 leading-tight">التقدير</p>
+                <p className="mt-1 text-xs text-slate-600 leading-tight">التقدير</p>
               </div>
             </div>
           </div>
@@ -556,7 +556,7 @@ export function Form21Input({
         <Button
           onClick={onSave}
           disabled={isSaving}
-          className="bg-[#2563EB] hover:bg-[#1D4ED8] w-full md:w-auto h-8 md:h-9 text-[11px] md:text-sm"
+          className="bg-primary hover:bg-blue-700 w-full md:w-auto h-8 md:h-9 text-xs md:text-sm"
         >
           {isSaving ? "جاري الحفظ..." : "حفظ الاستمارة"}
         </Button>

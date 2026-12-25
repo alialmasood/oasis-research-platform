@@ -11,7 +11,7 @@ import { RESEARCH_CATEGORY_LABELS, RESEARCH_STATUS_LABELS } from "@/lib/research
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-2 sm:gap-x-3 gap-y-0.5 py-1.5 sm:py-2 border-b border-slate-100 last:border-b-0 items-baseline">
-      <span className="text-[11px] sm:text-xs text-slate-500 truncate">{label}</span>
+      <span className="text-xs text-slate-500 truncate">{label}</span>
       <span className="text-xs sm:text-sm font-semibold text-slate-900 break-words">{value}</span>
     </div>
   );
@@ -20,7 +20,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 function CompactField({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-lg bg-white/80 border border-slate-100 px-2.5 py-2">
-      <p className="text-[10px] text-slate-400 mb-0.5">{label}</p>
+      <p className="text-xs text-slate-500 mb-0.5">{label}</p>
       <p className="text-xs font-semibold text-slate-900 truncate">{value}</p>
     </div>
   );
@@ -60,7 +60,7 @@ const months: Record<number, string> = {
 };
 
 function formatDate(d: Date) {
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", {
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(new Date(d));
@@ -137,7 +137,7 @@ export function ResearchDetailsModal({
               <h2 className="text-sm sm:text-base font-semibold text-slate-900 line-clamp-2 leading-snug" dir="rtl">
                 {research.title}
               </h2>
-              <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500 truncate">
+              <p className="mt-1.5 text-xs text-slate-500 truncate">
                 {[
                   String(research.year),
                   statusLabels[research.status],
@@ -172,7 +172,7 @@ export function ResearchDetailsModal({
         <div className="flex-1 overflow-y-auto px-3.5 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4">
           {/* (B) ملخص سريع */}
           <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4">
-            <h3 className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
               ملخص سريع
             </h3>
             {/* موبايل: حقول مزدوجة مضغوطة */}
@@ -186,19 +186,19 @@ export function ResearchDetailsModal({
                 value={ownershipLabels[research.ownership]}
               />
               <div className="col-span-2 min-w-0 rounded-lg bg-white/80 border border-slate-100 px-2.5 py-2">
-                <p className="text-[10px] text-slate-400 mb-1">التصنيفات</p>
+                <p className="text-xs text-slate-500 mb-1">التصنيفات</p>
                 <div className="flex flex-wrap gap-1">
                   {research.categories.length === 0 && !research.scopusQuartile ? (
-                    <span className="text-xs text-slate-400">—</span>
+                    <span className="text-xs text-slate-500">—</span>
                   ) : (
                     <>
                       {research.categories.map((cat) => (
-                        <Badge key={cat} variant="outline" className="text-[10px] px-1.5 py-0 h-5">
+                        <Badge key={cat} variant="outline" className="text-xs px-1.5 py-0 h-5">
                           {categoryLabels[cat] ?? cat}
                         </Badge>
                       ))}
                       {research.scopusQuartile && (
-                        <Badge className="bg-orange-50 text-orange-700 border-orange-200 text-[10px] px-1.5 py-0 h-5">
+                        <Badge className="bg-orange-50 text-orange-700 border-orange-200 text-xs px-1.5 py-0 h-5">
                           {research.scopusQuartile}
                         </Badge>
                       )}
@@ -247,7 +247,7 @@ export function ResearchDetailsModal({
 
           {/* (C) حالة الإنجاز */}
           <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4">
-            <h3 className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
               الإنجاز
             </h3>
             {research.status === "IN_PROGRESS" && research.progressPercent != null ? (
@@ -281,7 +281,7 @@ export function ResearchDetailsModal({
           {research.status === "COMPLETED" &&
             research.publishStatus === "PUBLISHED" && (
               <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4">
-                <h3 className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
+                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
                   النشر
                 </h3>
                 <div className="grid grid-cols-2 gap-1.5 sm:hidden mb-1.5">
@@ -318,9 +318,9 @@ export function ResearchDetailsModal({
                   </div>
                   {hasDoi && (
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-2 sm:gap-x-3 gap-y-0.5 py-1.5 sm:py-2 border-b border-slate-100 items-center">
-                      <span className="text-[11px] sm:text-xs text-slate-500">DOI</span>
+                      <span className="text-xs text-slate-500">DOI</span>
                       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                        <code className="text-[11px] sm:text-xs bg-white px-2 py-1 rounded border border-slate-200 truncate flex-1 min-w-0 text-slate-900 font-medium">
+                        <code className="text-xs bg-white px-2 py-1 rounded border border-slate-200 truncate flex-1 min-w-0 text-slate-900 font-medium">
                           {research.doi}
                         </code>
                         <Button
@@ -353,7 +353,7 @@ export function ResearchDetailsModal({
 
           {/* (E) الروابط */}
           <section className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4">
-            <h3 className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 sm:mb-3">
               إجراءات
             </h3>
             <div className="flex flex-col gap-2">

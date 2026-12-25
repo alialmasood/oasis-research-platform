@@ -36,7 +36,12 @@ import {
   localeLabel,
   type CvLocale,
 } from "./cvLocale";
-import type { FullCvData, CvListItem } from "./getFullCvData";
+import {
+  CV_LIST_LIMIT,
+  withIndexing,
+  type FullCvData,
+  type CvListItem,
+} from "./getFullCvData";
 import { toFullyEnglishCvData } from "./cvTranslateEn";
 import {
   degreesIncludePhd,
@@ -159,7 +164,7 @@ export function sanitizePublicHttpUrl(
 function fmtDate(d: Date | null | undefined, locale: CvLocale): string | null {
   if (!d) return null;
   try {
-    return new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ", {
+    return new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn", {
       year: "numeric",
       month: "short",
     });
@@ -332,6 +337,7 @@ export function stripToPublicAcademicProfile(
           citedByCount: item.citedByCount,
           url: item.url,
           doi: item.doi,
+          venue: item.venue ?? null,
         }))
       : [],
   };
@@ -443,7 +449,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       research: {
         orderBy: { year: "desc" },
-        take: 50,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           publisher: true,
@@ -451,11 +457,13 @@ export async function getPublicAcademicProfileBySlug(
           publishStatus: true,
           status: true,
           year: true,
+          categories: true,
+          scopusQuartile: true,
         },
       },
       researcherConferences: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           sponsor: true,
@@ -466,7 +474,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       positions: {
         orderBy: { positionDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           organization: true,
@@ -478,7 +486,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       seminars: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           beneficiary: true,
@@ -489,7 +497,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       courses: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           beneficiary: true,
@@ -500,7 +508,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       workshops: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           beneficiary: true,
@@ -511,7 +519,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       assignments: {
         orderBy: { assignmentDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           status: true,
@@ -521,7 +529,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       thankYouLetters: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           issuingOrganization: true,
           reason: true,
@@ -531,7 +539,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       committees: {
         orderBy: { assignmentDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           role: true,
@@ -541,12 +549,12 @@ export async function getPublicAcademicProfileBySlug(
       },
       certificates: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: { title: true, issuingOrganization: true, date: true },
       },
       journals: {
         orderBy: { startDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           name: true,
           role: true,
@@ -557,7 +565,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       supervisions: {
         orderBy: { startDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           // عمداً: لا studentName — محظور على جميع الأسطح العامة
           thesisTitle: true,
@@ -569,12 +577,12 @@ export async function getPublicAcademicProfileBySlug(
       },
       reviewings: {
         orderBy: { date: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: { title: true, type: true, status: true, date: true },
       },
       volunteerings: {
         orderBy: { startDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           organizationName: true,
@@ -587,7 +595,7 @@ export async function getPublicAcademicProfileBySlug(
       },
       fieldVisits: {
         orderBy: { activityDate: "desc" },
-        take: 40,
+        take: CV_LIST_LIMIT,
         select: {
           title: true,
           type: true,
@@ -735,14 +743,11 @@ export async function getPublicAcademicProfileBySlug(
       research: user.research.map((r) => ({
         title: r.title,
         subtitle: [r.publisher, r.doi].filter(Boolean).join(" · ") || undefined,
-        meta:
-          pickLabel(
-            locale,
-            r.publishStatus ?? undefined,
-            PUBLISH_STATUS_AR,
-            PUBLISH_STATUS_EN
-          ) ||
-          pickLabel(locale, r.status, RESEARCH_STATUS_AR, RESEARCH_STATUS_EN),
+        meta: withIndexing(
+          pickLabel(locale, r.publishStatus ?? undefined, PUBLISH_STATUS_AR, PUBLISH_STATUS_EN) ||
+            pickLabel(locale, r.status, RESEARCH_STATUS_AR, RESEARCH_STATUS_EN),
+          r
+        ),
         year: r.year,
       })),
       conferences: user.researcherConferences.map((c) => ({

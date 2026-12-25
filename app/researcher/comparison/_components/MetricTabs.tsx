@@ -16,14 +16,14 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
 
   if (metricTabs.length === 0) {
     return (
-      <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+      <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
         <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
           <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
             تفاصيل المؤشرات
           </CardTitle>
         </CardHeader>
         <CardContent className="px-3 md:px-6 pb-3 md:pb-6">
-          <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-[10px] md:text-sm text-slate-500">
+          <div className="min-h-[96px] md:min-h-[120px] flex items-center justify-center text-xs md:text-sm text-slate-500">
             لا توجد مؤشرات متاحة حالياً.
           </div>
         </CardContent>
@@ -32,7 +32,7 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
   }
 
   return (
-    <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg gap-0 overflow-hidden rounded-xl md:rounded-2xl">
+    <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm gap-0 overflow-hidden rounded-xl md:rounded-xl">
       <CardHeader className="pb-2 md:pb-3 px-3 md:px-6 pt-3 md:pt-6">
         <CardTitle className="text-sm md:text-base font-semibold text-slate-900">
           تفاصيل المؤشرات
@@ -48,7 +48,7 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-[10px] md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+                className="rounded-lg px-2 md:px-3 py-1.5 md:py-2 text-xs md:text-sm shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
               >
                 {tab.label}
               </TabsTrigger>
@@ -62,7 +62,7 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
                 <div className="grid grid-cols-2 gap-1.5 md:gap-3">
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2 md:px-4 md:py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-3 min-h-[64px] h-full">
                     <div className="min-w-0">
-                      <p className="text-[10px] md:text-xs text-slate-500 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         ترتيبك في «{tab.label}»
                       </p>
                       <p className="text-lg md:text-2xl font-bold tabular-nums text-slate-900 mt-0.5 md:mt-1">
@@ -70,38 +70,38 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
                       </p>
                     </div>
                     {!inTop10 ? (
-                      <span className="rounded-full border border-slate-200 bg-white px-1.5 md:px-2.5 py-0.5 md:py-1 text-[9px] md:text-[11px] text-slate-600 w-fit">
+                      <span className="rounded-full border border-slate-200 bg-white px-1.5 md:px-2.5 py-0.5 md:py-1 text-xs text-slate-600 w-fit">
                         خارج أفضل 10
                       </span>
                     ) : (
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-1.5 md:px-2.5 py-0.5 md:py-1 text-[9px] md:text-[11px] font-medium text-emerald-700 w-fit">
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-1.5 md:px-2.5 py-0.5 md:py-1 text-xs font-medium text-emerald-700 w-fit">
                         ضمن أفضل 10
                       </span>
                     )}
                   </div>
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2 md:px-4 md:py-3 min-h-[64px] h-full">
-                    <p className="text-[10px] md:text-xs text-slate-500">قيمتك في هذا المعيار</p>
+                    <p className="text-xs text-slate-500">قيمتك في هذا المعيار</p>
                     <p className="text-lg md:text-2xl font-bold tabular-nums text-slate-900 mt-0.5 md:mt-1">
                       {tab.myValue}
                     </p>
-                    <p className="hidden md:block text-[11px] text-slate-500 mt-1">
+                    <p className="hidden md:block text-xs text-slate-500 mt-1">
                       نقاط حسب وزن المعيار المختار
                     </p>
                   </div>
                 </div>
 
                 <div className="grid gap-3 md:gap-4 lg:grid-cols-2 lg:items-start">
-                  <div className="rounded-xl md:rounded-2xl border border-slate-100 bg-white p-2.5 md:p-4 space-y-2 md:space-y-3">
+                  <div className="rounded-xl md:rounded-xl border border-slate-100 bg-white p-2.5 md:p-4 space-y-2 md:space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] md:text-sm font-semibold text-slate-900">
+                      <p className="text-xs md:text-sm font-semibold text-slate-900">
                         أفضل 10 في الجامعة
                       </p>
-                      <span className="text-[9px] md:text-[11px] text-slate-500 truncate">
+                      <span className="text-xs text-slate-500 truncate">
                         حسب «{tab.label}»
                       </span>
                     </div>
                     {tab.top10.length === 0 ? (
-                      <div className="min-h-[96px] md:min-h-[160px] flex items-center justify-center text-[10px] md:text-sm text-slate-500">
+                      <div className="min-h-[96px] md:min-h-[160px] flex items-center justify-center text-xs md:text-sm text-slate-500">
                         لا توجد بيانات كافية.
                       </div>
                     ) : (
@@ -117,19 +117,19 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
                                   : "border-slate-100 bg-slate-50/50"
                               }`}
                             >
-                              <span className="inline-flex h-6 w-6 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-[10px] md:text-xs font-bold text-slate-700">
+                              <span className="inline-flex h-6 w-6 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
                                 {index + 1}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="text-[11px] md:text-sm font-semibold text-slate-900 truncate">
+                                <p className="text-xs md:text-sm font-semibold text-slate-900 truncate">
                                   {entry.fullName}
                                   {isCurrent ? (
-                                    <span className="mr-1 text-[10px] md:text-[11px] font-medium text-blue-700">
+                                    <span className="mr-1 text-xs font-medium text-blue-700">
                                       (أنت)
                                     </span>
                                   ) : null}
                                 </p>
-                                <p className="text-[10px] md:text-[11px] text-slate-500 truncate">
+                                <p className="text-xs text-slate-500 truncate">
                                   {entry.departmentName}
                                 </p>
                               </div>
@@ -137,7 +137,7 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
                                 <p className="text-xs md:text-sm font-bold tabular-nums text-slate-900">
                                   {entry.metricValue}
                                 </p>
-                                <p className="text-[9px] md:text-[10px] text-slate-500">نقطة</p>
+                                <p className="text-xs text-slate-500">نقطة</p>
                               </div>
                             </li>
                           );
@@ -146,12 +146,12 @@ export function MetricTabs({ metricTabs, defaultTabId, currentUserId }: MetricTa
                     )}
                   </div>
 
-                  <div className="rounded-xl md:rounded-2xl border border-slate-100 bg-white p-2.5 md:p-4 space-y-2 md:space-y-3">
+                  <div className="rounded-xl md:rounded-xl border border-slate-100 bg-white p-2.5 md:p-4 space-y-2 md:space-y-3">
                     <div>
-                      <p className="text-[11px] md:text-sm font-semibold text-slate-900">
+                      <p className="text-xs md:text-sm font-semibold text-slate-900">
                         مقارنة سريعة
                       </p>
-                      <p className="text-[10px] md:text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         أعلى 5 في المعيار مقارنةً بك
                       </p>
                     </div>

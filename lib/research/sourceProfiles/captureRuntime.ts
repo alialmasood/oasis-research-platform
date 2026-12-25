@@ -226,6 +226,9 @@ export function classifyPipelineFailure(raw: unknown): CaptureFailure {
   const detail = reason;
   const lower = `${stage} ${reason || ""}`.toLowerCase();
 
+  if (stage === "profile_not_shown") {
+    return { kind: "extraction_failed", stage, detail, httpStatus, retryable: false };
+  }
   if (stage === "policy_gate") {
     return { kind: "policy_gate", stage, detail, httpStatus, retryable: false };
   }

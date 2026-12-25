@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/ui/feedback";
 import { useState } from "react";
 import {
   Dialog,
@@ -54,7 +55,7 @@ export function ExperienceDialog({
           onCloseAction();
           if (!onSuccess) window.location.reload();
         } else {
-          alert(result.error || "حدث خطأ أثناء تحديث الخبرة");
+          notify(result.error || "حدث خطأ أثناء تحديث الخبرة");
         }
       } else {
         const result = await addExperience(formData);
@@ -63,7 +64,7 @@ export function ExperienceDialog({
           onCloseAction();
           if (!onSuccess) window.location.reload();
         } else {
-          alert(result.error || "حدث خطأ أثناء إضافة الخبرة");
+          notify(result.error || "حدث خطأ أثناء إضافة الخبرة");
         }
       }
     } finally {
@@ -79,7 +80,7 @@ export function ExperienceDialog({
         <DialogHeader className="px-5 md:px-6 pt-5 md:pt-6 pb-4 border-b border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <DialogTitle className="text-lg font-semibold text-gray-900">
+              <DialogTitle className="text-lg font-semibold text-slate-900">
                 {isEditing ? "تعديل خبرة" : "إضافة خبرة"}
               </DialogTitle>
               <DialogDescription className="text-sm text-slate-500 mt-1">
@@ -88,7 +89,7 @@ export function ExperienceDialog({
             </div>
             <button
               onClick={onCloseAction}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-slate-500 hover:text-slate-600 transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
@@ -155,7 +156,7 @@ export function ExperienceDialog({
                   className="h-11 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
                   dir="ltr"
                 />
-                <p className="text-[11px] text-slate-400 mt-1 leading-4 text-right">
+                <p className="text-xs text-slate-500 mt-1 leading-4 text-right">
                   اتركه فارغاً إذا كانت الخبرة مستمرة
                 </p>
               </div>

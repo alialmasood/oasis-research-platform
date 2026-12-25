@@ -52,7 +52,7 @@ export function NotificationTypeIcon({
 }) {
   const cls = cn("h-4 w-4 shrink-0", className);
   if (type === "DIRECT_MESSAGE") {
-    return <MessageSquare className={cn(cls, "text-[#2563EB]")} aria-hidden />;
+    return <MessageSquare className={cn(cls, "text-primary")} aria-hidden />;
   }
   if (type.startsWith("COLLABORATION")) {
     return <Handshake className={cn(cls, "text-emerald-600")} aria-hidden />;
@@ -61,7 +61,7 @@ export function NotificationTypeIcon({
     return <Shield className={cn(cls, "text-slate-500")} aria-hidden />;
   }
   if (type === "ADMIN_ANNOUNCEMENT") {
-    return <Megaphone className={cn(cls, "text-[#2563EB]")} aria-hidden />;
+    return <Megaphone className={cn(cls, "text-primary")} aria-hidden />;
   }
   if (type === "ADMIN_PRIVATE") {
     return <Mail className={cn(cls, "text-amber-700")} aria-hidden />;
@@ -71,7 +71,7 @@ export function NotificationTypeIcon({
 
 export function NotificationCategoryBadge({ type }: { type: string }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] md:text-[11px] text-slate-600">
+    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600">
       {notificationTypeLabelAr(type)}
     </span>
   );

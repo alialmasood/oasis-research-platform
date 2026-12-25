@@ -3,6 +3,12 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import {
+  canSendVerificationEmail,
+  isEmailVerificationEnabled,
+  isPendingVerification,
+  sendVerificationEmail,
+} from "@/lib/auth/emailVerification";
 
 // Schema للتحقق من بيانات التسجيل
 const registerSchema = z.object({
@@ -68,7 +74,7 @@ export async function register(formData: FormData) {
     }
 
     const rawData = {
-      email: formData.get("email") as string,
+      email: String(formData.get("email") ?? "").trim().toLowerCase(),
       password: formData.get("password") as string,
       confirmPassword: formData.get("confirmPassword") as string,
       fullNameAr: String(formData.get("fullNameAr") ?? "").trim(),
@@ -83,11 +89,27 @@ export async function register(formData: FormData) {
     const validatedData = registerSchema.parse(rawData);
 
     // التحقق من عدم وجود email مكرر
-    const existingUser = await prisma.user.findUnique({
-      where: { email: validatedData.email },
-    });
+    const mustVerify = isEmailVerificationEnabled();
+    if (mustVerify && !canSendVerificationEmail()) {
+      console.error(
+        "[register] Email verification needs SMTP_* and APP_BASE_URL. Registration is closed until they are set."
+      );
+      return {
+        error: "التسجيل غير متاح مؤقتاً. يرجى المحاولة لاحقاً أو مراجعة إدارة المنصة.",
+      };
+    }
 
-    if (existingUser) {
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: validatedData.email, mode: "insensitive" } },
+      select: { id: true, isActive: true },
+    });
+    // تسجيل سابق لم يؤكد أحد بريده لا يحجز العنوان عن صاحبه الحقيقي.
+    const replacePending =
+      existingUser !== null &&
+      !existingUser.isActive &&
+      (await isPendingVerification(existingUser.id));
+
+    if (existingUser && !replacePending) {
       return {
         error: "البريد الإلكتروني مستخدم بالفعل",
         field: "email",
@@ -97,21 +119,35 @@ export async function register(formData: FormData) {
     // تشفير كلمة المرور
     const passwordHash = await bcrypt.hash(validatedData.password, 10);
 
-    // إنشاء المستخدم الجديد
-    const newUser = await prisma.user.create({
-      data: {
-        email: validatedData.email,
-        passwordHash,
-        fullNameAr: validatedData.fullNameAr,
-        fullNameEn: validatedData.fullNameEn,
-        phone: validatedData.phone,
-        academicTitle: validatedData.academicTitle,
-        entity: validatedData.entity,
-        department: validatedData.department ?? null,
-        role: "RESEARCHER",
-        isActive: true,
-      },
-    });
+    // إنشاء المستخدم الجديد (عند تفعيل التحقق: غير نشط حتى يؤكد بريده)
+    const profile = {
+      email: validatedData.email,
+      passwordHash,
+      fullNameAr: validatedData.fullNameAr,
+      fullNameEn: validatedData.fullNameEn,
+      phone: validatedData.phone,
+      academicTitle: validatedData.academicTitle,
+      entity: validatedData.entity,
+      department: validatedData.department ?? null,
+      role: "RESEARCHER",
+      isActive: !mustVerify,
+    };
+    const newUser = replacePending
+      ? await prisma.user.update({
+          // الشروط تُعاد هنا: قد يكون الحساب فُعّل بعد الفحص أعلاه.
+          where: {
+            id: existingUser!.id,
+            isActive: false,
+            emailVerification: { verifiedAt: null },
+          },
+          data: profile,
+        })
+      : await prisma.user.create({
+          data: {
+            ...profile,
+            ...(mustVerify ? { emailVerification: { create: {} } } : {}),
+          },
+        });
 
     // البحث عن دور RESEARCHER أو إنشائه إذا لم يكن موجوداً
     let researcherRole = await prisma.role.findUnique({
@@ -128,11 +164,9 @@ export async function register(formData: FormData) {
     }
 
     // إضافة دور RESEARCHER للمستخدم الجديد
-    await prisma.userRole.create({
-      data: {
-        userId: newUser.id,
-        roleId: researcherRole.id,
-      },
+    await prisma.userRole.createMany({
+      data: [{ userId: newUser.id, roleId: researcherRole.id }],
+      skipDuplicates: true,
     });
 
     // إنشاء رابط السيرة العامة من الاسم الإنجليزي (للفهرسة والمشاركة)
@@ -145,8 +179,17 @@ export async function register(formData: FormData) {
 
     // إرجاع success بدلاً من redirect مباشرة
     console.log("[Server Action] User created successfully:", newUser.id);
+    if (mustVerify) {
+      // إن فشل الإرسال فأول محاولة دخول بكلمة المرور الصحيحة ترسل رابطاً جديداً.
+      await sendVerificationEmail({
+        id: newUser.id,
+        email: newUser.email,
+        name: newUser.fullNameAr,
+      });
+    }
     return {
       success: true,
+      pendingVerification: mustVerify,
       message: "تم إنشاء الحساب بنجاح",
     };
   } catch (error) {

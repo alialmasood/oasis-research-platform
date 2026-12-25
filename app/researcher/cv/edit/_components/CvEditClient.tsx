@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, notify } from "@/components/ui/feedback";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -193,7 +194,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
           router.refresh();
         }, 1500);
       } else {
-        alert(result.error || "حدث خطأ أثناء حفظ البيانات");
+        notify(result.error || "حدث خطأ أثناء حفظ البيانات");
       }
     });
   };
@@ -245,7 +246,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
     formData.set("level", languageLevel);
 
     // Optimistic update: add to state immediately
-    const tempId = `temp-${Date.now()}`;
+    const tempId = `temp-${crypto.randomUUID()}`;
     const newLanguage = {
       id: tempId,
       profileCvId: profileCv?.id || "",
@@ -255,57 +256,83 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
       updatedAt: new Date(),
     };
 
-    if (profileCv) {
-      setProfileCv({
-        ...profileCv,
-        languages: [...(profileCv.languages || []), newLanguage],
-      });
-    }
+    setProfileCv((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        languages: [...(prev.languages || []), newLanguage],
+      };
+    });
 
     setLanguageName("");
     setLanguageLevel("BEGINNER");
 
     startTransition(async () => {
       const result = await addLanguage(formData);
-      if (result.success) {
-        // Silently refresh to get the real ID from server (happens in background)
-        router.refresh();
+      if (result.success && result.language) {
+        const savedLanguage = result.language;
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          const withoutTemp = prev.languages.filter(
+            (lang) => lang.id !== tempId && lang.id !== savedLanguage.id
+          );
+          return {
+            ...prev,
+            languages: [...withoutTemp, savedLanguage],
+          };
+        });
       } else {
-        // Rollback on error
-        if (profileCv) {
-          setProfileCv({
-            ...profileCv,
-            languages: profileCv.languages.filter((lang) => lang.id !== tempId),
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء إضافة اللغة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            languages: prev.languages.filter((lang) => lang.id !== tempId),
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء إضافة اللغة");
       }
     });
   };
 
   const handleDeleteLanguage = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه اللغة؟")) return;
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه اللغة؟"))) return;
 
-    // Optimistic update: remove from state immediately
     const languageToDelete = profileCv?.languages.find((lang) => lang.id === id);
-    if (profileCv && languageToDelete) {
-      setProfileCv({
-        ...profileCv,
-        languages: profileCv.languages.filter((lang) => lang.id !== id),
+    if (!languageToDelete) return;
+
+    setProfileCv((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        languages: prev.languages.filter((lang) => lang.id !== id),
+      };
+    });
+
+    if (id.startsWith("temp-")) {
+      notify("انتظر اكتمال حفظ اللغة ثم أعد المحاولة");
+      setProfileCv((prev) => {
+        if (!prev) return prev;
+        if (prev.languages.some((lang) => lang.id === languageToDelete.id)) return prev;
+        return {
+          ...prev,
+          languages: [...prev.languages, languageToDelete],
+        };
       });
+      return;
     }
 
     startTransition(async () => {
       const result = await deleteLanguage(id);
       if (!result.success) {
-        // Rollback on error
-        if (profileCv && languageToDelete) {
-          setProfileCv({
-            ...profileCv,
-            languages: [...(profileCv.languages || []), languageToDelete],
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء حذف اللغة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          if (prev.languages.some((lang) => lang.id === languageToDelete.id)) return prev;
+          return {
+            ...prev,
+            languages: [...prev.languages, languageToDelete],
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء حذف اللغة");
       }
     });
   };
@@ -318,7 +345,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
     formData.set("level", skillLevel);
 
     // Optimistic update: add to state immediately
-    const tempId = `temp-${Date.now()}`;
+    const tempId = `temp-${crypto.randomUUID()}`;
     const newSkill = {
       id: tempId,
       profileCvId: profileCv?.id || "",
@@ -340,45 +367,71 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
 
     startTransition(async () => {
       const result = await addSkill(formData);
-      if (result.success) {
-        // Silently refresh to get the real ID from server (happens in background)
-        router.refresh();
+      if (result.success && result.skill) {
+        const savedSkill = result.skill;
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          const withoutTemp = prev.skills.filter(
+            (skill) => skill.id !== tempId && skill.id !== savedSkill.id
+          );
+          return {
+            ...prev,
+            skills: [...withoutTemp, savedSkill],
+          };
+        });
       } else {
-        // Rollback on error
-        if (profileCv) {
-          setProfileCv({
-            ...profileCv,
-            skills: profileCv.skills.filter((skill) => skill.id !== tempId),
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء إضافة المهارة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            skills: prev.skills.filter((skill) => skill.id !== tempId),
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء إضافة المهارة");
       }
     });
   };
 
   const handleDeleteSkill = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه المهارة؟")) return;
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه المهارة؟"))) return;
 
     // Optimistic update: remove from state immediately
     const skillToDelete = profileCv?.skills.find((skill) => skill.id === id);
-    if (profileCv && skillToDelete) {
-      setProfileCv({
-        ...profileCv,
-        skills: profileCv.skills.filter((skill) => skill.id !== id),
+    if (!skillToDelete) return;
+
+    setProfileCv((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        skills: prev.skills.filter((skill) => skill.id !== id),
+      };
+    });
+
+    if (id.startsWith("temp-")) {
+      notify("انتظر اكتمال حفظ المهارة ثم أعد المحاولة");
+      setProfileCv((prev) => {
+        if (!prev) return prev;
+        if (prev.skills.some((skill) => skill.id === skillToDelete.id)) return prev;
+        return {
+          ...prev,
+          skills: [...prev.skills, skillToDelete],
+        };
       });
+      return;
     }
 
     startTransition(async () => {
       const result = await deleteSkill(id);
       if (!result.success) {
-        // Rollback on error
-        if (profileCv && skillToDelete) {
-          setProfileCv({
-            ...profileCv,
-            skills: [...(profileCv.skills || []), skillToDelete],
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء حذف المهارة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          if (prev.skills.some((skill) => skill.id === skillToDelete.id)) return prev;
+          return {
+            ...prev,
+            skills: [...prev.skills, skillToDelete],
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء حذف المهارة");
       }
     });
   };
@@ -398,7 +451,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
     }
 
     // Optimistic update: add to state immediately
-    const tempId = `temp-${Date.now()}`;
+    const tempId = `temp-${crypto.randomUUID()}`;
     const newExperience = {
       id: tempId,
       profileCvId: profileCv?.id || "",
@@ -426,45 +479,71 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
 
     startTransition(async () => {
       const result = await addExperience(formData);
-      if (result.success) {
-        // Silently refresh to get the real ID from server (happens in background)
-        router.refresh();
+      if (result.success && result.experience) {
+        const savedExperience = result.experience;
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          const withoutTemp = prev.experiences.filter(
+            (exp) => exp.id !== tempId && exp.id !== savedExperience.id
+          );
+          return {
+            ...prev,
+            experiences: [...withoutTemp, savedExperience],
+          };
+        });
       } else {
-        // Rollback on error
-        if (profileCv) {
-          setProfileCv({
-            ...profileCv,
-            experiences: profileCv.experiences.filter((exp) => exp.id !== tempId),
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء إضافة الخبرة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            experiences: prev.experiences.filter((exp) => exp.id !== tempId),
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء إضافة الخبرة");
       }
     });
   };
 
   const handleDeleteExperience = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الخبرة؟")) return;
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه الخبرة؟"))) return;
 
     // Optimistic update: remove from state immediately
     const experienceToDelete = profileCv?.experiences.find((exp) => exp.id === id);
-    if (profileCv && experienceToDelete) {
-      setProfileCv({
-        ...profileCv,
-        experiences: profileCv.experiences.filter((exp) => exp.id !== id),
+    if (!experienceToDelete) return;
+
+    setProfileCv((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        experiences: prev.experiences.filter((exp) => exp.id !== id),
+      };
+    });
+
+    if (id.startsWith("temp-")) {
+      notify("انتظر اكتمال حفظ الخبرة ثم أعد المحاولة");
+      setProfileCv((prev) => {
+        if (!prev) return prev;
+        if (prev.experiences.some((exp) => exp.id === experienceToDelete.id)) return prev;
+        return {
+          ...prev,
+          experiences: [...prev.experiences, experienceToDelete],
+        };
       });
+      return;
     }
 
     startTransition(async () => {
       const result = await deleteExperience(id);
       if (!result.success) {
-        // Rollback on error
-        if (profileCv && experienceToDelete) {
-          setProfileCv({
-            ...profileCv,
-            experiences: [...(profileCv.experiences || []), experienceToDelete],
-          });
-        }
-        alert(result.error || "حدث خطأ أثناء حذف الخبرة");
+        setProfileCv((prev) => {
+          if (!prev) return prev;
+          if (prev.experiences.some((exp) => exp.id === experienceToDelete.id)) return prev;
+          return {
+            ...prev,
+            experiences: [...prev.experiences, experienceToDelete],
+          };
+        });
+        notify(result.error || "حدث خطأ أثناء حذف الخبرة");
       }
     });
   };
@@ -564,11 +643,11 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
   const completionPercentage = completionData.percentage;
 
   const fieldLabelClass =
-    "text-[11px] md:text-xs font-medium text-slate-600 mb-1 block text-right";
+    "text-xs font-medium text-slate-600 mb-1 block text-right";
   const fieldControlClass =
     "h-9 md:h-11 w-full rounded-lg md:rounded-xl border border-slate-200 bg-white px-2.5 md:px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300 text-right";
   const sectionCardClass = (sectionId: string) =>
-    `rounded-xl md:rounded-2xl border border-slate-200 bg-white p-3 md:p-5 relative gap-0 overflow-hidden ${
+    `rounded-xl md:rounded-xl border border-slate-200 bg-white p-3 md:p-5 relative gap-0 overflow-hidden ${
       getSectionStatus(sectionId) === "completed" ? "border-t-2 border-green-400" : ""
     }`;
 
@@ -579,10 +658,10 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
         <div className="mb-3 md:mb-6">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="text-base md:text-2xl font-bold text-gray-900 truncate">
+              <h1 className="text-lg md:text-2xl font-bold text-navy truncate">
                 تحرير السيرة الذاتية
               </h1>
-              <p className="text-[11px] md:text-sm text-gray-500 mt-0.5 md:mt-1 line-clamp-1">
+              <p className="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1 line-clamp-1">
                 حدّث معلوماتك الشخصية والمهنية
               </p>
             </div>
@@ -599,7 +678,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
         </div>
 
         {/* Completion Card */}
-        <Card className="rounded-xl md:rounded-2xl bg-slate-50 border border-slate-200 p-3 md:p-4 mb-3 md:mb-6 gap-0">
+        <Card className="rounded-xl md:rounded-xl bg-slate-50 border border-slate-200 p-3 md:p-4 mb-3 md:mb-6 gap-0">
           <div className="space-y-2 md:space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs md:text-sm font-semibold text-slate-900">
@@ -610,7 +689,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
               </span>
             </div>
             <div className="space-y-1.5 md:space-y-2">
-              <p className="text-[11px] md:text-sm text-slate-600">
+              <p className="text-xs md:text-sm text-slate-600">
                 {completedSections} من {totalSections} أقسام مكتملة
               </p>
               <Progress value={completionPercentage} className="h-2" />
@@ -637,7 +716,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                         .getElementById(`cv-section-${item.id}`)
                         ?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-medium border transition-colors shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium border transition-colors shrink-0 ${
                       isActive
                         ? "bg-blue-50 border-blue-200 text-blue-700"
                         : isCompleted
@@ -677,7 +756,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                           ? "bg-blue-50 border border-blue-200 shadow-sm font-semibold text-blue-700"
                           : isCompleted
                             ? "bg-green-50/50 border border-green-100 text-green-700 hover:bg-green-50"
-                            : "bg-transparent text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                            : "bg-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-600"
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -685,7 +764,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                           <Check className="h-4 w-4 text-green-600" />
                         ) : (
                           <Icon
-                            className={`h-4 w-4 ${isActive ? "text-blue-700" : "text-slate-400"}`}
+                            className={`h-4 w-4 ${isActive ? "text-blue-700" : "text-slate-500"}`}
                           />
                         )}
                         <span>{item.label}</span>
@@ -711,7 +790,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                 <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                   معلومات شخصية
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
+                <p className="text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
                   تُستخدم هذه المعلومات للأغراض الإحصائية فقط ولن تظهر للزوار.
                 </p>
 
@@ -774,11 +853,11 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     />
                     <div className="flex items-center gap-2 mt-1.5 md:mt-2">
                       {age !== null && (
-                        <Badge className="inline-flex rounded-full bg-slate-100 text-slate-700 text-[10px] md:text-xs px-2 md:px-3 py-0.5 md:py-1">
+                        <Badge className="inline-flex rounded-full bg-slate-100 text-slate-700 text-xs px-2 md:px-3 py-0.5 md:py-1">
                           العمر: {age} سنة
                         </Badge>
                       )}
-                      <p className="text-[10px] md:text-[11px] text-slate-400 leading-4 text-right">
+                      <p className="text-xs text-slate-500 leading-4 text-right">
                         {age === null ? "سيتم حساب العمر تلقائياً" : ""}
                       </p>
                     </div>
@@ -796,7 +875,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                 <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                   عنوان السكن
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
+                <p className="text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
                   تساعد هذه البيانات في التحليل الجغرافي للباحثين.
                 </p>
 
@@ -877,7 +956,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                 <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                   اللغات
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
+                <p className="text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
                   أضف اللغات التي تتقنها مع تحديد المستوى.
                 </p>
 
@@ -916,10 +995,10 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     {profileCv.languages.map((lang) => (
                       <div
                         key={lang.id}
-                        className="inline-flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-full border border-slate-200 bg-slate-50 text-[11px] md:text-sm group hover:bg-slate-100 transition-colors max-w-full"
+                        className="inline-flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-full border border-slate-200 bg-slate-50 text-xs md:text-sm group hover:bg-slate-100 transition-colors max-w-full"
                       >
-                        <span className="font-medium text-gray-900 truncate">{lang.name}</span>
-                        <Badge variant="outline" className="text-[10px] md:text-xs bg-white shrink-0">
+                        <span className="font-medium text-slate-900 truncate">{lang.name}</span>
+                        <Badge variant="outline" className="text-xs bg-white shrink-0">
                           {levelLabels[lang.level] || lang.level}
                         </Badge>
                         <button
@@ -940,7 +1019,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     <p className="text-xs md:text-sm font-medium text-slate-700 mb-0.5 md:mb-1">
                       لم تتم إضافة عناصر بعد
                     </p>
-                    <p className="text-[11px] md:text-xs text-slate-500">
+                    <p className="text-xs text-slate-500">
                       ابدأ بإضافة البيانات لتحسين ملفك البحثي
                     </p>
                   </div>
@@ -957,7 +1036,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                 <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                   المهارات
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
+                <p className="text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
                   أضف مهاراتك العلمية أو التقنية مع مستوى الإتقان.
                 </p>
 
@@ -996,10 +1075,10 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     {profileCv.skills.map((skill) => (
                       <div
                         key={skill.id}
-                        className="inline-flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-full border border-slate-200 bg-slate-50 text-[11px] md:text-sm group hover:bg-slate-100 transition-colors max-w-full"
+                        className="inline-flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-full border border-slate-200 bg-slate-50 text-xs md:text-sm group hover:bg-slate-100 transition-colors max-w-full"
                       >
-                        <span className="font-medium text-gray-900 truncate">{skill.name}</span>
-                        <Badge variant="outline" className="text-[10px] md:text-xs bg-white shrink-0">
+                        <span className="font-medium text-slate-900 truncate">{skill.name}</span>
+                        <Badge variant="outline" className="text-xs bg-white shrink-0">
                           {skillLevelLabels[skill.level] || skill.level}
                         </Badge>
                         <button
@@ -1020,7 +1099,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     <p className="text-xs md:text-sm font-medium text-slate-700 mb-0.5 md:mb-1">
                       لم تتم إضافة عناصر بعد
                     </p>
-                    <p className="text-[11px] md:text-xs text-slate-500">
+                    <p className="text-xs text-slate-500">
                       ابدأ بإضافة البيانات لتحسين ملفك البحثي
                     </p>
                   </div>
@@ -1037,7 +1116,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                 <h3 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                   الخبرات
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
+                <p className="text-xs text-slate-500 mt-0.5 md:mt-1 mb-3 md:mb-4 leading-snug">
                   أدخل خبراتك المهنية أو الأكاديمية بالترتيب الزمني.
                 </p>
 
@@ -1121,20 +1200,20 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <h4 className="text-xs md:text-sm font-semibold text-gray-900 mb-0.5 md:mb-1">
+                              <h4 className="text-xs md:text-sm font-semibold text-slate-900 mb-0.5 md:mb-1">
                                 {exp.title}
                               </h4>
-                              <p className="text-[11px] md:text-xs text-slate-600 mb-1 md:mb-2">
+                              <p className="text-xs text-slate-600 mb-1 md:mb-2">
                                 {exp.organization}
                               </p>
-                              <div className="flex items-center gap-2 text-[10px] md:text-xs text-slate-500">
+                              <div className="flex items-center gap-2 text-xs text-slate-500">
                                 <span>
                                   {startDate.getFullYear()} -{" "}
                                   {endDate ? endDate.getFullYear() : "حتى الآن"}
                                 </span>
                               </div>
                               {exp.description && (
-                                <p className="text-[11px] md:text-xs text-slate-600 mt-1.5 md:mt-2 leading-relaxed">
+                                <p className="text-xs text-slate-600 mt-1.5 md:mt-2 leading-relaxed">
                                   {exp.description}
                                 </p>
                               )}
@@ -1159,7 +1238,7 @@ export function CvEditClient({ initialProfileCv }: CvEditClientProps) {
                     <p className="text-xs md:text-sm font-medium text-slate-700 mb-0.5 md:mb-1">
                       لم تتم إضافة عناصر بعد
                     </p>
-                    <p className="text-[11px] md:text-xs text-slate-500">
+                    <p className="text-xs text-slate-500">
                       ابدأ بإضافة البيانات لتحسين ملفك البحثي
                     </p>
                   </div>

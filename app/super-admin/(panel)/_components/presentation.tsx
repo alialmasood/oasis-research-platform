@@ -120,7 +120,7 @@ export function StatusBadge({ active }: { active: boolean }) {
     <Badge
       variant="outline"
       className={cn(
-        "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+        "rounded-md border px-2 py-0.5 text-xs font-medium",
         active
           ? "border-emerald-100 bg-emerald-50 text-emerald-700"
           : "border-rose-100 bg-rose-50 text-rose-700"
@@ -133,7 +133,7 @@ export function StatusBadge({ active }: { active: boolean }) {
 
 export function RoleBadges({ roles }: { roles: string[] }) {
   if (!roles.length) {
-    return <span className="text-xs text-slate-400">—</span>;
+    return <span className="text-xs text-slate-500">—</span>;
   }
   return (
     <div className="flex flex-wrap gap-1">
@@ -142,7 +142,7 @@ export function RoleBadges({ roles }: { roles: string[] }) {
           key={role}
           variant="outline"
           className={cn(
-            "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+            "rounded-md border px-2 py-0.5 text-xs font-medium",
             role === "ADMIN"
               ? "border-blue-100 bg-blue-50 text-blue-700"
               : role === "RESEARCHER"

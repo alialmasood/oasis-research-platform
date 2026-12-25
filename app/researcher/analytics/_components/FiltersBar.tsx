@@ -17,7 +17,7 @@ type FiltersBarProps = {
 };
 
 const inputMobile =
-  "h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 text-[10px] text-slate-700";
+  "h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 text-xs text-slate-700";
 
 export function FiltersBar({
   initialFrom,
@@ -110,7 +110,7 @@ export function FiltersBar({
               aria-label="التجميع"
               value={granularity}
               onChange={(e) => setGranularity(e.target.value as "month" | "year")}
-              className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 text-[10px] text-slate-700"
+              className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 text-xs text-slate-700"
             >
               <option value="month">شهري</option>
               <option value="year">سنوي</option>
@@ -123,13 +123,13 @@ export function FiltersBar({
                 className="h-3 w-3"
                 aria-label="تفعيل المقارنة"
               />
-              <span className="text-[10px] text-slate-700">مقارنة</span>
+              <span className="text-xs text-slate-700">مقارنة</span>
             </label>
             <Button
               onClick={applyFilters}
               disabled={isPending}
               size="sm"
-              className="h-8 px-2 text-[10px] shrink-0 bg-[#2563EB] hover:bg-[#1D4ED8]"
+              className="h-8 px-2 text-xs shrink-0 bg-primary hover:bg-blue-700"
             >
               {isPending ? "..." : "تطبيق"}
             </Button>
@@ -138,7 +138,7 @@ export function FiltersBar({
               onClick={resetToDefaults}
               disabled={isPending}
               size="sm"
-              className="h-8 px-1.5 text-[10px] shrink-0 bg-white"
+              className="h-8 px-1.5 text-xs shrink-0 bg-white"
             >
               إعادة
             </Button>
@@ -169,7 +169,7 @@ export function FiltersBar({
       </div>
 
       {/* سطح المكتب — بدون تغيير */}
-      <Card className="hidden md:block border-slate-100 bg-white shadow-lg">
+      <Card className="hidden md:block border-slate-100 bg-white shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold text-slate-900">فلاتر الفترة</CardTitle>
           <p className="text-xs text-slate-500">حدد المدى الزمني وطريقة التجميع قبل قراءة التحليل.</p>
@@ -259,7 +259,7 @@ export function FiltersBar({
               <Button variant="outline" onClick={resetToDefaults} className="h-10 rounded-xl text-slate-600" disabled={isPending}>
                 إعادة تعيين
               </Button>
-              <Button onClick={applyFilters} className="h-10 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8]" disabled={isPending}>
+              <Button onClick={applyFilters} className="h-10 rounded-xl bg-primary hover:bg-blue-700" disabled={isPending}>
                 <span className="inline-flex items-center gap-2">
                   <Filter className="h-4 w-4" />
                   {isPending ? "جاري التحديث..." : "تطبيق الفلاتر"}

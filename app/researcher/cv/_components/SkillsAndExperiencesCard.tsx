@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, notify } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,7 @@ export function SkillsAndExperiencesCard({
   };
 
   const handleDeleteSkill = async (id: string, name: string) => {
-    if (!confirm(`حذف المهارة «${name}»؟`)) {
+    if (!(await confirmDialog(`حذف المهارة «${name}»؟`))) {
       return;
     }
 
@@ -71,13 +72,13 @@ export function SkillsAndExperiencesCard({
       if (result.success) {
         window.location.reload();
       } else {
-        alert(result.error || "حدث خطأ أثناء حذف المهارة");
+        notify(result.error || "حدث خطأ أثناء حذف المهارة");
       }
     });
   };
 
   const handleDeleteExperience = async (id: string, title: string) => {
-    if (!confirm(`حذف الخبرة «${title}»؟`)) {
+    if (!(await confirmDialog(`حذف الخبرة «${title}»؟`))) {
       return;
     }
 
@@ -86,13 +87,13 @@ export function SkillsAndExperiencesCard({
       if (result.success) {
         window.location.reload();
       } else {
-        alert(result.error || "حدث خطأ أثناء حذف الخبرة");
+        notify(result.error || "حدث خطأ أثناء حذف الخبرة");
       }
     });
   };
 
   const formatDate = (date: Date | string): string => {
-    return new Date(date).toLocaleDateString("en-GB", {
+    return new Date(date).toLocaleDateString("ar-IQ-u-nu-latn", {
       year: "numeric",
       month: "short",
     });
@@ -100,9 +101,9 @@ export function SkillsAndExperiencesCard({
 
   return (
     <>
-      <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold text-gray-900 flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <Code className="h-5 w-5 text-blue-600" />
             المهارات والخبرات
           </CardTitle>
@@ -110,7 +111,7 @@ export function SkillsAndExperiencesCard({
         <CardContent className="space-y-6">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-medium text-gray-700">المهارات</h3>
+              <h3 className="text-sm font-medium text-slate-700">المهارات</h3>
               <Button
                 variant="ghost"
                 size="sm"
@@ -129,7 +130,7 @@ export function SkillsAndExperiencesCard({
                     className="rounded-xl border border-slate-200 bg-white overflow-hidden"
                   >
                     <div className="flex items-center gap-2 px-3 py-2.5">
-                      <span className="font-medium text-gray-900 text-sm truncate flex-1 min-w-0">
+                      <span className="font-medium text-slate-900 text-sm truncate flex-1 min-w-0">
                         {skill.name}
                       </span>
                       <Badge
@@ -172,13 +173,13 @@ export function SkillsAndExperiencesCard({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-400 text-center py-2">لا توجد مهارات مضافة</p>
+              <p className="text-sm text-slate-500 text-center py-2">لا توجد مهارات مضافة</p>
             )}
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-slate-700 flex items-center gap-2">
                 <Briefcase className="h-4 w-4" />
                 الخبرات
               </h3>
@@ -200,7 +201,7 @@ export function SkillsAndExperiencesCard({
                     className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden"
                   >
                     <div className="p-4">
-                      <h4 className="text-sm font-semibold text-gray-900 mb-1">
+                      <h4 className="text-sm font-semibold text-slate-900 mb-1">
                         {experience.title}
                       </h4>
                       <p className="text-xs text-slate-600 mb-2">{experience.organization}</p>
@@ -251,7 +252,7 @@ export function SkillsAndExperiencesCard({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-400 text-center py-2">لا توجد خبرات مضافة</p>
+              <p className="text-sm text-slate-500 text-center py-2">لا توجد خبرات مضافة</p>
             )}
           </div>
         </CardContent>

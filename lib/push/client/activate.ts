@@ -165,6 +165,27 @@ export async function activatePushNotifications(): Promise<ActivationOutcome> {
   return { ok: true, deviceId };
 }
 
+/** يحدّث رمز الجهاز على الخادم عندما يكون الإذن ممنوحاً مسبقاً، بلا طلب إذن جديد. */
+export async function syncPushRegistration(): Promise<boolean> {
+  const support = detectPushSupport();
+  if (support.kind !== "supported" || support.permission !== "granted") {
+    return false;
+  }
+
+  try {
+    const deviceId = getOrCreatePushDeviceId();
+    const fcmToken = await obtainFcmToken();
+    await registerOnServer({
+      deviceId,
+      fcmToken,
+      platform: support.platform,
+    });
+    return verifyServerRegistration(deviceId);
+  } catch {
+    return false;
+  }
+}
+
 export async function recheckPushActivation(): Promise<{
   needsActivation: boolean;
   deviceRegistered: boolean;

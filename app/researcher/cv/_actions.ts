@@ -112,7 +112,7 @@ export async function addLanguage(formData: FormData) {
       });
     }
 
-    await prisma.language.create({
+    const language = await prisma.language.create({
       data: {
         profileCvId: profileCv.id,
         ...data,
@@ -121,7 +121,7 @@ export async function addLanguage(formData: FormData) {
 
     revalidatePath("/researcher/cv");
     revalidatePath("/researcher/cv/edit");
-    return { success: true };
+    return { success: true, language };
   } catch (error) {
     console.error("Error adding language:", error);
     if (error instanceof z.ZodError) {

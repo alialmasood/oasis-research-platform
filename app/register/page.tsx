@@ -97,7 +97,7 @@ export default function RegisterPage() {
 
     if (!formData.email) {
       newErrors.email = "البريد الإلكتروني مطلوب";
-    } else if (!formData.email.endsWith("@uobasrah.edu.iq")) {
+    } else if (!formData.email.trim().toLowerCase().endsWith("@uobasrah.edu.iq")) {
       newErrors.email = "يجب أن يكون البريد من نطاق @uobasrah.edu.iq";
     }
 
@@ -224,7 +224,11 @@ export default function RegisterPage() {
 
         setTimeout(() => {
           console.log("[Client] Redirecting to login...");
-          router.push("/login?registered=true");
+          router.push(
+            result.pendingVerification
+              ? "/login?registered=true&pending=true"
+              : "/login?registered=true"
+          );
         }, 2000);
         return;
       }
@@ -240,7 +244,7 @@ export default function RegisterPage() {
 
   const inputClass = (hasError?: boolean) =>
     cn(
-      "h-11 rounded-xl border bg-white text-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 focus-visible:border-[#2563EB]",
+      "h-11 rounded-xl border bg-white text-sm focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary",
       hasError ? "border-red-300" : "border-slate-200"
     );
 
@@ -250,7 +254,7 @@ export default function RegisterPage() {
 
       <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6 py-8 md:py-12">
         <div className="mb-8 flex flex-col items-center text-center gap-3">
-          <div className="relative h-16 w-16 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+          <div className="relative h-16 w-16 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
             <Image
               src="/uob-logo.png"
               alt="شعار جامعة البصرة"
@@ -265,11 +269,11 @@ export default function RegisterPage() {
             <p className="mt-1 text-sm text-slate-500">
               تسجيل حساب تدريسي في واحة الباحث – جامعة البصرة
             </p>
-            <p className="font-inter text-xs text-slate-400 mt-1">Oasis Research Platform</p>
+            <p className="font-inter text-xs text-slate-500 mt-1">Oasis Research Platform</p>
           </div>
         </div>
 
-        <Card className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.35)]">
+        <Card className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.35)]">
           <div className="mb-6 flex flex-wrap items-center justify-center gap-2 sm:gap-4 pb-5 border-b border-slate-100">
             <button
               type="button"
@@ -277,14 +281,14 @@ export default function RegisterPage() {
               className={cn(
                 "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                 currentStep === 1
-                  ? "bg-blue-50 border border-blue-200 text-[#2563EB]"
-                  : "text-slate-400"
+                  ? "bg-blue-50 border border-blue-200 text-primary"
+                  : "text-slate-500"
               )}
             >
               <span
                 className={cn(
                   "flex h-6 w-6 items-center justify-center rounded-full text-xs text-white",
-                  currentStep === 1 ? "bg-[#2563EB]" : "bg-slate-300"
+                  currentStep === 1 ? "bg-primary" : "bg-slate-300"
                 )}
               >
                 1
@@ -298,14 +302,14 @@ export default function RegisterPage() {
               className={cn(
                 "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                 currentStep === 2
-                  ? "bg-blue-50 border border-blue-200 text-[#2563EB]"
-                  : "text-slate-400"
+                  ? "bg-blue-50 border border-blue-200 text-primary"
+                  : "text-slate-500"
               )}
             >
               <span
                 className={cn(
                   "flex h-6 w-6 items-center justify-center rounded-full text-xs text-white",
-                  currentStep === 2 ? "bg-[#2563EB]" : "bg-slate-300"
+                  currentStep === 2 ? "bg-primary" : "bg-slate-300"
                 )}
               >
                 2
@@ -331,7 +335,7 @@ export default function RegisterPage() {
                     البريد الإلكتروني *
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                     <Input
                       id="email"
                       type="email"
@@ -353,7 +357,7 @@ export default function RegisterPage() {
                     كلمة المرور *
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
@@ -367,7 +371,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
                       aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -381,7 +385,7 @@ export default function RegisterPage() {
                     تأكيد كلمة المرور *
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
@@ -397,7 +401,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
                       aria-label={
                         showConfirmPassword ? "إخفاء تأكيد كلمة المرور" : "إظهار تأكيد كلمة المرور"
                       }
@@ -477,7 +481,7 @@ export default function RegisterPage() {
                     رقم الهاتف *
                   </Label>
                   <div className="relative">
-                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                     <Input
                       id="phone"
                       type="tel"
@@ -494,7 +498,7 @@ export default function RegisterPage() {
                       disabled={loading}
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     رقم عراقي من 11 رقماً يبدأ بـ 07
                   </p>
                   {errors.phone && <p className="text-xs text-red-600">{errors.phone}</p>}
@@ -503,7 +507,7 @@ export default function RegisterPage() {
                 <Button
                   type="button"
                   onClick={handleNext}
-                  className="w-full h-11 rounded-xl bg-[#2563EB] text-white font-medium hover:bg-[#1D4ED8]"
+                  className="w-full h-11 rounded-xl bg-primary text-white font-medium hover:bg-blue-700"
                   disabled={loading}
                 >
                   التالي
@@ -615,16 +619,16 @@ export default function RegisterPage() {
                       type="checkbox"
                       checked={acceptedTerms}
                       onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]/20"
+                      className="mt-1 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/20"
                       required
                     />
                     <span className="text-sm text-slate-700">
                       أوافق على{" "}
-                      <Link href="/terms" className="text-[#2563EB] hover:underline">
+                      <Link href="/terms" className="text-primary hover:underline">
                         الشروط والأحكام
                       </Link>{" "}
                       و{" "}
-                      <Link href="/privacy" className="text-[#2563EB] hover:underline">
+                      <Link href="/privacy" className="text-primary hover:underline">
                         سياسة الخصوصية
                       </Link>
                     </span>
@@ -645,7 +649,7 @@ export default function RegisterPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="flex-1 h-11 rounded-xl bg-[#2563EB] text-white font-medium hover:bg-[#1D4ED8]"
+                    className="flex-1 h-11 rounded-xl bg-primary text-white font-medium hover:bg-blue-700"
                     disabled={loading || !acceptedTerms}
                   >
                     {loading ? (
@@ -663,7 +667,7 @@ export default function RegisterPage() {
 
             <div className="text-center text-sm pt-4 border-t border-slate-100">
               <span className="text-slate-500">لديك حساب بالفعل؟ </span>
-              <Link href="/login" className="font-medium text-[#2563EB] hover:underline">
+              <Link href="/login" className="font-medium text-primary hover:underline">
                 تسجيل الدخول
               </Link>
             </div>

@@ -41,6 +41,7 @@ import type {
   ScopusPayload,
   SourceProfileView,
 } from "@/lib/research/sourceProfiles/types";
+import { groupPublications } from "@/lib/research/publicationDedupe";
 import { cn } from "@/lib/utils";
 
 type UnifiedSourceLabel =
@@ -86,14 +87,6 @@ function metricValue(
     return null;
   }
   return m.value;
-}
-
-function normalizeTitleKey(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9\u0600-\u06ff]+/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 type ApiResponse = {
@@ -142,7 +135,7 @@ function SourceToolbar({
   onRefresh: () => void;
 }) {
   const lastOk =
-    view.fetchedAt && view.status === "READY"
+    view.fetchedAt && view.payload
       ? new Date(view.fetchedAt)
       : null;
   const lastOkMobile = lastOk
@@ -161,8 +154,8 @@ function SourceToolbar({
     <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
       <div className="space-y-1.5 min-w-0 flex-1">
         {/* هاتف: حالة + آخر تحديث + المعرف في سطر واحد */}
-        <div className="flex sm:hidden items-center gap-1.5 min-w-0 text-[11px]">
-          <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+        <div className="flex sm:hidden items-center gap-1.5 min-w-0 text-xs">
+          <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
             {statusLabel(view)}
           </span>
           <span className="text-slate-300 shrink-0" aria-hidden>
@@ -177,7 +170,7 @@ function SourceToolbar({
                 ·
               </span>
               <span
-                className="min-w-0 truncate font-mono text-[10px] text-slate-500"
+                className="min-w-0 truncate font-mono text-xs text-slate-500"
                 dir="ltr"
                 title={view.externalId}
               >
@@ -254,10 +247,20 @@ function SourceToolbar({
   );
 }
 
-function MissingLinkNotice({ sourceLabel }: { sourceLabel: string }) {
+function MissingLinkNotice({
+  sourceLabel,
+  invalid,
+}: {
+  sourceLabel: string;
+  invalid?: boolean;
+}) {
   return (
     <div className={`${cardShell} p-5 text-sm text-slate-600 space-y-3`}>
-      <p>لم تتم إضافة رابط {sourceLabel} في الروابط البحثية.</p>
+      <p>
+        {invalid
+          ? `رابط ${sourceLabel} محفوظ لكنه غير صالح، صحّحه من صفحة الروابط.`
+          : `لم تتم إضافة رابط ${sourceLabel} في الروابط البحثية.`}
+      </p>
       <Button asChild variant="outline" size="sm" className="gap-1.5">
         <Link href="/researcher/links">
           <LinkIcon className="h-3.5 w-3.5" />
@@ -328,7 +331,7 @@ function StatCard({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug break-words min-w-0">
+        <p className="text-xs font-medium text-slate-500 leading-snug break-words min-w-0">
           {label}
         </p>
         <span className={cn("rounded-lg p-1.5 shrink-0", t.icon)}>
@@ -344,7 +347,7 @@ function StatCard({
         {value}
       </p>
       {hint ? (
-        <p className="mt-1.5 text-[11px] text-slate-400 leading-snug line-clamp-2 break-words">
+        <p className="mt-1.5 text-xs text-slate-500 leading-snug line-clamp-2 break-words">
           {hint}
         </p>
       ) : null}
@@ -371,9 +374,9 @@ function GsPubMobileCard({
 }) {
   const cites = pub.citedBy ?? 0;
   return (
-    <article className="rounded-xl border border-sky-100 bg-gradient-to-l from-white to-sky-50/40 p-3.5 space-y-2.5 shadow-sm border-r-4 border-r-sky-500 min-w-0 overflow-hidden">
+    <article className="rounded-xl border border-sky-100 bg-gradient-to-l from-white to-sky-50/40 p-3.5 space-y-2.5 shadow-sm min-w-0 overflow-hidden">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] tabular-nums text-sky-600/70">#{index}</span>
+        <span className="text-xs tabular-nums text-sky-600/70">#{index}</span>
         <span
           className="rounded-md bg-sky-100/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-sky-900"
           dir="ltr"
@@ -401,11 +404,11 @@ function GsPubMobileCard({
         </p>
       ) : null}
       {pub.venue ? (
-        <p className="text-[11px] text-slate-500 leading-relaxed break-words min-w-0" dir="ltr">
+        <p className="text-xs text-slate-500 leading-relaxed break-words min-w-0" dir="ltr">
           {pub.venue}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
+      <div className="flex flex-wrap gap-1.5 text-xs">
         <span
           className={cn(
             "rounded-md border px-1.5 py-0.5",
@@ -431,9 +434,9 @@ function ScopusDocMobileCard({
   index: number;
 }) {
   return (
-    <article className="rounded-xl border border-orange-100 bg-gradient-to-l from-white to-orange-50/40 p-3.5 space-y-2 shadow-sm border-r-4 border-r-orange-400 min-w-0 overflow-hidden">
+    <article className="rounded-xl border border-orange-100 bg-gradient-to-l from-white to-orange-50/40 p-3.5 space-y-2 shadow-sm min-w-0 overflow-hidden">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] tabular-nums text-orange-600/70">#{index}</span>
+        <span className="text-xs tabular-nums text-orange-600/70">#{index}</span>
         <span className="rounded-md bg-orange-100/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-orange-900" dir="ltr">
           {cellText(doc.year)}
         </span>
@@ -457,7 +460,7 @@ function ScopusDocMobileCard({
           {doc.publicationName}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
+      <div className="flex flex-wrap gap-1.5 text-xs">
         {doc.aggregationType ? (
           <span className="rounded-md border border-amber-200/70 bg-amber-50 px-1.5 py-0.5 text-amber-900" dir="ltr">
             {doc.aggregationType}
@@ -497,9 +500,9 @@ function OrcidWorkMobileCard({
   index: number;
 }) {
   return (
-    <article className="rounded-xl border border-emerald-100 bg-gradient-to-l from-white to-emerald-50/40 p-3.5 space-y-2 shadow-sm border-r-4 border-r-emerald-400 min-w-0 overflow-hidden">
+    <article className="rounded-xl border border-emerald-100 bg-gradient-to-l from-white to-emerald-50/40 p-3.5 space-y-2 shadow-sm min-w-0 overflow-hidden">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] tabular-nums text-emerald-600/70">#{index}</span>
+        <span className="text-xs tabular-nums text-emerald-600/70">#{index}</span>
         <span className="rounded-md bg-emerald-100/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-800" dir="ltr">
           {cellText(work.year)}
         </span>
@@ -523,7 +526,7 @@ function OrcidWorkMobileCard({
           {work.journal}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
+      <div className="flex flex-wrap gap-1.5 text-xs">
         {work.type ? (
           <span className="rounded-md border border-teal-200/70 bg-teal-50 px-1.5 py-0.5 text-teal-800" dir="ltr">
             {formatOrcidType(work.type)}
@@ -546,7 +549,7 @@ function OrcidWorkMobileCard({
         ) : null}
       </div>
       {work.contributors.length ? (
-        <p className="text-[11px] text-slate-500 leading-relaxed break-words min-w-0" dir="ltr">
+        <p className="text-xs text-slate-500 leading-relaxed break-words min-w-0" dir="ltr">
           {work.contributors.join(" · ")}
         </p>
       ) : null}
@@ -602,6 +605,21 @@ export function SourceProfilesClient() {
       )
       .finally(() => setLoading(false));
   }, [load]);
+
+  // تابع التحديث الجاري في الخلفية حتى يكتمل (أقصى مدة للقفل على الخادم 3 دقائق).
+  const anySyncing = Boolean(data?.sources.some((s) => s.syncing));
+  useEffect(() => {
+    if (!anySyncing) return;
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - startedAt > 4 * 60 * 1000) {
+        clearInterval(timer);
+        return;
+      }
+      void load().catch(() => undefined);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [anySyncing, load]);
 
   const bySource = useMemo(() => {
     const map = new Map<IndependentSource, SourceProfileView>();
@@ -954,11 +972,12 @@ export function SourceProfilesClient() {
               ? "يحتاج تحديثاً"
               : v?.status === "UNAVAILABLE"
                 ? "غير متاح"
-                : "—";
+                : v?.status === "ERROR"
+                  ? "خطأ"
+                  : "—";
 
-    const readyCount = [orcidView, scopusView, gsView].filter(
-      (v) => v?.status === "READY"
-    ).length;
+    const shown = [orcidView, scopusView, gsView];
+    const readyCount = shown.filter((v) => v?.status === "READY").length;
 
     return {
       hScopus,
@@ -967,6 +986,7 @@ export function SourceProfilesClient() {
       cScopus,
       cGs,
       cBest,
+      shownCount: shown.length,
       i10Gs,
       citingScopus,
       nOrcid,
@@ -978,54 +998,22 @@ export function SourceProfilesClient() {
       scopusStatus: statusOf(scopusView),
       gsStatus: statusOf(gsView),
     };
-  }, [orcidPayload, scopusPayload, gsPayload, orcidView, scopusView, gsView]);
+  }, [
+    orcidPayload,
+    scopusPayload,
+    gsPayload,
+    orcidView,
+    scopusView,
+    gsView,
+  ]);
 
   const unifiedPublications = useMemo(() => {
-    const map = new Map<string, UnifiedPublication>();
-
-    const upsert = (item: Omit<UnifiedPublication, "sources"> & {
-      source: UnifiedSourceLabel;
-    }) => {
-      const doiKey = item.doi?.toLowerCase().trim() || null;
-      const titleKey = `${normalizeTitleKey(item.title)}|${item.year ?? ""}`;
-      const key = doiKey ? `doi:${doiKey}` : `t:${titleKey}`;
-      const prev = map.get(key);
-      if (!prev) {
-        map.set(key, {
-          key,
-          title: item.title,
-          year: item.year,
-          authors: item.authors,
-          venue: item.venue,
-          citedBy: item.citedBy,
-          url: item.url,
-          type: item.type,
-          doi: item.doi,
-          sources: [item.source],
-        });
-        return;
-      }
-      const sources = prev.sources.includes(item.source)
-        ? prev.sources
-        : [...prev.sources, item.source];
-      map.set(key, {
-        ...prev,
-        sources,
-        year: prev.year ?? item.year,
-        authors: prev.authors || item.authors,
-        venue: prev.venue || item.venue,
-        citedBy:
-          prev.citedBy != null && item.citedBy != null
-            ? Math.max(prev.citedBy, item.citedBy)
-            : prev.citedBy ?? item.citedBy,
-        url: prev.url || item.url,
-        type: prev.type || item.type,
-        doi: prev.doi || item.doi,
-      });
-    };
+    const items: Array<
+      Omit<UnifiedPublication, "sources"> & { source: UnifiedSourceLabel }
+    > = [];
 
     for (const w of orcidPayload?.works ?? []) {
-      upsert({
+      items.push({
         source: "ORCID",
         title: w.title,
         year: w.year,
@@ -1039,7 +1027,7 @@ export function SourceProfilesClient() {
       });
     }
     for (const d of scopusPayload?.documents ?? []) {
-      upsert({
+      items.push({
         source: "SCOPUS",
         title: d.title,
         year: d.year,
@@ -1053,7 +1041,7 @@ export function SourceProfilesClient() {
       });
     }
     for (const p of gsPayload?.publications ?? []) {
-      upsert({
+      items.push({
         source: "GOOGLE_SCHOLAR",
         title: p.title,
         year: p.year,
@@ -1067,7 +1055,26 @@ export function SourceProfilesClient() {
       });
     }
 
-    return Array.from(map.values());
+    return groupPublications(items, (item) => item).map((group, index) => {
+      const pick = <K extends keyof UnifiedPublication & keyof (typeof group)[0]>(
+        field: K
+      ) => group.find((item) => item[field])?.[field] ?? null;
+      const cites = group
+        .map((item) => item.citedBy)
+        .filter((n): n is number => n != null);
+      return {
+        key: `${index}:${group[0]!.title}`,
+        title: group[0]!.title,
+        year: pick("year"),
+        authors: pick("authors"),
+        venue: pick("venue"),
+        citedBy: cites.length ? Math.max(...cites) : null,
+        url: pick("url"),
+        type: pick("type"),
+        doi: pick("doi"),
+        sources: Array.from(new Set(group.map((item) => item.source))),
+      };
+    });
   }, [orcidPayload, scopusPayload, gsPayload]);
 
   const overviewCharts = useMemo(() => {
@@ -1213,6 +1220,7 @@ export function SourceProfilesClient() {
         body: JSON.stringify({ source }),
       });
       const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
         error?: string;
         source?: SourceProfileView;
       };
@@ -1234,7 +1242,12 @@ export function SourceProfilesClient() {
       }
       if (!res.ok) throw new Error(json.error || "فشل التحديث");
       await load();
-      setNotice("تم تحديث المصدر بنجاح.");
+      setNotice(
+        json.ok
+          ? "تم تحديث المصدر بنجاح."
+          : json.source?.errorMessage ||
+              "تعذر تحديث المصدر الآن. لم تتغير البيانات المعروضة."
+      );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "فشل التحديث");
     } finally {
@@ -1343,7 +1356,7 @@ export function SourceProfilesClient() {
   }
 
   const tabTriggerClass = cn(
-    "min-h-11 flex-1 flex-col gap-0.5 rounded-lg px-0.5 py-2 text-[10px] font-medium touch-manipulation",
+    "min-h-11 flex-1 flex-col gap-0.5 rounded-lg px-0.5 py-2 text-xs font-medium touch-manipulation",
     "sm:min-h-0 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm",
     "sm:border-0 sm:bg-transparent sm:text-muted-foreground sm:shadow-none"
   );
@@ -1354,14 +1367,13 @@ export function SourceProfilesClient() {
       className="min-w-0 max-w-full space-y-3 overflow-x-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:space-y-5"
     >
       <div className="space-y-1 min-w-0">
-        <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">
+        <h1 className="text-lg md:text-2xl font-bold text-navy">
           البيانات البحثية
         </h1>
         <p className="text-sm text-slate-500 line-clamp-2 sm:line-clamp-none">
-          <span className="sm:hidden">ملخص موحّد من ORCID وScopus وScholar.</span>
+          <span className="sm:hidden">ملخص موحّد من ORCID وScopus وGoogle Scholar.</span>
           <span className="hidden sm:inline">
-            نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle
-            Scholar.
+            نظرة عامة موحّدة مع تفصيل مستقل لكل مصدر: ORCID وScopus وGoogle Scholar.
           </span>
         </p>
       </div>
@@ -1372,9 +1384,9 @@ export function SourceProfilesClient() {
         </div>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-[#f8fafc] p-3.5 sm:p-5 shadow-sm space-y-4 min-w-0">
+      <section className="rounded-xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-[#f8fafc] p-3.5 sm:p-5 shadow-sm space-y-4 min-w-0">
         <div className="flex items-start gap-2 min-w-0">
-          <span className="rounded-lg bg-slate-900/90 p-1.5 text-white shrink-0 mt-0.5">
+          <span className="rounded-lg bg-primary p-1.5 text-white shrink-0 mt-0.5">
             <LayoutDashboard className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -1384,14 +1396,14 @@ export function SourceProfilesClient() {
               </h2>
               <p className="text-xs text-slate-500 shrink-0 tabular-nums">
                 <span className="sm:hidden">
-                  {overviewSummary.readyCount}/3 جاهزة
+                  {overviewSummary.readyCount}/{overviewSummary.shownCount} جاهزة
                 </span>
                 <span className="hidden sm:inline">
-                  {overviewSummary.readyCount}/3 مصادر جاهزة
+                  {overviewSummary.readyCount}/{overviewSummary.shownCount} مصادر جاهزة
                 </span>
               </p>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               <span className="sm:hidden">مقارنة مؤشرات المصادر</span>
               <span className="hidden sm:inline">
                 مقارنة مؤشرات ORCID وScopus وGoogle Scholar
@@ -1449,14 +1461,14 @@ export function SourceProfilesClient() {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-3">
           <article className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-white p-3.5 space-y-2.5 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
                 <BookOpen className="h-3.5 w-3.5" />
                 ORCID
               </span>
-              <span className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[10px] text-emerald-800">
+              <span className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-xs text-emerald-800">
                 {overviewSummary.orcidStatus}
               </span>
             </div>
@@ -1474,7 +1486,7 @@ export function SourceProfilesClient() {
                 </dd>
               </div>
             </dl>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               سجل هوية وأعمال — بلا استشهادات
             </p>
           </article>
@@ -1485,7 +1497,7 @@ export function SourceProfilesClient() {
                 <FileText className="h-3.5 w-3.5" />
                 Scopus
               </span>
-              <span className="rounded-md border border-orange-200 bg-white px-2 py-0.5 text-[10px] text-orange-800">
+              <span className="rounded-md border border-orange-200 bg-white px-2 py-0.5 text-xs text-orange-800">
                 {overviewSummary.scopusStatus}
               </span>
             </div>
@@ -1509,7 +1521,7 @@ export function SourceProfilesClient() {
                 </dd>
               </div>
             </dl>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Citing docs {overviewSummary.citingScopus ?? "—"} · في الموحّد{" "}
               {overviewCharts.sourceCounts.SCOPUS || 0}
             </p>
@@ -1521,7 +1533,7 @@ export function SourceProfilesClient() {
                 <GraduationCap className="h-3.5 w-3.5" />
                 Google Scholar
               </span>
-              <span className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-[10px] text-sky-800">
+              <span className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-xs text-sky-800">
                 {overviewSummary.gsStatus}
               </span>
             </div>
@@ -1545,7 +1557,7 @@ export function SourceProfilesClient() {
                 </dd>
               </div>
             </dl>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               i10 {overviewSummary.i10Gs ?? "—"} · في الموحّد{" "}
               {overviewCharts.sourceCounts.GOOGLE_SCHOLAR || 0}
             </p>
@@ -1555,14 +1567,19 @@ export function SourceProfilesClient() {
 
       <Tabs defaultValue="overview" className="w-full min-w-0 gap-3">
         <div className="sticky top-14 z-20 -mx-1 bg-[#F5F7FB]/95 px-1 py-1 backdrop-blur-md supports-[backdrop-filter]:bg-[#F5F7FB]/80 sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start">
+          <TabsList
+            className={cn(
+              "grid h-auto w-full gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-flex sm:w-auto sm:justify-start",
+              "grid-cols-4"
+            )}
+          >
             <TabsTrigger
               value="overview"
               className={cn(
                 tabTriggerClass,
                 "border border-slate-300/80 bg-slate-200/60 text-slate-700",
-                "data-[state=active]:border-slate-900 data-[state=active]:bg-slate-900 data-[state=active]:text-white data-[state=active]:shadow-sm",
-                "sm:data-[state=active]:bg-slate-900 sm:data-[state=active]:text-white"
+                "data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm",
+                "sm:data-[state=active]:bg-primary sm:data-[state=active]:text-white"
               )}
             >
               <LayoutDashboard className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -1646,7 +1663,7 @@ export function SourceProfilesClient() {
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
               <div className="flex items-center gap-2">
                 <span className="rounded-lg bg-slate-100 p-1.5 text-slate-700">
                   <BarChart3 className="h-3.5 w-3.5" />
@@ -1655,7 +1672,7 @@ export function SourceProfilesClient() {
                   <h2 className="text-sm font-semibold text-slate-900">
                     النشاط السنوي للنشر
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     عدد البحوث الفريدة حسب سنة النشر
                   </p>
                 </div>
@@ -1672,7 +1689,7 @@ export function SourceProfilesClient() {
                         className="w-7 shrink-0 flex flex-col items-center justify-end h-full gap-1"
                         title={`${year}: ${count}`}
                       >
-                        <span className="text-[10px] tabular-nums text-slate-500">
+                        <span className="text-xs tabular-nums text-slate-500">
                           {count}
                         </span>
                         <div
@@ -1686,7 +1703,7 @@ export function SourceProfilesClient() {
                             )}%`,
                           }}
                         />
-                        <span className="text-[10px] tabular-nums text-slate-500">
+                        <span className="text-xs tabular-nums text-slate-500">
                           {String(year).slice(2)}
                         </span>
                       </div>
@@ -1700,7 +1717,7 @@ export function SourceProfilesClient() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3 min-w-0">
+            <section className="rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="rounded-lg bg-emerald-100 p-1.5 text-emerald-800">
                   <TrendingUp className="h-3.5 w-3.5" />
@@ -1709,7 +1726,7 @@ export function SourceProfilesClient() {
                   <h2 className="text-sm font-semibold text-slate-900">
                     تراكم الإنتاج البحثي
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     نمو العدد التراكمي للبحوث عبر السنوات
                   </p>
                 </div>
@@ -1726,7 +1743,7 @@ export function SourceProfilesClient() {
                         className="w-7 shrink-0 flex flex-col items-center justify-end h-full gap-1"
                         title={`${e.year}: ${e.count}`}
                       >
-                        <span className="text-[10px] tabular-nums text-slate-500">
+                        <span className="text-xs tabular-nums text-slate-500">
                           {e.count}
                         </span>
                         <div
@@ -1740,7 +1757,7 @@ export function SourceProfilesClient() {
                             )}%`,
                           }}
                         />
-                        <span className="text-[10px] tabular-nums text-slate-500">
+                        <span className="text-xs tabular-nums text-slate-500">
                           {String(e.year).slice(2)}
                         </span>
                       </div>
@@ -1755,7 +1772,7 @@ export function SourceProfilesClient() {
             </section>
           </div>
 
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+          <section className="rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <span className="rounded-lg bg-amber-100 p-1.5 text-amber-800">
                 <Newspaper className="h-3.5 w-3.5" />
@@ -1764,7 +1781,7 @@ export function SourceProfilesClient() {
                 <h2 className="text-sm font-semibold text-slate-900">
                   أبرز أوعية النشر
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   المجلات / المصادر الأكثر تكراراً في القوائم الموحّدة
                 </p>
               </div>
@@ -1809,7 +1826,7 @@ export function SourceProfilesClient() {
           </section>
 
           {overviewYearOptions.length > 0 ? (
-            <section className="rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+            <section className="rounded-xl border border-slate-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
               <p className="text-xs font-medium text-slate-600">
                 تصفية سريعة حسب السنة
               </p>
@@ -1820,14 +1837,14 @@ export function SourceProfilesClient() {
                   className={cn(
                     "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
                     ovYearFilter === "all"
-                      ? "border-slate-800 bg-slate-900 text-white shadow-sm"
+                      ? "border-primary bg-primary text-white shadow-sm"
                       : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
                   )}
                 >
                   الكل
                   <span
                     className={cn(
-                      "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                      "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                       ovYearFilter === "all"
                         ? "bg-white/20 text-white"
                         : "bg-white text-slate-700 border border-slate-200"
@@ -1851,7 +1868,7 @@ export function SourceProfilesClient() {
                       className={cn(
                         "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
                         active
-                          ? "border-slate-800 bg-slate-900 text-white shadow-sm"
+                          ? "border-primary bg-primary text-white shadow-sm"
                           : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
                       )}
                     >
@@ -1860,7 +1877,7 @@ export function SourceProfilesClient() {
                       </span>
                       <span
                         className={cn(
-                          "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                          "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                           active
                             ? "bg-white/20 text-white"
                             : "bg-white text-slate-700 border border-slate-200"
@@ -1875,7 +1892,7 @@ export function SourceProfilesClient() {
             </section>
           ) : null}
 
-          <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
+          <section className="rounded-xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
                 جدول البحوث الموحّد
@@ -1891,7 +1908,7 @@ export function SourceProfilesClient() {
 
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
               <div className="relative flex-1 min-w-0">
-                <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   value={ovQ}
                   onChange={(e) => setOvQ(e.target.value)}
@@ -2011,7 +2028,7 @@ export function SourceProfilesClient() {
                         key={row.key}
                         className="border-b border-slate-100 align-top hover:bg-slate-50/80"
                       >
-                        <td className="px-3 py-3 tabular-nums text-slate-400">
+                        <td className="px-3 py-3 tabular-nums text-slate-500">
                           {idx + 1}
                         </td>
                         <td className="px-3 py-3">
@@ -2032,7 +2049,7 @@ export function SourceProfilesClient() {
                               row.title
                             )}
                           </p>
-                          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-500">
                             {row.type ? (
                               <span
                                 className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5"
@@ -2057,7 +2074,7 @@ export function SourceProfilesClient() {
                               <span
                                 key={s}
                                 className={cn(
-                                  "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                                  "rounded-md border px-1.5 py-0.5 text-xs font-medium",
                                   SOURCE_BADGE[s].className
                                 )}
                               >
@@ -2089,7 +2106,7 @@ export function SourceProfilesClient() {
                               {cites}
                             </span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-500">—</span>
                           )}
                         </td>
                         <td className="px-3 py-3" dir="ltr">
@@ -2128,10 +2145,10 @@ export function SourceProfilesClient() {
               {filteredUnified.map((row, idx) => (
                 <article
                   key={`${row.key}-m`}
-                  className={`${cardShell} p-3.5 space-y-2 border-r-4 border-r-slate-400 min-w-0 overflow-hidden`}
+                  className={`${cardShell} p-3.5 space-y-2 min-w-0 overflow-hidden`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] text-slate-400">#{idx + 1}</span>
+                    <span className="text-xs text-slate-500">#{idx + 1}</span>
                     <span
                       className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums"
                       dir="ltr"
@@ -2161,7 +2178,7 @@ export function SourceProfilesClient() {
                       <span
                         key={s}
                         className={cn(
-                          "rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                          "rounded-md border px-1.5 py-0.5 text-xs font-medium",
                           SOURCE_BADGE[s].className
                         )}
                       >
@@ -2179,13 +2196,13 @@ export function SourceProfilesClient() {
                   ) : null}
                   {row.venue ? (
                     <p
-                      className="text-[11px] text-slate-500 break-words min-w-0"
+                      className="text-xs text-slate-500 break-words min-w-0"
                       dir="ltr"
                     >
                       {row.venue}
                     </p>
                   ) : null}
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap gap-1.5 text-xs">
                     {row.doi ? (
                       <span
                         className="rounded-md border border-emerald-100 bg-emerald-50 px-1.5 py-0.5 text-emerald-800"
@@ -2223,16 +2240,19 @@ export function SourceProfilesClient() {
                 onRefresh={() => void onRefresh("ORCID")}
               />
               {orcidView.status === "MISSING_LINK" ? (
-                <MissingLinkNotice sourceLabel="ORCID" />
+                <MissingLinkNotice
+                  sourceLabel="ORCID"
+                  invalid={orcidView.errorCode?.startsWith("INVALID_")}
+                />
               ) : orcidPayload ? (
                 <>
-                  <section className="rounded-2xl border border-emerald-200/60 bg-gradient-to-br from-emerald-50/80 via-white to-lime-50/40 p-4 sm:p-5 shadow-sm space-y-4">
+                  <section className="rounded-xl border border-emerald-200/60 bg-gradient-to-br from-emerald-50/80 via-white to-lime-50/40 p-4 sm:p-5 shadow-sm space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900">
                           ملف الأعمال في ORCID
                         </h2>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5">
                           سجل هويّة الباحث والأعمال الموثّقة (بدون مؤشرات استشهاد)
                         </p>
                       </div>
@@ -2359,7 +2379,7 @@ export function SourceProfilesClient() {
                   </section>
 
                   {orcidStats.typeEntries.length > 0 ? (
-                    <section className="rounded-2xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                    <section className="rounded-xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
                       <p className="text-xs font-medium text-slate-600">
                         توزيع أنواع الأعمال
                       </p>
@@ -2370,7 +2390,7 @@ export function SourceProfilesClient() {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1 text-xs text-emerald-900"
                           >
                             {formatOrcidType(type)}
-                            <span className="rounded-md bg-white px-1.5 py-0.5 tabular-nums text-[11px] border border-emerald-100">
+                            <span className="rounded-md bg-white px-1.5 py-0.5 tabular-nums text-xs border border-emerald-100">
                               {count}
                             </span>
                           </span>
@@ -2381,7 +2401,7 @@ export function SourceProfilesClient() {
 
                   {orcidStats.yearEntries.length > 0 ||
                   orcidStats.unknownYear > 0 ? (
-                    <section className="rounded-2xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                    <section className="rounded-xl border border-emerald-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
                       <p className="text-xs font-medium text-slate-600">
                         توزيع الأعمال حسب السنة
                       </p>
@@ -2399,7 +2419,7 @@ export function SourceProfilesClient() {
                           الكل
                           <span
                             className={cn(
-                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                               yearFilter === "all"
                                 ? "bg-white/20 text-white"
                                 : "bg-emerald-100 text-emerald-800"
@@ -2432,7 +2452,7 @@ export function SourceProfilesClient() {
                               </span>
                               <span
                                 className={cn(
-                                  "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                                  "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                                   active
                                     ? "bg-white/20 text-white"
                                     : "bg-emerald-100 text-emerald-800"
@@ -2461,7 +2481,7 @@ export function SourceProfilesClient() {
                             بدون سنة
                             <span
                               className={cn(
-                                "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                                "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                                 yearFilter === "unknown"
                                   ? "bg-white/20 text-white"
                                   : "bg-amber-100 text-amber-800"
@@ -2475,7 +2495,7 @@ export function SourceProfilesClient() {
                     </section>
                   ) : null}
 
-                  <section className="rounded-2xl border border-emerald-100 bg-white shadow-sm p-4 sm:p-5 space-y-4 min-w-0">
+                  <section className="rounded-xl border border-emerald-100 bg-white shadow-sm p-4 sm:p-5 space-y-4 min-w-0">
                     <div>
                       <h2 className="text-sm font-semibold text-slate-900">
                         قائمة الأعمال
@@ -2493,7 +2513,7 @@ export function SourceProfilesClient() {
 
                     <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
                       <div className="relative w-full min-w-0 lg:flex-1">
-                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                         <Input
                           value={q}
                           onChange={(e) => setQ(e.target.value)}
@@ -2672,7 +2692,7 @@ export function SourceProfilesClient() {
                                 </p>
                                 {w.publicationDate ? (
                                   <p
-                                    className="mt-1 text-[11px] text-emerald-700/60"
+                                    className="mt-1 text-xs text-emerald-700/60"
                                     dir="ltr"
                                   >
                                     {w.publicationDate}
@@ -2690,7 +2710,7 @@ export function SourceProfilesClient() {
                                 </span>
                               </td>
                               <td className="px-3 py-3" dir="ltr">
-                                <span className="inline-flex rounded-md border border-teal-100 bg-teal-50/80 px-2 py-0.5 text-[11px] text-teal-900">
+                                <span className="inline-flex rounded-md border border-teal-100 bg-teal-50/80 px-2 py-0.5 text-xs text-teal-900">
                                   {formatOrcidType(w.type)}
                                 </span>
                               </td>
@@ -2781,16 +2801,19 @@ export function SourceProfilesClient() {
                 onRefresh={() => void onRefresh("SCOPUS")}
               />
               {scopusView.status === "MISSING_LINK" ? (
-                <MissingLinkNotice sourceLabel="Scopus" />
+                <MissingLinkNotice
+                  sourceLabel="Scopus"
+                  invalid={scopusView.errorCode?.startsWith("INVALID_")}
+                />
               ) : scopusPayload ? (
                 <>
-                  <section className="rounded-2xl border border-orange-200/60 bg-gradient-to-br from-[#fff8f1] via-white to-[#f3f7fb] p-4 sm:p-5 shadow-sm space-y-4">
+                  <section className="rounded-xl border border-orange-200/60 bg-gradient-to-br from-[#fff8f1] via-white to-[#f3f7fb] p-4 sm:p-5 shadow-sm space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900">
                           مؤشرات الملف في Scopus
                         </h2>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5">
                           مؤشرات رسمية على مستوى المؤلف
                           {scopusPayload.metricsSource === "author_retrieval"
                             ? " · Author Retrieval"
@@ -2863,7 +2886,7 @@ export function SourceProfilesClient() {
                                   {row.ar}
                                 </p>
                                 <p
-                                  className="text-[11px] text-slate-400"
+                                  className="text-xs text-slate-500"
                                   dir="ltr"
                                 >
                                   {row.label}
@@ -2949,7 +2972,7 @@ export function SourceProfilesClient() {
                   ) : null}
 
                   {scopusInsights.topCited.length > 0 ? (
-                    <section className="rounded-2xl border border-orange-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+                    <section className="rounded-xl border border-orange-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-orange-100 p-1.5 text-orange-700">
                           <Award className="h-3.5 w-3.5" />
@@ -2958,7 +2981,7 @@ export function SourceProfilesClient() {
                           <h2 className="text-sm font-semibold text-slate-900">
                             الأعلى استشهاداً
                           </h2>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             أبرز الأعمال حسب Cited by في القائمة
                           </p>
                         </div>
@@ -2987,7 +3010,7 @@ export function SourceProfilesClient() {
                                   d.title
                                 )}
                               </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
+                              <p className="mt-1 text-xs text-slate-500">
                                 {[d.year, d.publicationName, d.aggregationType]
                                   .filter(Boolean)
                                   .join(" · ")}
@@ -3003,7 +3026,7 @@ export function SourceProfilesClient() {
                   ) : null}
 
                   {scopusYearStats.length > 0 ? (
-                    <section className="rounded-2xl border border-orange-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                    <section className="rounded-xl border border-orange-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
                       <p className="text-xs font-medium text-slate-600">
                         توزيع الوثائق حسب السنة
                       </p>
@@ -3021,7 +3044,7 @@ export function SourceProfilesClient() {
                           الكل
                           <span
                             className={cn(
-                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                               scopusYearFilter === "all"
                                 ? "bg-white/20 text-white"
                                 : "bg-white text-slate-700 border border-slate-200"
@@ -3056,7 +3079,7 @@ export function SourceProfilesClient() {
                               </span>
                               <span
                                 className={cn(
-                                  "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                                  "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                                   active
                                     ? "bg-white/20 text-white"
                                     : "bg-white text-slate-700 border border-slate-200"
@@ -3071,7 +3094,7 @@ export function SourceProfilesClient() {
                     </section>
                   ) : null}
 
-                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
+                  <section className="rounded-xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900">
@@ -3095,7 +3118,7 @@ export function SourceProfilesClient() {
 
                     <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
                       <div className="relative w-full min-w-0 lg:flex-1">
-                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                         <Input
                           value={scopusQ}
                           onChange={(e) => setScopusQ(e.target.value)}
@@ -3260,7 +3283,7 @@ export function SourceProfilesClient() {
                                 key={`${d.eid ?? d.doi ?? d.title}-${idx}`}
                                 className="border-b border-slate-100 align-top hover:bg-orange-50/30"
                               >
-                                <td className="px-3 py-3 tabular-nums text-slate-400">
+                                <td className="px-3 py-3 tabular-nums text-slate-500">
                                   {idx + 1}
                                 </td>
                                 <td className="px-3 py-3">
@@ -3283,7 +3306,7 @@ export function SourceProfilesClient() {
                                   </p>
                                   {d.aggregationType ? (
                                     <p
-                                      className="mt-1 text-[11px] text-slate-500"
+                                      className="mt-1 text-xs text-slate-500"
                                       dir="ltr"
                                     >
                                       {d.aggregationType}
@@ -3383,16 +3406,19 @@ export function SourceProfilesClient() {
                 onRefresh={() => void onRefresh("GOOGLE_SCHOLAR")}
               />
               {gsView.status === "MISSING_LINK" ? (
-                <MissingLinkNotice sourceLabel="Google Scholar" />
+                <MissingLinkNotice
+                  sourceLabel="Google Scholar"
+                  invalid={gsView.errorCode?.startsWith("INVALID_")}
+                />
               ) : gsPayload ? (
                 <>
-                  <section className="rounded-2xl border border-sky-200/60 bg-gradient-to-br from-[#f0f9ff] via-white to-[#eff6ff] p-4 sm:p-5 shadow-sm space-y-4">
+                  <section className="rounded-xl border border-sky-200/60 bg-gradient-to-br from-[#f0f9ff] via-white to-[#eff6ff] p-4 sm:p-5 shadow-sm space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900">
                           مؤشرات الملف في Google Scholar
                         </h2>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5">
                           مؤشرات رسمية من صفحة Citations (الإجمالي والحديث)
                         </p>
                       </div>
@@ -3409,13 +3435,13 @@ export function SourceProfilesClient() {
                         ) : null}
                         {gsPayload.verifiedEmail ? (
                           <p
-                            className="text-[11px] text-emerald-700 truncate"
+                            className="text-xs text-emerald-700 truncate"
                             dir="ltr"
                           >
                             Verified email at {gsPayload.verifiedEmail}
                           </p>
                         ) : (
-                          <p className="text-[11px] text-amber-700">
+                          <p className="text-xs text-amber-700">
                             البريد غير موثّق على الملف
                           </p>
                         )}
@@ -3426,7 +3452,7 @@ export function SourceProfilesClient() {
                         {[...new Set(gsPayload.interests)].map((tag, i) => (
                           <span
                             key={`${tag}-${i}`}
-                            className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-900"
+                            className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs text-sky-900"
                           >
                             {tag}
                           </span>
@@ -3560,7 +3586,7 @@ export function SourceProfilesClient() {
                   </section>
 
                   {gsInsights.topCited.length > 0 ? (
-                    <section className="rounded-2xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+                    <section className="rounded-xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-sky-100 p-1.5 text-sky-800">
                           <Award className="h-3.5 w-3.5" />
@@ -3569,7 +3595,7 @@ export function SourceProfilesClient() {
                           <h2 className="text-sm font-semibold text-slate-900">
                             أعلى المنشورات استشهاداً
                           </h2>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             أبرز 3 أعمال حسب Cited by
                           </p>
                         </div>
@@ -3598,7 +3624,7 @@ export function SourceProfilesClient() {
                                   pub.title
                                 )}
                               </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
+                              <p className="mt-1 text-xs text-slate-500">
                                 {[pub.year, pub.venue].filter(Boolean).join(" · ")}
                               </p>
                             </div>
@@ -3612,7 +3638,7 @@ export function SourceProfilesClient() {
                   ) : null}
 
                   {gsYearChart.entries.length > 0 ? (
-                    <section className="rounded-2xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+                    <section className="rounded-xl border border-sky-200/50 bg-white p-4 sm:p-5 shadow-sm space-y-3">
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-sky-100 p-1.5 text-sky-800">
                           <BarChart3 className="h-3.5 w-3.5" />
@@ -3621,7 +3647,7 @@ export function SourceProfilesClient() {
                           <h2 className="text-sm font-semibold text-slate-900">
                             الاستشهادات حسب السنة
                           </h2>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             منحنى Citations من ملف Google Scholar
                           </p>
                         </div>
@@ -3637,7 +3663,7 @@ export function SourceProfilesClient() {
                               className="w-7 shrink-0 flex flex-col items-center justify-end h-full gap-1"
                               title={`${e.year}: ${e.count}`}
                             >
-                              <span className="text-[10px] tabular-nums text-slate-500">
+                              <span className="text-xs tabular-nums text-slate-500">
                                 {e.count}
                               </span>
                               <div
@@ -3649,7 +3675,7 @@ export function SourceProfilesClient() {
                                   )}%`,
                                 }}
                               />
-                              <span className="text-[10px] tabular-nums text-slate-500">
+                              <span className="text-xs tabular-nums text-slate-500">
                                 {e.year.slice(2)}
                               </span>
                             </div>
@@ -3660,7 +3686,7 @@ export function SourceProfilesClient() {
                   ) : null}
 
                   {gsYearStats.length > 0 ? (
-                    <section className="rounded-2xl border border-sky-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
+                    <section className="rounded-xl border border-sky-100 bg-white p-3.5 sm:p-4 shadow-sm space-y-2.5">
                       <p className="text-xs font-medium text-slate-600">
                         توزيع المنشورات حسب السنة
                       </p>
@@ -3678,7 +3704,7 @@ export function SourceProfilesClient() {
                           الكل
                           <span
                             className={cn(
-                              "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                              "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                               gsYearFilter === "all"
                                 ? "bg-white/20 text-white"
                                 : "bg-white text-slate-700 border border-slate-200"
@@ -3708,7 +3734,7 @@ export function SourceProfilesClient() {
                               </span>
                               <span
                                 className={cn(
-                                  "rounded-md px-1.5 py-0.5 tabular-nums text-[11px]",
+                                  "rounded-md px-1.5 py-0.5 tabular-nums text-xs",
                                   active
                                     ? "bg-white/20 text-white"
                                     : "bg-white text-slate-700 border border-slate-200"
@@ -3723,7 +3749,7 @@ export function SourceProfilesClient() {
                     </section>
                   ) : null}
 
-                  <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
+                  <section className="rounded-xl border border-slate-200/80 bg-white shadow-sm p-4 sm:p-5 space-y-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900">
@@ -3742,7 +3768,7 @@ export function SourceProfilesClient() {
                     {/* هاتف: بحث / فلاتر / أزرار بأسطر منفصلة | حاسوب: صف مدمج */}
                     <div className="flex flex-col gap-2 sm:gap-2 lg:flex-row lg:items-center">
                       <div className="relative w-full min-w-0 lg:flex-1">
-                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                         <Input
                           value={gsQ}
                           onChange={(e) => setGsQ(e.target.value)}
@@ -3895,7 +3921,7 @@ export function SourceProfilesClient() {
                                 key={`${pub.url || pub.title}-${idx}`}
                                 className="border-b border-slate-100 align-top hover:bg-sky-50/30"
                               >
-                                <td className="px-3 py-3 tabular-nums text-slate-400">
+                                <td className="px-3 py-3 tabular-nums text-slate-500">
                                   {idx + 1}
                                 </td>
                                 <td className="px-3 py-3">

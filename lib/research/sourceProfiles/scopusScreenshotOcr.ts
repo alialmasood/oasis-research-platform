@@ -65,7 +65,9 @@ export function parseScopusPreviewBodyText(bodyText: string): {
 } {
   const text = String(bodyText || "")
     .replace(/\u00a0/g, " ")
-    .replace(/\r\n/g, "\n");
+    .replace(/\r\n/g, "\n")
+    // فواصل الآلاف: "1,234 Citations" كانت تُقرأ 234
+    .replace(/\b\d{1,3}(?:,\d{3})+\b/g, (n) => n.replace(/,/g, ""));
 
   let citations: number | null = null;
   let documents: number | null = null;
@@ -84,7 +86,10 @@ export function parseScopusPreviewBodyText(bodyText: string): {
     if (cit) citations = Number(cit[1]);
   }
 
-  const docsBlock = text.match(/(\d{1,7})\s*(?:\n+\s*|\s+)Documents\b/i);
+  // استبعد "Citations by N documents" — ذلك عدد الوثائق المستشهِدة لا وثائق الباحث.
+  const docsBlock = text
+    .replace(/Citations\s+by\s+\*?\d{1,7}\*?\s+documents/gi, "Citations")
+    .match(/(\d{1,7})\s*(?:\n+\s*|\s+)Documents\b/i);
   if (docsBlock) documents = Number(docsBlock[1]);
   if (documents == null) {
     const tab = text.match(/\bDocuments\s*\((\d{1,7})\)/i);

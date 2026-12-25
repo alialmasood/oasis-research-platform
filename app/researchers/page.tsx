@@ -113,10 +113,10 @@ export default async function PublicResearchersDirectoryPage({
 
   return (
     <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="border-b border-slate-200 bg-[#1e3a5f] text-white">
+      <header className="border-b border-slate-200 bg-navy text-white">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
           <p className="text-sm text-blue-200">جامعة البصرة · واحة الباحث</p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+          <h1 className="text-lg md:text-2xl font-bold text-navy mt-1">
             دليل الباحثين والتدريسيين
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-100">
@@ -134,7 +134,7 @@ export default async function PublicResearchersDirectoryPage({
           action="/researchers"
           className="mb-5 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
         >
-          <label className="block text-[11px] text-slate-500 sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs text-slate-500 sm:col-span-2 lg:col-span-3">
             بحث بالاسم أو التخصص أو الاهتمامات
             <input
               name="q"
@@ -178,7 +178,7 @@ export default async function PublicResearchersDirectoryPage({
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
             <button
               type="submit"
-              className="rounded-md bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#254a75]"
+              className="rounded-md bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-[#254a75]"
             >
               تطبيق
             </button>
@@ -214,9 +214,9 @@ export default async function PublicResearchersDirectoryPage({
                 <li key={r.id}>
                   <Link
                     href={href}
-                    className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+                    className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-blue-300 hover:shadow-sm"
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-lg font-bold text-[#1e3a5f]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-lg font-bold text-navy">
                       {r.hasAvatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -230,7 +230,7 @@ export default async function PublicResearchersDirectoryPage({
                     </div>
                     <div className="min-w-0 flex-1">
                       {r.academicTitle ? (
-                        <p className="text-[11px] font-medium text-blue-700">
+                        <p className="text-xs font-medium text-blue-700">
                           {r.academicTitle}
                         </p>
                       ) : null}
@@ -239,23 +239,23 @@ export default async function PublicResearchersDirectoryPage({
                       </h2>
                       {r.fullNameEn && r.fullNameAr ? (
                         <p
-                          className="truncate text-[11px] text-slate-500"
+                          className="truncate text-xs text-slate-500"
                           dir="ltr"
                         >
                           {r.fullNameEn}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                      <p className="mt-0.5 truncate text-xs text-slate-600">
                         {[r.entity, r.department].filter(Boolean).join(" · ") ||
                           "—"}
                       </p>
                       {specs ? (
-                        <p className="truncate text-[10px] text-slate-500">
+                        <p className="truncate text-xs text-slate-500">
                           {specs}
                         </p>
                       ) : null}
                       {r.headline ? (
-                        <p className="mt-1 line-clamp-2 text-[10px] text-slate-500">
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-500">
                           {r.headline}
                         </p>
                       ) : null}
@@ -298,7 +298,7 @@ export default async function PublicResearchersDirectoryPage({
                   aria-current={p === result.page ? "page" : undefined}
                   className={`rounded-md border px-2.5 py-1.5 text-xs ${
                     p === result.page
-                      ? "border-[#1e3a5f] bg-[#1e3a5f] text-white"
+                      ? "border-navy bg-navy text-white"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -337,7 +337,7 @@ function FilterSelect({
   options: string[];
 }) {
   return (
-    <label className="block text-[11px] text-slate-500">
+    <label className="block text-xs text-slate-500">
       {label}
       <select
         name={name}

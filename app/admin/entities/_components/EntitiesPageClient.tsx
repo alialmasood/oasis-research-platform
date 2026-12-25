@@ -65,7 +65,7 @@ const ORG_COPY: Record<
     listTitle: "قائمة الكليات",
     accentBar: "bg-blue-600",
     badge: "bg-blue-100 text-blue-800 ring-blue-200",
-    listActive: "bg-blue-50 border-r-blue-600",
+    listActive: "bg-blue-50 border-slate-200",
     panelHeader: "bg-blue-50/70 border-blue-100",
     panelBorder: "border-blue-200",
   },
@@ -78,7 +78,7 @@ const ORG_COPY: Record<
     listTitle: "قائمة المراكز",
     accentBar: "bg-indigo-600",
     badge: "bg-indigo-100 text-indigo-800 ring-indigo-200",
-    listActive: "bg-indigo-50 border-r-indigo-600",
+    listActive: "bg-indigo-50 border-slate-200",
     panelHeader: "bg-indigo-50/70 border-indigo-100",
     panelBorder: "border-indigo-200",
   },
@@ -100,19 +100,19 @@ function StatCard({
   return (
     <div
       className={cn(
-        "min-h-[100px] rounded-xl border border-slate-100 bg-white shadow-sm border-r-4 px-4 py-3.5",
+        "min-h-[100px] rounded-xl border border-slate-100 bg-white shadow-sm px-4 py-3.5",
         accent
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-slate-500">{label}</p>
+          <p className="text-xs font-medium text-slate-500">{label}</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 leading-none">
             {formatNumber(value)}
           </p>
-          <p className="mt-1.5 text-[11px] text-slate-400 truncate">{hint}</p>
+          <p className="mt-1.5 text-xs text-slate-500 truncate">{hint}</p>
         </div>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[#2563EB]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-primary">
           <Icon className="h-4 w-4" aria-hidden />
         </div>
       </div>
@@ -142,7 +142,7 @@ function UnitCard({
     >
       <span
         className={cn(
-          "inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-[11px] font-bold tabular-nums ring-1",
+          "inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold tabular-nums ring-1",
           tone === "dept"
             ? "bg-sky-600 text-white ring-sky-600/20"
             : "bg-teal-600 text-white ring-teal-600/20"
@@ -154,7 +154,7 @@ function UnitCard({
         <p className="text-[13px] font-medium leading-snug text-slate-900">{name}</p>
         <p
           className={cn(
-            "mt-0.5 text-[10px] font-semibold tracking-[0.04em]",
+            "mt-0.5 text-xs font-semibold tracking-[0.04em]",
             tone === "dept" ? "text-sky-700" : "text-teal-700"
           )}
         >
@@ -168,7 +168,7 @@ function UnitCard({
         aria-label={`عرض ${name}`}
         className={cn(
           "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
           tone === "dept"
             ? "border-sky-200 text-sky-700 hover:bg-sky-100"
             : "border-teal-200 text-teal-700 hover:bg-teal-100"
@@ -211,16 +211,12 @@ function EntityDetailPanel({
         copy.panelBorder
       )}
     >
-      <span
-        className={cn("absolute inset-y-0 start-0 w-1", copy.accentBar)}
-        aria-hidden
-      />
       <div className={cn("border-b px-4 py-3.5 md:ps-6 md:px-5", copy.panelHeader)}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1.5">
             <span
               className={cn(
-                "inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1",
+                "inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ring-1",
                 copy.badge
               )}
             >
@@ -231,14 +227,14 @@ function EntityDetailPanel({
             </h3>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs text-sky-800">
               <Network className="h-3.5 w-3.5 text-sky-600" aria-hidden />
               <span className="tabular-nums font-semibold">
                 {formatNumber(deptCount)}
               </span>
               <span>أقسام</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] text-teal-800">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs text-teal-800">
               <GitBranch className="h-3.5 w-3.5 text-teal-600" aria-hidden />
               <span className="tabular-nums font-semibold">
                 {formatNumber(branchCount)}
@@ -263,7 +259,7 @@ function EntityDetailPanel({
                     <span className="h-2 w-2 rounded-full bg-sky-500" aria-hidden />
                     {copy.unitTitle}
                   </h4>
-                  <span className="text-[11px] tabular-nums font-semibold text-sky-700">
+                  <span className="text-xs tabular-nums font-semibold text-sky-700">
                     {formatNumber(deptCount)}
                   </span>
                 </div>
@@ -288,7 +284,7 @@ function EntityDetailPanel({
                     <span className="h-2 w-2 rounded-full bg-teal-500" aria-hidden />
                     الفروع
                   </h4>
-                  <span className="text-[11px] tabular-nums font-semibold text-teal-700">
+                  <span className="text-xs tabular-nums font-semibold text-teal-700">
                     {formatNumber(branchCount)}
                   </span>
                 </div>
@@ -358,18 +354,18 @@ function EntityPanel({
     <div className="space-y-3">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
           aria-hidden
         />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={copy.searchPlaceholder}
-          className="h-10 rounded-xl border-slate-200 bg-white pr-9 text-sm shadow-none focus-visible:ring-[#2563EB]/25"
+          className="h-10 rounded-xl border-slate-200 bg-white pr-9 text-sm shadow-none focus-visible:ring-primary/25"
         />
       </div>
 
-      <p className="text-[11px] text-slate-400">
+      <p className="text-xs text-slate-500">
         <span className="tabular-nums font-medium text-slate-600">
           {formatNumber(filtered.length)}
         </span>{" "}
@@ -424,8 +420,8 @@ function EntityPanel({
                         type="button"
                         onClick={() => setSelectedName(group.name)}
                         className={cn(
-                          "flex w-full items-start gap-2.5 px-3.5 py-3 text-right transition-colors border-r-[3px]",
-                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/30",
+                          "flex w-full items-start gap-2.5 px-3.5 py-3 text-right transition-colors ",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30",
                           active
                             ? copy.listActive
                             : "border-r-transparent hover:bg-slate-50"
@@ -443,14 +439,14 @@ function EntityPanel({
                             {group.name}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 ring-1 ring-sky-100">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-100">
                               <span className="tabular-nums font-semibold">
                                 {formatNumber(group.departments.length)}
                               </span>
                               أقسام
                             </span>
                             {group.branches.length > 0 ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-700 ring-1 ring-teal-100">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 text-xs font-medium text-teal-700 ring-1 ring-teal-100">
                                 <span className="tabular-nums font-semibold">
                                   {formatNumber(group.branches.length)}
                                 </span>
@@ -502,32 +498,32 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
           value={structure.colleges}
           hint="تبدأ باسم كلية"
           icon={School}
-          accent="border-r-blue-600"
+          accent="border-slate-200"
         />
         <StatCard
           label="المراكز"
           value={structure.centers}
           hint="تبدأ باسم مركز"
           icon={Building2}
-          accent="border-r-indigo-500"
+          accent="border-slate-200"
         />
         <StatCard
           label="الأقسام"
           value={structure.departments}
           hint="تحت الكليات والمراكز"
           icon={Network}
-          accent="border-r-sky-500"
+          accent="border-slate-200"
         />
         <StatCard
           label="الفروع"
           value={structure.branches}
           hint="تحت الكليات والمراكز"
           icon={GitBranch}
-          accent="border-r-teal-500"
+          accent="border-slate-200"
         />
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white px-4 py-3.5 sm:px-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -537,19 +533,19 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800 ring-1 ring-blue-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden />
                 كلية
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-indigo-800 ring-1 ring-indigo-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" aria-hidden />
                 مركز
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 ring-1 ring-sky-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden />
                 قسم
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal-500" aria-hidden />
                 فرع
               </span>
@@ -612,14 +608,14 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
                       key={name}
                       className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-3"
                     >
-                      <span className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-amber-600 px-1.5 text-[11px] font-bold tabular-nums text-white">
+                      <span className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-amber-600 px-1.5 text-xs font-bold tabular-nums text-white">
                         {formatNumber(index + 1)}
                       </span>
                       <div className="min-w-0 pt-0.5">
                         <p className="text-[13px] font-medium leading-snug text-slate-900">
                           {name}
                         </p>
-                        <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
+                        <p className="mt-0.5 text-xs font-semibold text-amber-700">
                           تشكيل آخر
                         </p>
                       </div>

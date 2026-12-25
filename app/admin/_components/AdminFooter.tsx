@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function AdminFooter({ wide = false }: { wide?: boolean }) {
   return (
-    <footer className="border-t border-gray-200 bg-white/80 backdrop-blur-sm flex-shrink-0 print:hidden">
+    <footer className="border-t border-slate-200 bg-white/80 backdrop-blur-sm flex-shrink-0 print:hidden">
       <div
         className={cn(
           "mx-auto py-3",
@@ -13,7 +13,7 @@ export function AdminFooter({ wide = false }: { wide?: boolean }) {
         )}
       >        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+            <GraduationCap className="h-3.5 w-3.5 text-primary" />
             <span>واحة الباحث — جامعة البصرة · لوحة الإدارة</span>
           </div>
           <div>© {new Date().getFullYear()} جميع الحقوق محفوظة</div>

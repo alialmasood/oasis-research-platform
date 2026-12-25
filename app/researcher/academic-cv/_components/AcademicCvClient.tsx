@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, notify } from "@/components/ui/feedback";
 import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ const degreeLabels: Record<string, string> = {
 
 function formatShortDate(date: Date | string) {
   const d = new Date(date);
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString("ar-IQ-u-nu-latn", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -58,18 +59,18 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
         : await createAcademicDegree(formData);
 
       if (result.success) {
-        alert(result.message); // Temporary - replace with proper toast
+        notify(result.message);
         handleCloseDialog();
         // Refresh data
         window.location.reload();
       } else {
-        alert(result.message); // Temporary - replace with proper toast
+        notify(result.message);
       }
     });
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الشهادة العلمية؟")) {
+    if (!(await confirmDialog("هل أنت متأكد من حذف هذه الشهادة العلمية؟"))) {
       return;
     }
 
@@ -77,11 +78,11 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
       const result = await deleteAcademicDegree(id);
 
       if (result.success) {
-        alert(result.message); // Temporary - replace with proper toast
+        notify(result.message);
         // Refresh data
         window.location.reload();
       } else {
-        alert(result.message); // Temporary - replace with proper toast
+        notify(result.message);
       }
     });
   };
@@ -231,10 +232,10 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
       {/* Header */}
       <div className="flex items-start md:items-center justify-between gap-2 flex-wrap">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-gray-900 truncate">
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">
             السيرة العلمية
           </h1>
-          <p className="text-[11px] md:text-sm text-slate-500 mt-0.5 md:mt-1 line-clamp-1">
+          <p className="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1 line-clamp-1">
             إدارة الشهادات العلمية والمؤهلات الأكاديمية
           </p>
         </div>
@@ -245,7 +246,7 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
                 onClick={handleExportPDF}
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-10 px-2.5 md:px-4 text-[11px] md:text-sm flex-1 md:flex-none"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-10 px-2.5 md:px-4 text-xs md:text-sm flex-1 md:flex-none"
               >
                 <FileText className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
                 <span className="md:hidden">PDF</span>
@@ -255,7 +256,7 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
                 onClick={handleExportExcel}
                 variant="outline"
                 size="sm"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-10 px-2.5 md:px-4 text-[11px] md:text-sm flex-1 md:flex-none"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 md:h-10 px-2.5 md:px-4 text-xs md:text-sm flex-1 md:flex-none"
               >
                 <Download className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
                 <span className="md:hidden">Excel</span>
@@ -266,7 +267,7 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
           <Button
             onClick={() => handleOpenDialog()}
             size="sm"
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 md:h-10 px-2.5 md:px-4 text-[11px] md:text-sm flex-1 md:flex-none"
+            className="bg-primary hover:bg-blue-700 text-white h-8 md:h-10 px-2.5 md:px-4 text-xs md:text-sm flex-1 md:flex-none"
           >
             <Plus className="h-3.5 w-3.5 md:h-4 md:w-4 ml-1 md:ml-2" />
             <span className="md:hidden">إضافة</span>
@@ -285,10 +286,10 @@ export function AcademicCvClient({ initialDegrees }: AcademicCvClientProps) {
           onActionClick={() => handleOpenDialog()}
         />
       ) : (
-        <Card className="border-slate-100 bg-white shadow-sm md:shadow-lg rounded-xl md:rounded-xl gap-0 overflow-hidden">
+        <Card className="border-slate-100 bg-white shadow-sm md:shadow-sm rounded-xl md:rounded-xl gap-0 overflow-hidden">
           <CardHeader className="p-3 md:p-6 pb-2.5 md:pb-4">
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between md:flex-wrap md:gap-4 md:mb-4">
-              <CardTitle className="text-sm md:text-lg font-semibold text-gray-900">
+              <CardTitle className="text-sm md:text-lg font-semibold text-slate-900">
                 الشهادات العلمية
               </CardTitle>
               <div className="grid grid-cols-3 md:flex md:items-center gap-1.5 md:gap-2">

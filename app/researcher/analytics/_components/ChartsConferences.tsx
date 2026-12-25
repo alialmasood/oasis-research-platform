@@ -36,7 +36,7 @@ export function ChartsConferences({ data }: ChartsConferencesProps) {
     return (
       <>
         <div className="md:hidden rounded-xl border border-slate-100 bg-white shadow-sm h-[168px]" />
-        <div className="hidden md:block rounded-2xl border border-slate-100 bg-white shadow-lg h-[280px]" />
+        <div className="hidden md:block rounded-xl border border-slate-100 bg-white shadow-sm h-[280px]" />
       </>
     );
   }
@@ -50,9 +50,9 @@ export function ChartsConferences({ data }: ChartsConferencesProps) {
           </div>
           <div>
             <p className="text-xs md:text-sm font-medium text-slate-700">لم يتم تسجيل مشاركات في هذه الفترة.</p>
-            <p className="text-[10px] md:text-xs text-slate-500 mt-1">ابدأ بإضافة مؤتمر جديد لتظهر البيانات هنا.</p>
+            <p className="text-xs text-slate-500 mt-1">ابدأ بإضافة مؤتمر جديد لتظهر البيانات هنا.</p>
           </div>
-          <Button asChild size="sm" className="mt-1 h-8 text-[10px] md:text-sm md:h-9">
+          <Button asChild size="sm" className="mt-1 h-8 text-xs md:text-sm md:h-9">
             <Link href="/researcher/activities/conferences?add=1">إضافة مؤتمر</Link>
           </Button>
         </div>
@@ -90,7 +90,7 @@ export function ChartsConferences({ data }: ChartsConferencesProps) {
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="text-[10px] md:text-sm text-slate-500 h-full flex items-center justify-center">
+                <div className="text-xs md:text-sm text-slate-500 h-full flex items-center justify-center">
                   لا يتوفر تصنيف محلي/عالمي.
                 </div>
               )}
@@ -114,7 +114,7 @@ export function ChartsConferences({ data }: ChartsConferencesProps) {
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="text-[10px] md:text-sm text-slate-500 h-full flex items-center justify-center">
+                <div className="text-xs md:text-sm text-slate-500 h-full flex items-center justify-center">
                   لا تتوفر أنواع المشاركة.
                 </div>
               )}

@@ -267,12 +267,9 @@ export function AnalyticsDashboardClient() {
         <BarChart3 className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
+        <h1 className="text-lg md:text-2xl font-bold text-navy">
           تحليلات البحث العلمية
         </h1>
-        <p className="text-[11px] text-slate-500" dir="ltr" style={{ textAlign: "right" }}>
-          Research Analytics
-        </p>
       </div>
     </div>
   );
@@ -314,7 +311,7 @@ export function AnalyticsDashboardClient() {
     oasisPreview.citations != null && knownTotal > 0 ? oasisPreview.citations / knownTotal : null;
 
   const tabTriggerClass = cn(
-    "min-h-11 flex-1 flex-col gap-0.5 rounded-lg px-1.5 py-2 text-[10px] font-medium touch-manipulation",
+    "min-h-11 flex-1 flex-col gap-0.5 rounded-lg px-1.5 py-2 text-xs font-medium touch-manipulation",
     "sm:min-h-0 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm",
     "data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm"
   );

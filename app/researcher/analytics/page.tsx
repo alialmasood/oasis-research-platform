@@ -78,7 +78,7 @@ export default async function ResearcherAnalyticsPage({
     <div className="space-y-3 md:space-y-6 overflow-x-hidden">
       <div className="flex items-start justify-between gap-2 md:gap-4">
         <div className="space-y-0.5 md:space-y-1 min-w-0">
-          <h1 className="text-base md:text-2xl font-semibold text-slate-900 leading-snug">
+          <h1 className="text-lg md:text-2xl font-bold text-navy leading-snug">
             التحليلات الزمنية
           </h1>
           <p className="hidden md:block text-sm text-slate-500">

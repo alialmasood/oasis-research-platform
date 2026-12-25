@@ -77,11 +77,11 @@ export function NearDuplicatesPanel({ works }: { works: WorkItem[] }) {
           <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800 tabular-nums">
             {fmtNum(pairs.length)}
           </Badge>
-          <span className="hidden text-[11px] text-slate-500 sm:inline">
+          <span className="hidden text-xs text-slate-500 sm:inline">
             للمراجعة فقط · بلا دمج أو حذف تلقائي
           </span>
         </div>
-        {open ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+        {open ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
       </button>
 
       {open ? (
@@ -96,7 +96,7 @@ export function NearDuplicatesPanel({ works }: { works: WorkItem[] }) {
                   <Badge
                     key={e}
                     variant="outline"
-                    className="border-amber-200/80 bg-white text-[10px] text-amber-900"
+                    className="border-amber-200/80 bg-white text-xs text-amber-900"
                   >
                     {e}
                   </Badge>
@@ -108,7 +108,7 @@ export function NearDuplicatesPanel({ works }: { works: WorkItem[] }) {
                     <p className="line-clamp-2 text-xs font-medium text-slate-900" dir="auto">
                       {w.title}
                     </p>
-                    <p className="mt-1 text-[10px] text-slate-500" dir="ltr">
+                    <p className="mt-1 text-xs text-slate-500" dir="ltr">
                       {yearLabel(w.year)}
                       {w.doi ? ` · ${w.doi}` : ""}
                       {" · "}

@@ -26,7 +26,7 @@ export function EmptyState({
       <div className="mb-4 rounded-full bg-blue-50 p-4">
         <Icon className="h-8 w-8 text-blue-600" />
       </div>
-      <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
+      <h3 className="text-lg font-semibold text-slate-900 mb-2">{title}</h3>
       <p className="text-sm text-slate-500 mb-6 max-w-md">{description}</p>
       {actionHref ? (
         <Link href={actionHref}>

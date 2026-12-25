@@ -49,9 +49,9 @@ function getPrismaClient(): PrismaClient {
     return cached;
   }
   const client = createPrismaClient();
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = client;
-  }
+  // يُخزَّن في كل البيئات: الـ Proxy أدناه يمرّ من هنا مع كل وصول، ومن دون التخزين
+  // كان الإنتاج ينشئ PrismaClient جديداً لكل استعلام.
+  globalForPrisma.prisma = client;
   return client;
 }
 

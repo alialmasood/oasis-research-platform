@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/feedback";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Toast } from "@/components/ui/toast";
+import {
+  extractGoogleScholarUserId,
+  extractOrcid,
+  extractScopusAuthorId,
+} from "@/lib/research/externalProfileMetrics";
 import {
   Link as LinkIcon,
   Plus,
@@ -123,6 +129,22 @@ const LINK_FIELDS: LinkFieldDef[] = [
   },
 ];
 
+/** روابط محفوظة لا يمكن استخراج معرّف الباحث منها، فلن تعمل في تحليلات البحث. */
+function unreadableLinkLabels(data: ResearcherLinksData): string[] {
+  const checks: Array<[string, string | null | undefined, string | null]> = [
+    ["ORCID", data.orcid, extractOrcid(data.orcid)],
+    ["Scopus", data.scopus, extractScopusAuthorId(data.scopus)],
+    [
+      "Google Scholar",
+      data.googleScholar,
+      extractGoogleScholarUserId(data.googleScholar),
+    ],
+  ];
+  return checks
+    .filter(([, raw, id]) => raw?.trim() && !id)
+    .map(([label]) => label);
+}
+
 const ACADEMIC_FIELDS = LINK_FIELDS.filter((f) => f.group === "academic");
 const ADDITIONAL_FIELDS = LINK_FIELDS.filter((f) => f.group === "additional");
 
@@ -142,7 +164,7 @@ const emptyLinks = (): ResearcherLinksData => ({
 const cardShell = "rounded-xl border border-slate-200/70 bg-white shadow-sm";
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200";
-const inputClass = `h-8 md:h-10 rounded-lg border-slate-200 text-[10px] md:text-sm text-left placeholder:text-slate-400/80 ${focusRing}`;
+const inputClass = `h-8 md:h-10 rounded-lg border-slate-200 text-xs md:text-sm text-left placeholder:text-slate-400/80 ${focusRing}`;
 const thinScroll =
   "[scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/40";
 
@@ -193,12 +215,12 @@ function LinkCard({
               </p>
             </div>
             <ExternalLink
-              className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0 text-slate-400 mt-0.5 md:mt-0"
+              className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0 text-slate-500 mt-0.5 md:mt-0"
               aria-hidden
             />
           </div>
           <p
-            className="md:hidden text-[10px] text-slate-500 truncate leading-snug"
+            className="md:hidden text-xs text-slate-500 truncate leading-snug"
             dir="ltr"
             title={url}
           >
@@ -212,7 +234,7 @@ function LinkCard({
             size="sm"
             disabled={busy}
             onClick={onEdit}
-            className={`h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-blue-700 ${focusRing}`}
+            className={`h-7 px-2 text-xs md:text-xs gap-1 text-slate-600 hover:text-blue-700 ${focusRing}`}
             aria-label={`تعديل ${title}`}
           >
             <Pencil className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -224,7 +246,7 @@ function LinkCard({
             size="sm"
             disabled={busy}
             onClick={onDelete}
-            className={`h-7 px-2 text-[11px] md:text-xs gap-1 text-slate-600 hover:text-rose-700 ${focusRing}`}
+            className={`h-7 px-2 text-xs md:text-xs gap-1 text-slate-600 hover:text-rose-700 ${focusRing}`}
             aria-label={`حذف ${title}`}
           >
             <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5" />
@@ -250,9 +272,9 @@ function FieldBlock({
     <div className="space-y-1 md:space-y-1.5 min-w-0">
       <Label
         htmlFor={field.key}
-        className="text-[11px] md:text-sm font-medium text-slate-700 flex items-center gap-1.5 md:gap-2"
+        className="text-xs md:text-sm font-medium text-slate-700 flex items-center gap-1.5 md:gap-2"
       >
-        <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 text-slate-400 shrink-0" aria-hidden />
+        <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 text-slate-500 shrink-0" aria-hidden />
         <span className="md:hidden truncate">{field.displayLabel}</span>
         <span className="hidden md:inline truncate">{field.label}</span>
       </Label>
@@ -321,10 +343,18 @@ export function LinksPageClient() {
       const err = await res.json().catch(() => ({}));
       throw new Error(err?.error ?? "فشل في حفظ الروابط");
     }
-    const data = await res.json();
+    const data = (await res.json()) as ResearcherLinksData;
     setLinks(data);
-    showToast(successMessage);
-    return data as ResearcherLinksData;
+    const unreadable = unreadableLinkLabels(data);
+    if (unreadable.length > 0) {
+      showToast(
+        `حُفظت الروابط، لكن رابط ${unreadable.join(" و")} ليس رابط ملف باحث ولن تُجلب بياناته. تحقق منه.`,
+        "error"
+      );
+    } else {
+      showToast(successMessage);
+    }
+    return data;
   };
 
   const openManage = () => {
@@ -365,7 +395,7 @@ export function LinksPageClient() {
 
   const handleDeleteField = async (key: LinkFieldKey, title: string) => {
     if (!links?.[key]?.trim()) return;
-    if (!confirm(`حذف رابط ${title}؟`)) return;
+    if (!(await confirmDialog(`حذف رابط ${title}؟`))) return;
     setActionBusy(true);
     try {
       const base = { ...(links ?? emptyLinks()) };
@@ -386,7 +416,7 @@ export function LinksPageClient() {
   const handleDeleteOther = async (index: number, title: string) => {
     const list = Array.isArray(links?.otherLinks) ? [...links.otherLinks] : [];
     if (!list[index]) return;
-    if (!confirm(`حذف رابط ${title}؟`)) return;
+    if (!(await confirmDialog(`حذف رابط ${title}؟`))) return;
     setActionBusy(true);
     try {
       const nextOthers = list.filter((_, i) => i !== index);
@@ -438,7 +468,7 @@ export function LinksPageClient() {
 
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-base md:text-2xl font-semibold text-slate-900 tracking-tight truncate">
+          <h1 className="text-lg md:text-2xl font-bold text-navy truncate">
             روابط الباحث
           </h1>
           <p className="hidden md:block text-[13px] text-slate-500 leading-relaxed max-w-2xl mt-1">
@@ -464,7 +494,7 @@ export function LinksPageClient() {
                 <LinkIcon className="h-4 w-4 text-blue-600" />
               </div>
               <h3 className="text-sm font-semibold text-slate-800">لا توجد روابط مسجّلة</h3>
-              <p className="mt-1 text-[10px] text-slate-500 max-w-xs leading-relaxed">
+              <p className="mt-1 text-xs text-slate-500 max-w-xs leading-relaxed">
                 أضف روابط حساباتك البحثية لعرضها هنا.
               </p>
               <Button
@@ -538,14 +568,14 @@ export function LinksPageClient() {
       <Dialog open={manageOpen} onOpenChange={(open) => !open && closeManage()}>
         <DialogContent
           showCloseButton={false}
-          className="max-w-[calc(100%-1.5rem)] sm:max-w-2xl p-0 gap-0 overflow-hidden flex flex-col max-h-[85vh] rounded-xl border-slate-200/70 shadow-lg"
+          className="max-w-[calc(100%-1.5rem)] sm:max-w-2xl p-0 gap-0 overflow-hidden flex flex-col max-h-[85vh] rounded-xl border-slate-200/70 shadow-sm"
           dir="rtl"
         >
           <button
             type="button"
             onClick={closeManage}
             aria-label="إغلاق"
-            className={`absolute top-3 start-3 md:top-3.5 md:start-3.5 z-10 inline-flex h-7 w-7 md:h-8 md:w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 ${focusRing}`}
+            className={`absolute top-3 start-3 md:top-3.5 md:start-3.5 z-10 inline-flex h-7 w-7 md:h-8 md:w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-600 ${focusRing}`}
           >
             <X className="h-3.5 w-3.5 md:h-4 md:w-4" />
           </button>
@@ -560,10 +590,10 @@ export function LinksPageClient() {
             </DialogDescription>
             {/* موبايل: إرشاد عملي */}
             <div className="md:hidden rounded-lg border border-blue-100 bg-blue-50/70 px-2.5 py-2 text-right space-y-1">
-              <p className="text-[11px] font-medium text-blue-800 leading-snug">
+              <p className="text-xs font-medium text-blue-800 leading-snug">
                 افتح ملفك على المنصة ← انسخ الرابط ← الصقه في الحقل المناسب
               </p>
-              <p className="text-[10px] text-blue-700/80 leading-snug">
+              <p className="text-xs text-blue-700/80 leading-snug">
                 اترك ما لا تملكه فارغاً؛ لن يظهر في صفحتك. استخدم الرابط الكامل الذي يبدأ بـ https://
               </p>
             </div>
@@ -579,10 +609,10 @@ export function LinksPageClient() {
               <section className="space-y-2 md:space-y-3">
                 <div className="space-y-0.5">
                   <h3 className="text-xs md:text-sm font-semibold text-slate-800">الروابط الأكاديمية</h3>
-                  <p className="md:hidden text-[10px] text-slate-500 leading-snug">
+                  <p className="md:hidden text-xs text-slate-500 leading-snug">
                     Scholar · ResearchGate · Scopus · ORCID وغيرها للظهور في سيرتك
                   </p>
-                  <p className="hidden md:block text-[11px] text-slate-400">
+                  <p className="hidden md:block text-xs text-slate-500">
                     الحسابات الأساسية المستخدمة في الفهرسة والاستشهادات.
                   </p>
                 </div>
@@ -603,10 +633,10 @@ export function LinksPageClient() {
               <div className="border-t border-slate-100 pt-3 md:pt-4 space-y-2 md:space-y-3">
                 <div className="space-y-0.5">
                   <h3 className="text-xs md:text-sm font-semibold text-slate-800">الروابط الإضافية</h3>
-                  <p className="md:hidden text-[10px] text-slate-500 leading-snug">
+                  <p className="md:hidden text-xs text-slate-500 leading-snug">
                     LinkedIn والموقع الشخصي وروابط مهنية اختيارية
                   </p>
-                  <p className="hidden md:block text-[11px] text-slate-400">
+                  <p className="hidden md:block text-xs text-slate-500">
                     روابط مهنية أو شخصية اختيارية.
                   </p>
                 </div>
@@ -626,8 +656,8 @@ export function LinksPageClient() {
                 <div className="space-y-2 md:space-y-2.5 pt-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] md:text-sm font-medium text-slate-700">روابط أخرى</p>
-                      <p className="md:hidden text-[10px] text-slate-500 leading-snug">
+                      <p className="text-xs md:text-sm font-medium text-slate-700">روابط أخرى</p>
+                      <p className="md:hidden text-xs text-slate-500 leading-snug">
                         أضف اسماً ورابطاً لأي منصة غير مدرجة أعلاه
                       </p>
                     </div>
@@ -636,7 +666,7 @@ export function LinksPageClient() {
                       variant="outline"
                       size="sm"
                       onClick={addOtherRow}
-                      className={`h-7 md:h-8 rounded-lg px-2 md:px-2.5 text-[10px] md:text-xs border-slate-200 shrink-0 ${focusRing}`}
+                      className={`h-7 md:h-8 rounded-lg px-2 md:px-2.5 text-xs md:text-xs border-slate-200 shrink-0 ${focusRing}`}
                     >
                       <Plus className="h-3 w-3 md:h-3.5 md:w-3.5 ml-1" />
                       إضافة
@@ -652,7 +682,7 @@ export function LinksPageClient() {
                           placeholder="اسم الرابط (مثال: Academia)"
                           value={row.label}
                           onChange={(e) => updateOtherRow(i, "label", e.target.value)}
-                          className={`h-8 md:h-10 rounded-lg border-slate-200 text-[11px] md:text-sm placeholder:text-slate-400/80 w-full md:w-[38%] shrink-0 ${focusRing}`}
+                          className={`h-8 md:h-10 rounded-lg border-slate-200 text-xs md:text-sm placeholder:text-slate-400/80 w-full md:w-[38%] shrink-0 ${focusRing}`}
                           aria-label={`اسم الرابط الإضافي ${i + 1}`}
                         />
                         <div className="flex items-center gap-1.5 md:gap-2 min-w-0 flex-1">
@@ -666,7 +696,7 @@ export function LinksPageClient() {
                             autoCapitalize="off"
                             autoCorrect="off"
                             spellCheck={false}
-                            className={`h-8 md:h-10 rounded-lg border-slate-200 text-[11px] md:text-sm text-left placeholder:text-slate-400/80 flex-1 min-w-0 ${focusRing}`}
+                            className={`h-8 md:h-10 rounded-lg border-slate-200 text-xs md:text-sm text-left placeholder:text-slate-400/80 flex-1 min-w-0 ${focusRing}`}
                             aria-label={`رابط إضافي ${i + 1}`}
                           />
                           <Button
@@ -674,7 +704,7 @@ export function LinksPageClient() {
                             variant="ghost"
                             size="icon"
                             onClick={() => removeOtherRow(i)}
-                            className={`h-8 w-8 md:h-9 md:w-9 shrink-0 text-slate-400 hover:text-rose-600 ${focusRing}`}
+                            className={`h-8 w-8 md:h-9 md:w-9 shrink-0 text-slate-500 hover:text-rose-600 ${focusRing}`}
                             aria-label={`حذف الرابط الإضافي ${i + 1}`}
                           >
                             <X className="h-3.5 w-3.5 md:h-4 md:w-4" />

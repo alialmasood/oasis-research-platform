@@ -28,20 +28,20 @@ const cards: Array<{
   iconColor: string;
   suffix?: string;
 }> = [
-  { key: "total", label: "إجمالي البحوث", icon: BookOpen, border: "border-r-blue-600", iconBg: "bg-blue-600/10", iconColor: "text-blue-600" },
-  { key: "planned", label: "مخططة", icon: ClipboardList, border: "border-r-indigo-600", iconBg: "bg-indigo-600/10", iconColor: "text-indigo-600" },
-  { key: "unplanned", label: "غير مخططة", icon: ClipboardX, border: "border-r-slate-500", iconBg: "bg-slate-500/10", iconColor: "text-slate-600" },
-  { key: "completed", label: "منجزة", icon: CheckCircle2, border: "border-r-emerald-600", iconBg: "bg-emerald-600/10", iconColor: "text-emerald-600" },
-  { key: "inProgress", label: "غير منجزة", icon: Loader2, border: "border-r-amber-600", iconBg: "bg-amber-600/10", iconColor: "text-amber-600" },
-  { key: "published", label: "منشورة", icon: FileEdit, border: "border-r-purple-600", iconBg: "bg-purple-600/10", iconColor: "text-purple-600" },
-  { key: "unpublished", label: "غير منشورة", icon: FileX, border: "border-r-rose-600", iconBg: "bg-rose-600/10", iconColor: "text-rose-600" },
-  { key: "international", label: "عالمية", icon: Globe, border: "border-r-sky-600", iconBg: "bg-sky-600/10", iconColor: "text-sky-600" },
-  { key: "local", label: "محلية", icon: MapPin, border: "border-r-orange-600", iconBg: "bg-orange-600/10", iconColor: "text-orange-600" },
-  { key: "individual", label: "فردية", icon: User, border: "border-r-violet-600", iconBg: "bg-violet-600/10", iconColor: "text-violet-600" },
-  { key: "scopus", label: "سكوبس", icon: Database, border: "border-r-cyan-600", iconBg: "bg-cyan-600/10", iconColor: "text-cyan-600" },
-  { key: "isi", label: "ISI / Thomson", icon: Database, border: "border-r-teal-600", iconBg: "bg-teal-600/10", iconColor: "text-teal-600" },
-  { key: "researchersWithResearch", label: "باحثون نشطون", icon: Users, border: "border-r-blue-800", iconBg: "bg-blue-800/10", iconColor: "text-blue-800" },
-  { key: "avgProgressInProgress", label: "متوسط التقدّم", icon: Percent, border: "border-r-slate-600", iconBg: "bg-slate-600/10", iconColor: "text-slate-600", suffix: "%" },
+  { key: "total", label: "إجمالي البحوث", icon: BookOpen, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "planned", label: "مخططة", icon: ClipboardList, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "unplanned", label: "غير مخططة", icon: ClipboardX, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-slate-600" },
+  { key: "completed", label: "منجزة", icon: CheckCircle2, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "inProgress", label: "غير منجزة", icon: Loader2, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "published", label: "منشورة", icon: FileEdit, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "unpublished", label: "غير منشورة", icon: FileX, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "international", label: "عالمية", icon: Globe, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "local", label: "محلية", icon: MapPin, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "individual", label: "فردية", icon: User, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "scopus", label: "سكوبس", icon: Database, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "isi", label: "ISI / Thomson", icon: Database, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  { key: "researchersWithResearch", label: "باحثون نشطون", icon: Users, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-blue-800" },
+  { key: "avgProgressInProgress", label: "متوسط التقدّم", icon: Percent, border: "border-slate-200", iconBg: "bg-blue-50", iconColor: "text-slate-600", suffix: "%" },
 ];
 
 interface ResearchStatsCardsProps {
@@ -71,7 +71,7 @@ export function ResearchStatsCards({ stats, hiddenKeys = [] }: ResearchStatsCard
         {visibleCards.map(({ key, label, icon: Icon, border, iconBg, iconColor, suffix }) => (
           <Card
             key={key}
-            className={`border border-slate-100 bg-white shadow-lg border-r-4 min-h-[92px] ${border}`}
+            className={`py-0 gap-0 border border-slate-100 bg-white shadow-sm min-h-[92px] ${border}`}
           >
             <CardContent className="p-3">
               <div className="flex items-start justify-between gap-1">
@@ -83,7 +83,7 @@ export function ResearchStatsCards({ stats, hiddenKeys = [] }: ResearchStatsCard
                   {suffix ?? ""}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2 leading-tight">{label}</p>
+              <p className="text-xs text-slate-500 mt-2 leading-tight">{label}</p>
             </CardContent>
           </Card>
         ))}

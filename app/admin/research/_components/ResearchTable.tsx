@@ -38,7 +38,7 @@ interface ResearchTableProps {
 }
 
 function StatusBadge({ status, label }: { status: string; label: string }) {
-  const cls = "text-[10px] px-1.5 py-0 font-medium";
+  const cls = "text-xs px-1.5 py-0 font-medium";
   if (status === "COMPLETED") {
     return (
       <Badge className={cn("bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50", cls)}>
@@ -54,7 +54,7 @@ function StatusBadge({ status, label }: { status: string; label: string }) {
 }
 
 function PublishBadge({ status, label }: { status: string | null; label: string | null }) {
-  const cls = "text-[10px] px-1.5 py-0 font-medium";
+  const cls = "text-xs px-1.5 py-0 font-medium";
   if (status === "PUBLISHED") {
     return (
       <Badge className={cn("bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50", cls)}>
@@ -76,10 +76,10 @@ function ProgressCell({ percent, status }: { percent: number | null; status: str
   const value = percent ?? 0;
   return (
     <div className="flex flex-col gap-0.5 min-w-[52px]">
-      <span className="text-[10px] font-medium text-slate-600 tabular-nums" dir="ltr">{value}%</span>
+      <span className="text-xs font-medium text-slate-600 tabular-nums" dir="ltr">{value}%</span>
       <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
         <div
-          className="h-full rounded-full bg-[#2563EB] transition-all"
+          className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
         />
       </div>
@@ -111,7 +111,7 @@ function ResearchDetailDialog({
     {
       label: "الباحث",
       value: (
-        <Link href={`/admin/faculty/${item.researcher.id}`} className="text-[#2563EB] hover:underline">
+        <Link href={`/admin/faculty/${item.researcher.id}`} className="text-primary hover:underline">
           {item.researcher.displayName}
         </Link>
       ),
@@ -161,7 +161,7 @@ function ResearchDetailDialog({
             href={item.researchUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-[#2563EB] hover:underline mt-2"
+            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-2"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             رابط البحث
@@ -214,7 +214,7 @@ export function ResearchTable({
 
   return (
     <>
-      <div className="rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <Table className="w-full table-fixed text-xs min-w-[1100px]">
             <colgroup>
@@ -233,7 +233,7 @@ export function ResearchTable({
               <col className="w-[44px]" />
             </colgroup>
             <TableHeader>
-              <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+              <TableRow className="bg-navy hover:bg-navy border-0">
                 <TableHead className="text-white font-semibold text-center px-1.5 py-2.5">#</TableHead>
                 <TableHead className="text-white font-semibold text-right px-2 py-2.5">الباحث</TableHead>
                 <TableHead className="text-white font-semibold text-right px-2 py-2.5">التشكيل</TableHead>
@@ -252,13 +252,13 @@ export function ResearchTable({
             <TableBody>
               {items.map((item, index) => (
                 <TableRow key={item.id} className="hover:bg-slate-50/80 border-slate-100">
-                  <TableCell className="text-center text-slate-400 font-mono px-1.5 py-2 tabular-nums" dir="ltr">
+                  <TableCell className="text-center text-slate-500 font-mono px-1.5 py-2 tabular-nums" dir="ltr">
                     {formatNumber(rowOffset + index + 1)}
                   </TableCell>
                   <TableCell className="px-2 py-2">
                     <Link
                       href={`/admin/faculty/${item.researcher.id}`}
-                      className="font-medium text-[#2563EB] hover:underline line-clamp-2 leading-snug"
+                      className="font-medium text-primary hover:underline line-clamp-2 leading-snug"
                       title={item.researcher.displayName}
                     >
                       {item.researcher.displayName}
@@ -300,7 +300,7 @@ export function ResearchTable({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 w-7 p-0 text-[#2563EB] hover:bg-[#2563EB]/10"
+                      className="h-7 w-7 p-0 text-primary hover:bg-primary/10"
                       onClick={() => setDetailItem(item)}
                       title="عرض التفاصيل"
                     >
@@ -328,7 +328,7 @@ export function ResearchTable({
 
 function QuartileBadge({ quartile }: { quartile: string | null }) {
   if (!quartile) {
-    return <span className="text-slate-400">—</span>;
+    return <span className="text-slate-500">—</span>;
   }
   const colors: Record<string, string> = {
     Q1: "bg-emerald-100 text-emerald-800",
@@ -339,7 +339,7 @@ function QuartileBadge({ quartile }: { quartile: string | null }) {
   return (
     <span
       className={cn(
-        "inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+        "inline-flex rounded px-1.5 py-0.5 text-xs font-bold tabular-nums",
         colors[quartile] ?? "bg-slate-100 text-slate-700"
       )}
       dir="ltr"
@@ -365,7 +365,7 @@ function ScopusResearchTableBody({
   onViewDetail: (item: AdminResearchItem) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-lg">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-sm">
       <ul className="divide-y divide-slate-100 sm:hidden">
         {items.map((item, index) => (
           <li key={item.id} className="px-3 py-2.5">
@@ -373,13 +373,13 @@ function ScopusResearchTableBody({
               <p className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-slate-800">
                 {item.title}
               </p>
-              <span className="shrink-0 text-[11px] tabular-nums text-slate-400" dir="ltr">
+              <span className="shrink-0 text-xs tabular-nums text-slate-500" dir="ltr">
                 {formatNumber(rowOffset + index + 1)}
               </span>
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <QuartileBadge quartile={item.scopusQuartile} />
-              <span className="text-[11px] tabular-nums text-slate-500" dir="ltr">
+              <span className="text-xs tabular-nums text-slate-500" dir="ltr">
                 {formatNumber(item.year)}
               </span>
               <PublishBadge status={item.publishStatus} label={item.publishStatusLabel} />
@@ -387,14 +387,14 @@ function ScopusResearchTableBody({
             </div>
             <Link
               href={`/admin/faculty/${item.researcher.id}`}
-              className="mt-1.5 block text-xs font-medium text-[#2563EB]"
+              className="mt-1.5 block text-xs font-medium text-primary"
             >
               {item.researcher.displayName}
             </Link>
-            <p className="mt-0.5 text-[11px] text-slate-500">{item.researcher.entity ?? "—"}</p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-500">{item.publisher ?? "—"}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{item.researcher.entity ?? "—"}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500">{item.publisher ?? "—"}</p>
             {item.doi ? (
-              <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400" dir="ltr">
+              <p className="mt-0.5 truncate font-mono text-xs text-slate-500" dir="ltr">
                 {item.doi}
               </p>
             ) : null}
@@ -405,7 +405,7 @@ function ScopusResearchTableBody({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-[#2563EB] hover:bg-[#2563EB]/10"
+                className="h-7 px-2 text-primary hover:bg-primary/10"
                 onClick={() => onViewDetail(item)}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -418,7 +418,7 @@ function ScopusResearchTableBody({
       <div className="hidden overflow-x-auto sm:block">
         <Table className="w-full table-fixed text-xs min-w-[1280px]">
           <TableHeader>
-            <TableRow className="bg-[#1e3a8a] hover:bg-[#1e3a8a] border-0">
+            <TableRow className="bg-navy hover:bg-navy border-0">
               <TableHead className="text-white font-semibold text-center px-1.5 py-2.5 w-[36px]">#</TableHead>
               <TableHead className="text-white font-semibold text-right px-2 py-2.5">الباحث</TableHead>
               <TableHead className="text-white font-semibold text-right px-2 py-2.5">التشكيل</TableHead>
@@ -437,13 +437,13 @@ function ScopusResearchTableBody({
           <TableBody>
             {items.map((item, index) => (
               <TableRow key={item.id} className="hover:bg-slate-50/80 border-slate-100">
-                <TableCell className="text-center text-slate-400 px-1.5 py-2 tabular-nums" dir="ltr">
+                <TableCell className="text-center text-slate-500 px-1.5 py-2 tabular-nums" dir="ltr">
                   {formatNumber(rowOffset + index + 1)}
                 </TableCell>
                 <TableCell className="px-2 py-2">
                   <Link
                     href={`/admin/faculty/${item.researcher.id}`}
-                    className="font-medium text-[#2563EB] hover:underline line-clamp-2"
+                    className="font-medium text-primary hover:underline line-clamp-2"
                   >
                     {item.researcher.displayName}
                   </Link>
@@ -466,7 +466,7 @@ function ScopusResearchTableBody({
                 <TableCell className="text-slate-600 px-2 py-2 truncate" title={item.publisher ?? ""}>
                   {item.publisher ?? "—"}
                 </TableCell>
-                <TableCell className="text-slate-500 px-2 py-2 truncate font-mono text-[10px]" dir="ltr" title={item.doi ?? ""}>
+                <TableCell className="text-slate-500 px-2 py-2 truncate font-mono text-xs" dir="ltr" title={item.doi ?? ""}>
                   {item.doi ?? "—"}
                 </TableCell>
                 <TableCell className="text-center px-1.5 py-2">
@@ -482,7 +482,7 @@ function ScopusResearchTableBody({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 w-7 p-0 text-[#2563EB] hover:bg-[#2563EB]/10"
+                    className="h-7 w-7 p-0 text-primary hover:bg-primary/10"
                     onClick={() => onViewDetail(item)}
                   >
                     <Eye className="h-3.5 w-3.5" />

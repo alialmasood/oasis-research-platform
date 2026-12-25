@@ -22,7 +22,7 @@ export function ResearchSubNav() {
             className={cn(
               "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
               isActive
-                ? "bg-[#2563EB] text-white shadow-sm"
+                ? "bg-primary text-white shadow-sm"
                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             )}
           >

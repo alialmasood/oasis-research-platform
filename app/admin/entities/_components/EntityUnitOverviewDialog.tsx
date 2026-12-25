@@ -182,21 +182,21 @@ export function EntityUnitOverviewDialog({
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
               <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-3">
-                <p className="text-[10px] font-medium text-blue-700">الأساتذة المسجّلون</p>
+                <p className="text-xs font-medium text-blue-700">الأساتذة المسجّلون</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums text-blue-950">
                   <Users className="h-4 w-4 text-blue-600" aria-hidden />
                   {formatNumber(overview.professorsCount)}
                 </p>
               </div>
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-3">
-                <p className="text-[10px] font-medium text-indigo-700">الألقاب العلمية</p>
+                <p className="text-xs font-medium text-indigo-700">الألقاب العلمية</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums text-indigo-950">
                   <Award className="h-4 w-4 text-indigo-600" aria-hidden />
                   {formatNumber(overview.distinctTitlesCount)}
                 </p>
               </div>
               <div className="rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-3 col-span-2 md:col-span-1">
-                <p className="text-[10px] font-medium text-sky-700">متوسط اكتمال الملف</p>
+                <p className="text-xs font-medium text-sky-700">متوسط اكتمال الملف</p>
                 <p className="mt-1 text-xl font-bold tabular-nums text-sky-950">
                   {formatNumber(overview.averageCompletionPercent)}%
                 </p>
@@ -206,7 +206,7 @@ export function EntityUnitOverviewDialog({
                 />
               </div>
               <div className="rounded-xl border border-amber-100 bg-amber-50/70 px-3 py-3 col-span-2 md:col-span-1">
-                <p className="text-[10px] font-medium text-amber-800">نوع الوحدة</p>
+                <p className="text-xs font-medium text-amber-800">نوع الوحدة</p>
                 <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-amber-950">
                   <Network className="h-4 w-4 text-amber-700" aria-hidden />
                   {kindLabel}
@@ -246,13 +246,13 @@ export function EntityUnitOverviewDialog({
                         .join(" — ") || "التخصص غير مكتمل"}
                     </p>
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <span className="rounded-md bg-white px-2 py-1 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                      <span className="rounded-md bg-white px-2 py-1 text-xs text-slate-600 ring-1 ring-slate-200">
                         اكتمال الملف:{" "}
                         <span className="font-semibold tabular-nums text-slate-900">
                           {formatNumber(overview.topResearcher.profileCompletePercent)}%
                         </span>
                       </span>
-                      <span className="rounded-md bg-white px-2 py-1 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                      <span className="rounded-md bg-white px-2 py-1 text-xs text-slate-600 ring-1 ring-slate-200">
                         البحوث:{" "}
                         <span className="font-semibold tabular-nums text-slate-900">
                           {formatNumber(overview.topResearcher.researchCount)}
@@ -275,7 +275,7 @@ export function EntityUnitOverviewDialog({
                   {overview.titleStats.map((item) => (
                     <span
                       key={item.title}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50/80 px-2.5 py-1.5 text-[11px] text-indigo-900"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50/80 px-2.5 py-1.5 text-xs text-indigo-900"
                     >
                       <span className="font-medium">{item.title}</span>
                       <span className="tabular-nums font-bold text-indigo-700">
@@ -293,7 +293,7 @@ export function EntityUnitOverviewDialog({
                   <h3 className="text-[13px] font-semibold text-slate-900">
                     باحثو {kindLabel}
                   </h3>
-                  <span className="text-[11px] tabular-nums text-slate-400">
+                  <span className="text-xs tabular-nums text-slate-500">
                     {formatNumber(overview.researchers.length)}
                     {overview.professorsCount > overview.researchers.length
                       ? ` من ${formatNumber(overview.professorsCount)}`
@@ -317,7 +317,7 @@ export function EntityUnitOverviewDialog({
                             .filter(Boolean)
                             .join(" ")}
                         </p>
-                        <p className="text-[11px] leading-snug text-slate-500 line-clamp-2">
+                        <p className="text-xs leading-snug text-slate-500 line-clamp-2">
                           {[
                             member.generalSpecialization,
                             member.specificSpecialization,
@@ -326,8 +326,8 @@ export function EntityUnitOverviewDialog({
                             .join(" — ") || "التخصص غير مكتمل"}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <span className="text-[10px] text-slate-400">اكتمال الملف</span>
-                          <span className="text-[11px] font-semibold tabular-nums text-slate-800">
+                          <span className="text-xs text-slate-500">اكتمال الملف</span>
+                          <span className="text-xs font-semibold tabular-nums text-slate-800">
                             {formatNumber(member.profileCompletePercent)}%
                           </span>
                         </div>
