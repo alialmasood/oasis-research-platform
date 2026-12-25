@@ -5,6 +5,7 @@ import {
   BookOpen,
   Presentation,
   BarChart3,
+  Link2,
   Megaphone,
   Bell,
   type LucideIcon,
@@ -73,7 +74,18 @@ export const adminDataMenuItems: AdminDataNavEntry[] = [
     children: adminResearchSubMenuItems,
   },
   { href: "/admin/conferences", label: "المؤتمرات", icon: Presentation },
-  { href: "/admin/h-index", label: "H-Index", icon: BarChart3 },
+  {
+    href: "/admin/h-index",
+    label: "المؤشرات البحثية",
+    icon: BarChart3,
+    children: [
+      { href: "/admin/h-index", label: "نظرة عامة", exact: true },
+      { href: "/admin/h-index/scopus", label: "سكوبس" },
+      { href: "/admin/h-index/orcid", label: "أوركيد" },
+      { href: "/admin/h-index/scholar", label: "سكولار" },
+    ],
+  },
+  { href: "/admin/research-links", label: "الروابط البحثية", icon: Link2 },
 ];
 
 export const adminMobileMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
@@ -95,7 +107,11 @@ export const adminPageTitles: Record<string, string> = {
   "/admin/research/evaluation": "البحوث — تقييم وانجازات",
   "/admin/research/sync-status": "البحوث — مزامنة التحليلات",
   "/admin/conferences": "المؤتمرات",
-  "/admin/h-index": "H-Index",
+  "/admin/h-index": "المؤشرات البحثية",
+  "/admin/h-index/scopus": "المؤشرات البحثية — سكوبس",
+  "/admin/h-index/orcid": "المؤشرات البحثية — أوركيد",
+  "/admin/h-index/scholar": "المؤشرات البحثية — سكولار",
+  "/admin/research-links": "الروابط البحثية",
 };
 
 /** عنوان الصفحة من المسار */
@@ -106,6 +122,6 @@ export function getAdminPageTitle(pathname: string): string {
     .filter((p) => p !== "/admin/research")
     .find((path) => pathname.startsWith(path + "/"));
   if (match) return adminPageTitles[match];
-  if (pathname.startsWith("/admin/research")) return "البحوث";
+  if (pathname.startsWith("/admin/research/")) return "البحوث";
   return "لوحة الإدارة";
 }

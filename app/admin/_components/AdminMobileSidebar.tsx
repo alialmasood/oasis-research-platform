@@ -56,11 +56,13 @@ export function AdminMobileSidebar({ userName, onClose }: AdminMobileSidebarProp
 
       <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
         {adminMobileMenuItems.map((item) => (
-          <div key={item.href} onClick={onClose}>
+          <div key={item.href}>
             {isAdminMenuGroup(item) ? (
               <AdminNavGroup group={item} onNavigate={onClose} />
             ) : (
-              <AdminNavItem {...item} />
+              <div onClick={onClose}>
+                <AdminNavItem {...item} />
+              </div>
             )}
           </div>
         ))}

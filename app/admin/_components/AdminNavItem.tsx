@@ -15,7 +15,7 @@ interface AdminNavItemProps {
 export function AdminNavItem({ href, label, icon: Icon, disabled }: AdminNavItemProps) {
   const pathname = usePathname();
   const isActive =
-    pathname === href || (href !== "/admin/dashboard" && pathname?.startsWith(href));
+    pathname === href || (href !== "/admin/dashboard" && pathname?.startsWith(href + "/"));
 
   const content = (
     <div
