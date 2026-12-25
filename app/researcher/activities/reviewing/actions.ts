@@ -8,6 +8,7 @@ import {
   type UpdateReviewingInput,
 } from "./schema";
 import * as repo from "@/lib/researcherReviewingRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createReviewing(
   formData: unknown
@@ -37,6 +38,12 @@ export async function createReviewing(
       date: data.date,
       description: data.description ?? null,
       status: data.status,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "reviewing",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

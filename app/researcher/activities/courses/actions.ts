@@ -8,6 +8,7 @@ import {
   type UpdateCourseInput,
 } from "./schema";
 import * as repo from "@/lib/researcherCoursesRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createCourse(
   formData: unknown
@@ -37,6 +38,12 @@ export async function createCourse(
       location: data.location,
       participationType: data.participationType,
       description: data.description || null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "courses",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

@@ -8,6 +8,7 @@ import {
   type UpdateFieldVisitInput,
 } from "./schema";
 import * as repo from "@/lib/researcherFieldVisitsRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createFieldVisit(
   formData: unknown
@@ -36,6 +37,12 @@ export async function createFieldVisit(
       activityDate: data.activityDate,
       description: data.description ?? null,
       documentationRef: data.documentationRef ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "field-visits",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

@@ -8,6 +8,7 @@ import {
   type UpdateVolunteeringInput,
 } from "./schema";
 import * as repo from "@/lib/researcherVolunteeringRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createVolunteering(
   formData: unknown
@@ -63,6 +64,12 @@ export async function createVolunteering(
       beneficiaries: data.beneficiaries ?? null,
       certificates: data.certificates ?? null,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "volunteering",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

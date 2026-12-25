@@ -8,6 +8,7 @@ import {
   type UpdateWorkshopInput,
 } from "./schema";
 import * as repo from "@/lib/researcherWorkshopsRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createWorkshop(
   formData: unknown
@@ -37,6 +38,12 @@ export async function createWorkshop(
       location: data.location,
       participationType: data.participationType,
       description: data.description || null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "workshops",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

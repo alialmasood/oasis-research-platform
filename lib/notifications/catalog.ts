@@ -11,6 +11,8 @@ export const KNOWN_NOTIFICATION_TYPES = [
   "COLLABORATION_PROJECT_PUBLISHED",
   "ADMIN_ANNOUNCEMENT",
   "ADMIN_PRIVATE",
+  "PEER_RESEARCHER_JOINED",
+  "PEER_ACTIVITY_ADDED",
   "SYSTEM",
 ] as const;
 
@@ -24,6 +26,8 @@ export const NOTIFICATION_TYPE_LABELS_AR: Record<KnownNotificationType, string> 
   COLLABORATION_PROJECT_PUBLISHED: "فرصة تعاون",
   ADMIN_ANNOUNCEMENT: "إشعار إداري",
   ADMIN_PRIVATE: "إشعار خاص",
+  PEER_RESEARCHER_JOINED: "زميل جديد",
+  PEER_ACTIVITY_ADDED: "نشاط زميل",
   SYSTEM: "نظام",
 };
 

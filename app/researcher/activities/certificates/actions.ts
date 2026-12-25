@@ -8,6 +8,7 @@ import {
   type UpdateCertificateInput,
 } from "./schema";
 import * as repo from "@/lib/researcherCertificatesRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createCertificate(
   formData: unknown
@@ -36,6 +37,12 @@ export async function createCertificate(
       issuingOrganization: data.issuingOrganization,
       date: data.date,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "certificates",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

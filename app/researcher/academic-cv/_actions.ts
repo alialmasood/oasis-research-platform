@@ -5,6 +5,16 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/middleware";
 import { prisma } from "@/lib/db";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
+
+const DEGREE_LABELS_AR: Record<string, string> = {
+  BACHELORS: "بكالوريوس",
+  DIPLOMA: "دبلوم",
+  HIGHER_DIPLOMA: "دبلوم عالي",
+  MASTERS: "ماجستير",
+  PHD: "دكتوراه",
+  BOARD: "بورد",
+};
 
 const currentYear = new Date().getFullYear();
 
@@ -39,11 +49,19 @@ export async function createAcademicDegree(formData: FormData) {
 
     const validatedData = academicDegreeSchema.parse(data);
 
-    await prisma.academicDegree.create({
+    const row = await prisma.academicDegree.create({
       data: {
         userId: user.id,
         ...validatedData,
       },
+    });
+
+    const degreeLabel = DEGREE_LABELS_AR[validatedData.degree] ?? validatedData.degree;
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: user.id,
+      kind: "academic-cv",
+      recordId: row.id,
+      itemTitle: `${degreeLabel} — ${validatedData.majorGeneral}`,
     });
 
     revalidatePath("/researcher/academic-cv");

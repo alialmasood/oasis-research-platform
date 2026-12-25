@@ -8,6 +8,7 @@ import {
   type UpdateSupervisionInput,
 } from "./schema";
 import * as repo from "@/lib/researcherSupervisionRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createSupervision(
   formData: unknown
@@ -58,6 +59,12 @@ export async function createSupervision(
       status: data.status,
       supervisionType: (data.degreeType === "PHD" || data.degreeType === "MASTERS") ? (data.supervisionType || null) : null,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "supervision",
+      recordId: row.id,
+      itemTitle: data.thesisTitle || data.studentName,
     });
     return { id: row.id };
   } catch (e) {

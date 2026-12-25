@@ -8,6 +8,7 @@ import {
   type UpdateAssignmentInput,
 } from "./schema";
 import * as repo from "@/lib/researcherAssignmentsRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createAssignment(
   formData: unknown
@@ -44,6 +45,12 @@ export async function createAssignment(
       status: data.status,
       completionDate: data.status === "COMPLETED" ? data.completionDate : null,
       description: data.description || null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "assignments",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

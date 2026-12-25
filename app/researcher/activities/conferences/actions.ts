@@ -3,6 +3,7 @@
 import { getSessionUser } from "@/lib/middleware";
 import { addConferenceSchema, updateConferenceSchema, type AddConferenceInput, type UpdateConferenceInput } from "./schema";
 import * as repo from "@/lib/researcherConferencesRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function addConference(formData: unknown): Promise<{ error?: string; id?: string }> {
   const session = await getSessionUser();
@@ -31,6 +32,12 @@ export async function addConference(formData: unknown): Promise<{ error?: string
       scope: data.scope,
       isCommitteeMember: data.isCommitteeMember,
       participationType: data.participationType,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "conferences",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

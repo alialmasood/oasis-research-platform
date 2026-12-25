@@ -8,6 +8,7 @@ import {
   type UpdateCommitteeInput,
 } from "./schema";
 import * as repo from "@/lib/researcherCommitteesRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createCommittee(
   formData: unknown
@@ -36,6 +37,12 @@ export async function createCommittee(
       assignmentDate: data.assignmentDate,
       role: data.role,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "committees",
+      recordId: row.id,
+      itemTitle: data.title,
     });
     return { id: row.id };
   } catch (e) {

@@ -177,6 +177,13 @@ export async function register(formData: FormData) {
       console.error("[Server Action] Failed to create profile slug:", slugError);
     }
 
+    if (!mustVerify) {
+      const { notifyEntityPeersOfNewResearcherSafe } = await import(
+        "@/lib/notifications/peerEntityNotifications"
+      );
+      await notifyEntityPeersOfNewResearcherSafe(newUser.id);
+    }
+
     // إرجاع success بدلاً من redirect مباشرة
     console.log("[Server Action] User created successfully:", newUser.id);
     if (mustVerify) {

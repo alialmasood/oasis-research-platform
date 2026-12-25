@@ -8,6 +8,7 @@ import {
   type UpdateJournalInput,
 } from "./schema";
 import * as repo from "@/lib/researcherJournalsRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createJournal(
   formData: unknown
@@ -49,6 +50,12 @@ export async function createJournal(
       endDate: data.isActive ? null : data.endDate || null,
       impactFactor: data.impactFactor ?? null,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "journals",
+      recordId: row.id,
+      itemTitle: data.name,
     });
     return { id: row.id };
   } catch (e) {

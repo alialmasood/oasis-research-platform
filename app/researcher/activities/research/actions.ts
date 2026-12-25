@@ -11,6 +11,7 @@ import {
 } from "./schema";
 import * as repo from "@/lib/research/researchRepo";
 import { getResearchStats } from "@/lib/research/researchStats";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createResearch(formData: unknown): Promise<{ error?: string; id?: string }> {
   const session = await getSessionUser();
@@ -42,6 +43,12 @@ export async function createResearch(formData: unknown): Promise<{ error?: strin
 
   try {
     const row = await repo.createResearch(session.id, data);
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "research",
+      recordId: row.id,
+      itemTitle: data.title,
+    });
     return { id: row.id };
   } catch (e) {
     console.error("createResearch error:", e);

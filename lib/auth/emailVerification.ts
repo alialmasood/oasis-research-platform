@@ -78,6 +78,14 @@ export async function verifyPendingUser(
     if (claimed.count !== 1) return false;
     await tx.user.update({ where: { id: user.id }, data: { isActive: true } });
     return true;
+  }).then(async (activated) => {
+    if (activated) {
+      const { notifyEntityPeersOfNewResearcherSafe } = await import(
+        "@/lib/notifications/peerEntityNotifications"
+      );
+      await notifyEntityPeersOfNewResearcherSafe(user.id);
+    }
+    return activated;
   });
 }
 

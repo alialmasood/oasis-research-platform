@@ -2,11 +2,13 @@
 
 import {
   Bell,
+  BookOpen,
   Handshake,
   Mail,
   Megaphone,
   MessageSquare,
   Shield,
+  UserPlus,
 } from "lucide-react";
 import { notificationTypeLabelAr } from "@/lib/notifications/catalog";
 import {
@@ -65,6 +67,12 @@ export function NotificationTypeIcon({
   }
   if (type === "ADMIN_PRIVATE") {
     return <Mail className={cn(cls, "text-amber-700")} aria-hidden />;
+  }
+  if (type === "PEER_RESEARCHER_JOINED") {
+    return <UserPlus className={cn(cls, "text-primary")} aria-hidden />;
+  }
+  if (type === "PEER_ACTIVITY_ADDED") {
+    return <BookOpen className={cn(cls, "text-emerald-700")} aria-hidden />;
   }
   return <Bell className={cn(cls, "text-slate-500")} aria-hidden />;
 }

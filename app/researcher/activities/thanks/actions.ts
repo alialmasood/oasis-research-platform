@@ -8,6 +8,7 @@ import {
   type UpdateThankYouLetterInput,
 } from "./schema";
 import * as repo from "@/lib/researcherThanksRepo";
+import { notifyEntityPeersOfActivityAddedSafe } from "@/lib/notifications/peerEntityNotifications";
 
 export async function createThankYouLetter(
   formData: unknown
@@ -37,6 +38,12 @@ export async function createThankYouLetter(
       date: data.date,
       participationType: data.participationType ?? null,
       description: data.description ?? null,
+    });
+    await notifyEntityPeersOfActivityAddedSafe({
+      actorId: session.id,
+      kind: "thanks",
+      recordId: row.id,
+      itemTitle: data.reason || data.issuingOrganization,
     });
     return { id: row.id };
   } catch (e) {
