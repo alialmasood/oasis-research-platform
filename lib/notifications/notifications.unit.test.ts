@@ -127,6 +127,8 @@ describe("notifications catalog labels", () => {
     assert.equal(notificationTypeLabelAr("ADMIN_PRIVATE"), "إشعار خاص");
     assert.equal(notificationTypeLabelAr("PEER_RESEARCHER_JOINED"), "زميل جديد");
     assert.equal(notificationTypeLabelAr("PEER_ACTIVITY_ADDED"), "نشاط زميل");
+    assert.equal(notificationTypeLabelAr("ADMIN_RESEARCHER_JOINED"), "تسجيل جديد");
+    assert.equal(notificationTypeLabelAr("ADMIN_ACTIVITY_ADDED"), "نشاط جديد");
     assert.equal(notificationTypeLabelAr("SOMETHING_NEW"), "إشعار");
   });
 });

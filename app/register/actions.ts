@@ -177,6 +177,11 @@ export async function register(formData: FormData) {
       console.error("[Server Action] Failed to create profile slug:", slugError);
     }
 
+    const { notifyAdminsOfNewResearcherSafe } = await import(
+      "@/lib/notifications/adminActivityNotifications"
+    );
+    await notifyAdminsOfNewResearcherSafe(newUser.id);
+
     if (!mustVerify) {
       const { notifyEntityPeersOfNewResearcherSafe } = await import(
         "@/lib/notifications/peerEntityNotifications"

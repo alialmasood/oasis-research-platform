@@ -180,6 +180,8 @@ export async function notifyEntityPeersOfNewResearcherSafe(
       code: errorCode(error),
     });
   }
+  const { notifyAdminsOfNewResearcherSafe } = await import("./adminActivityNotifications");
+  await notifyAdminsOfNewResearcherSafe(userId);
 }
 
 /**
@@ -246,4 +248,6 @@ export async function notifyEntityPeersOfActivityAddedSafe(args: {
       kind: args.kind,
     });
   }
+  const { notifyAdminsOfActivityAddedSafe } = await import("./adminActivityNotifications");
+  await notifyAdminsOfActivityAddedSafe(args);
 }
