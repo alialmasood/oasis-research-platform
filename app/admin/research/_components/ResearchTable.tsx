@@ -35,6 +35,7 @@ interface ResearchTableProps {
   filters?: AdminResearchListFilters;
   section?: AdminResearchSection;
   variant?: "default" | "scopus";
+  portalBase?: "/admin" | "/dean";
 }
 
 function StatusBadge({ status, label }: { status: string; label: string }) {
@@ -99,10 +100,12 @@ function ResearchDetailDialog({
   item,
   open,
   onOpenChange,
+  portalBase = "/admin",
 }: {
   item: AdminResearchItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  portalBase?: "/admin" | "/dean";
 }) {
   if (!item) return null;
 
@@ -111,7 +114,7 @@ function ResearchDetailDialog({
     {
       label: "الباحث",
       value: (
-        <Link href={`/admin/faculty/${item.researcher.id}`} className="text-primary hover:underline">
+        <Link href={`${portalBase}/faculty/${item.researcher.id}`} className="text-primary hover:underline">
           {item.researcher.displayName}
         </Link>
       ),
@@ -179,6 +182,7 @@ export function ResearchTable({
   filters,
   section = "overview",
   variant = "default",
+  portalBase = "/admin",
 }: ResearchTableProps) {
   const [detailItem, setDetailItem] = useState<AdminResearchItem | null>(null);
 
@@ -202,11 +206,13 @@ export function ResearchTable({
           filters={filters}
           section={section}
           onViewDetail={setDetailItem}
+          portalBase={portalBase}
         />
         <ResearchDetailDialog
           item={detailItem}
           open={!!detailItem}
           onOpenChange={(open) => !open && setDetailItem(null)}
+          portalBase={portalBase}
         />
       </>
     );
@@ -257,7 +263,7 @@ export function ResearchTable({
                   </TableCell>
                   <TableCell className="px-2 py-2">
                     <Link
-                      href={`/admin/faculty/${item.researcher.id}`}
+                      href={`${portalBase}/faculty/${item.researcher.id}`}
                       className="font-medium text-primary hover:underline line-clamp-2 leading-snug"
                       title={item.researcher.displayName}
                     >
@@ -313,7 +319,7 @@ export function ResearchTable({
           </Table>
         </div>
         {pagination && filters && (
-          <ResearchPaginationBar pagination={pagination} filters={filters} section={section} />
+          <ResearchPaginationBar pagination={pagination} filters={filters} section={section} portalBase={portalBase} />
         )}
       </div>
 
@@ -321,6 +327,7 @@ export function ResearchTable({
         item={detailItem}
         open={!!detailItem}
         onOpenChange={(open) => !open && setDetailItem(null)}
+        portalBase={portalBase}
       />
     </>
   );
@@ -356,6 +363,7 @@ function ScopusResearchTableBody({
   filters,
   section,
   onViewDetail,
+  portalBase = "/admin",
 }: {
   items: AdminResearchItem[];
   rowOffset: number;
@@ -363,6 +371,7 @@ function ScopusResearchTableBody({
   filters?: AdminResearchListFilters;
   section: AdminResearchSection;
   onViewDetail: (item: AdminResearchItem) => void;
+  portalBase?: "/admin" | "/dean";
 }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-sm">
@@ -386,7 +395,7 @@ function ScopusResearchTableBody({
               <StatusBadge status={item.status} label={item.statusLabel} />
             </div>
             <Link
-              href={`/admin/faculty/${item.researcher.id}`}
+              href={`${portalBase}/faculty/${item.researcher.id}`}
               className="mt-1.5 block text-xs font-medium text-primary"
             >
               {item.researcher.displayName}
@@ -442,7 +451,7 @@ function ScopusResearchTableBody({
                 </TableCell>
                 <TableCell className="px-2 py-2">
                   <Link
-                    href={`/admin/faculty/${item.researcher.id}`}
+                    href={`${portalBase}/faculty/${item.researcher.id}`}
                     className="font-medium text-primary hover:underline line-clamp-2"
                   >
                     {item.researcher.displayName}
@@ -494,7 +503,7 @@ function ScopusResearchTableBody({
         </Table>
       </div>
       {pagination && filters && (
-        <ResearchPaginationBar pagination={pagination} filters={filters} section={section} />
+        <ResearchPaginationBar pagination={pagination} filters={filters} section={section} portalBase={portalBase} />
       )}
     </div>
   );

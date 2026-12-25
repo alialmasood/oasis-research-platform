@@ -31,14 +31,23 @@ import { Card, CardContent } from "@/components/ui/card";
 
 interface FacultyPageClientProps {
   data: FacultyPageData;
+  portalBase?: "/admin" | "/dean";
+  readOnly?: boolean;
+  lockEntity?: boolean;
 }
 
 const ALL = "__all__";
 
-export function FacultyPageClient({ data }: FacultyPageClientProps) {
+export function FacultyPageClient({
+  data,
+  portalBase = "/admin",
+  readOnly = false,
+  lockEntity = false,
+}: FacultyPageClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [searchInput, setSearchInput] = useState(data.filters.search);
+  const facultyPath = `${portalBase}/faculty`;
 
   useEffect(() => {
     setSearchInput(data.filters.search);
@@ -51,21 +60,24 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
     const timer = setTimeout(() => {
       startTransition(() => {
         router.push(
-          buildFacultyListUrl({
-            ...data.filters,
-            search: trimmed,
-            page: 1,
-          })
+          buildFacultyListUrl(
+            {
+              ...data.filters,
+              search: trimmed,
+              page: 1,
+            },
+            facultyPath
+          )
         );
       });
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchInput, data.filters, router]);
+  }, [searchInput, data.filters, router, facultyPath]);
 
   const navigate = (patch: Partial<typeof data.filters> & { page?: number }) => {
     startTransition(() => {
-      router.push(buildFacultyListUrl({ ...data.filters, ...patch }));
+      router.push(buildFacultyListUrl({ ...data.filters, ...patch }, facultyPath));
     });
   };
 
@@ -82,7 +94,7 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
 
   const resetFilters = () => {
     setSearchInput("");
-    startTransition(() => router.push("/admin/faculty"));
+    startTransition(() => router.push(facultyPath));
   };
 
   return (
@@ -117,6 +129,7 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               />
             </div>
 
+            {!lockEntity ? (
             <div className="min-w-0 max-sm:w-full sm:min-w-[120px] sm:max-w-[220px] sm:flex-1">
               <Select
                 value={data.filters.entity || ALL}
@@ -141,6 +154,7 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
                 </SelectContent>
               </Select>
             </div>
+            ) : null}
 
             <div className="min-w-0 max-sm:w-full sm:min-w-[110px] sm:max-w-[200px] sm:flex-1">
               <Select
@@ -217,9 +231,13 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
               {formatNumber(data.pagination.totalCount)} نتيجة
             </span>
             <div className="flex flex-wrap items-center justify-end gap-2 sm:ms-auto">
-              <FacultyGeneralReportButton />
-              <FacultyCustomReportButton filters={data.filters} />
-              <FacultyExportButton filters={data.filters} />
+              {!readOnly ? (
+                <>
+                  <FacultyGeneralReportButton />
+                  <FacultyCustomReportButton filters={data.filters} />
+                  <FacultyExportButton filters={data.filters} />
+                </>
+              ) : null}
             </div>
             </div>
           </div>
@@ -231,6 +249,8 @@ export function FacultyPageClient({ data }: FacultyPageClientProps) {
         rowOffset={data.pagination.rowOffset}
         pagination={data.pagination}
         filters={data.filters}
+        portalBase={portalBase}
+        readOnly={readOnly}
       />
     </div>
   );

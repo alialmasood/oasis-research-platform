@@ -39,6 +39,8 @@ model User {
   cvPublicEnabled   Boolean  @default(true) @map("cv_public_enabled")
 
   role           String    @default("RESEARCHER")
+  /** نوع حساب التشكيل: عميد أو مدير مركز */
+  entityAccountKind String? @map("entity_account_kind")
 
   departmentId   String?   @map("department_id")
   isActive       Boolean   @default(true) @map("is_active")
@@ -104,6 +106,7 @@ model User {
   bibliometricWorkAliases          ResearcherWorkIdentityAlias[]
   sourceProfileCaches              ResearcherSourceProfileCache[]
 
+  @@index([entityAccountKind, entity])
   @@map("users")
 }
 

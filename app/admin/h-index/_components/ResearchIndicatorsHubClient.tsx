@@ -17,15 +17,19 @@ const SOURCE_ICON = {
 export function ResearchIndicatorsHubClient({
   data,
   links,
+  portalBase = "/admin",
+  scopeLabel = "الجامعة",
 }: {
   data: ResearchIndicatorsOverview;
   links: ResearchLinksStats;
+  portalBase?: "/admin" | "/dean";
+  scopeLabel?: string;
 }) {
   return (
     <div className="space-y-5 md:space-y-6">
       <AdminPageHeader
         title="المؤشرات البحثية"
-        description="مؤشرات سكوبس وأوركيد وسكولار لباحثي جامعة البصرة، مع ترتيب تنازلي حسب التشكيل"
+        description={`مؤشرات سكوبس وأوركيد وسكولار لباحثي ${scopeLabel}، مع ترتيب تنازلي`}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -41,7 +45,7 @@ export function ResearchIndicatorsHubClient({
           </div>
         </div>
         <Link
-          href="/admin/research-links"
+          href={`${portalBase}/research-links`}
           className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition-colors hover:border-primary/40"
         >
           <div className="flex items-center justify-between gap-3">
@@ -88,12 +92,12 @@ export function ResearchIndicatorsHubClient({
                 <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3">
                   <div className="flex items-center gap-2 text-amber-800">
                     <Trophy className="h-4 w-4" />
-                    <p className="text-xs font-semibold">الأعلى في الجامعة</p>
+                    <p className="text-xs font-semibold">الأعلى في {scopeLabel}</p>
                   </div>
                   {source.top ? (
                     <div className="mt-2">
                       <Link
-                        href={`/admin/faculty/${source.top.id}`}
+                        href={`${portalBase}/faculty/${source.top.id}`}
                         className="text-sm font-semibold text-slate-900 hover:text-primary"
                       >
                         {source.top.name}
@@ -148,7 +152,7 @@ export function ResearchIndicatorsHubClient({
 
               <div className="mt-auto border-t border-slate-100 px-4 py-3">
                 <Button asChild className="h-9 w-full rounded-lg">
-                  <Link href={source.href}>
+                  <Link href={source.href.replace(/^\/admin/, portalBase)}>
                     فتح صفحة {source.shortLabel}
                     <ArrowLeft className="h-4 w-4" />
                   </Link>

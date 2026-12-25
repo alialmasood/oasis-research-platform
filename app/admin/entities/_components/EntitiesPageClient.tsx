@@ -186,9 +186,11 @@ function UnitCard({
 function EntityDetailPanel({
   entity,
   kind,
+  portalBase = "/admin",
 }: {
   entity: EntityGroupView;
   kind: OrgKind;
+  portalBase?: "/admin" | "/dean";
 }) {
   const copy = ORG_COPY[kind];
   const deptCount = entity.departments.length;
@@ -313,6 +315,7 @@ function EntityDetailPanel({
       target={unitTarget}
       open={unitOpen}
       onOpenChange={setUnitOpen}
+      portalBase={portalBase}
     />
     </>
   );
@@ -321,9 +324,11 @@ function EntityDetailPanel({
 function EntityPanel({
   groups,
   variant,
+  portalBase = "/admin",
 }: {
   groups: EntityGroupView[];
   variant: OrgKind;
+  portalBase?: "/admin" | "/dean";
 }) {
   const copy = ORG_COPY[variant];
   const [query, setQuery] = useState("");
@@ -469,7 +474,7 @@ function EntityPanel({
           {/* تفاصيل الأقسام */}
           <div className="lg:col-span-8 xl:col-span-9">
             {selected ? (
-              <EntityDetailPanel entity={selected} kind={variant} />
+              <EntityDetailPanel entity={selected} kind={variant} portalBase={portalBase} />
             ) : (
               <div className="flex min-h-[22rem] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-sm text-slate-500">
                 اختر تشكيلاً لعرض أقسامه
@@ -482,24 +487,38 @@ function EntityPanel({
   );
 }
 
-export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
+export function EntitiesPageClient({
+  data,
+  readOnly = false,
+  title = "التشكيلات",
+  description = "الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة",
+  portalBase = "/admin",
+}: {
+  data: EntitiesPageData;
+  readOnly?: boolean;
+  title?: string;
+  description?: string;
+  portalBase?: "/admin" | "/dean";
+}) {
   const { structure, colleges, centers, others } = data;
 
   return (
     <div className="space-y-5 md:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <AdminPageHeader
-          title="التشكيلات"
-          description="الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة"
+          title={title}
+          description={description}
         />
         <div className="flex flex-wrap items-start gap-2">
+          {!readOnly ? (
           <Button asChild variant="outline" className="h-9 rounded-lg">
             <Link href="/admin/entities/manage">
               <Settings2 className="h-4 w-4" />
               إدارة التشكيلات
             </Link>
           </Button>
-          <EntitiesReportButton />
+          ) : null}
+          {!readOnly ? <EntitiesReportButton /> : null}
         </div>
       </div>
 
@@ -565,7 +584,7 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
         </div>
 
         <div className="px-4 py-4 sm:px-5 sm:py-5">
-          <Tabs defaultValue="colleges" className="gap-4">
+          <Tabs defaultValue={colleges.length > 0 ? "colleges" : centers.length > 0 ? "centers" : "others"} className="gap-4">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
               <TabsTrigger
                 value="colleges"
@@ -600,11 +619,11 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
             </TabsList>
 
             <TabsContent value="colleges" className="mt-0 outline-none">
-              <EntityPanel groups={colleges} variant="college" />
+              <EntityPanel groups={colleges} variant="college" portalBase={portalBase} />
             </TabsContent>
 
             <TabsContent value="centers" className="mt-0 outline-none">
-              <EntityPanel groups={centers} variant="center" />
+              <EntityPanel groups={centers} variant="center" portalBase={portalBase} />
             </TabsContent>
 
             <TabsContent value="others" className="mt-0 outline-none">

@@ -36,9 +36,11 @@ export const ADMIN_RESEARCH_SECTIONS: Record<
 
 export function buildResearchListUrl(
   filters: Partial<AdminResearchListFilters> & { page?: number },
-  section: AdminResearchSection = "overview"
+  section: AdminResearchSection = "overview",
+  portalBase: "/admin" | "/dean" = "/admin"
 ): string {
-  const { basePath, fixedCategory } = ADMIN_RESEARCH_SECTIONS[section];
+  const { basePath: adminPath, fixedCategory } = ADMIN_RESEARCH_SECTIONS[section];
+  const basePath = adminPath.replace(/^\/admin/, portalBase);
   const params = new URLSearchParams();
   const page = filters.page ?? 1;
   if (page > 1) params.set("page", String(page));

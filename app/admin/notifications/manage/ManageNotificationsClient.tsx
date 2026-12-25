@@ -97,10 +97,14 @@ function formatWhen(iso: string) {
   });
 }
 
-export function ManageNotificationsClient() {
+export function ManageNotificationsClient({
+  lockedEntity,
+}: {
+  lockedEntity?: string;
+} = {}) {
   const [tab, setTab] = useState<Tab>("send");
   const [audienceType, setAudienceType] = useState<AudienceType>("ALL");
-  const [entity, setEntity] = useState("");
+  const [entity, setEntity] = useState(lockedEntity ?? "");
   const [department, setDepartment] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -125,7 +129,8 @@ export function ManageNotificationsClient() {
   const previewTimerRef = useRef<number | null>(null);
 
   const loadOptions = useCallback(async (entityFilter?: string) => {
-    const qs = entityFilter ? `?entity=${encodeURIComponent(entityFilter)}` : "";
+    const scopedEntity = lockedEntity || entityFilter;
+    const qs = scopedEntity ? `?entity=${encodeURIComponent(scopedEntity)}` : "";
     const res = await fetch(`/api/admin/notifications/options${qs}`, {
       credentials: "include",
       cache: "no-store",
@@ -134,7 +139,7 @@ export function ManageNotificationsClient() {
     const data = (await res.json()) as { entities?: string[]; departments?: string[] };
     if (!entityFilter && Array.isArray(data.entities)) setEntities(data.entities);
     if (Array.isArray(data.departments)) setDepartments(data.departments);
-  }, []);
+  }, [lockedEntity]);
 
   const loadHistory = useCallback(async (opts?: { append?: boolean; cursor?: string | null }) => {
     setHistoryLoading(true);
@@ -173,17 +178,17 @@ export function ManageNotificationsClient() {
   }, [tab, loadHistory]);
 
   useEffect(() => {
-    if (audienceType === "COLLEGE" || audienceType === "DEPARTMENT") {
-      void loadOptions(entity || undefined);
+    if (audienceType === "COLLEGE" || audienceType === "DEPARTMENT" || lockedEntity) {
+      void loadOptions(lockedEntity || entity || undefined);
     }
-  }, [audienceType, entity, loadOptions]);
+  }, [audienceType, entity, loadOptions, lockedEntity]);
 
   useEffect(() => {
     if (audienceType !== "USERS") return;
     const timer = window.setTimeout(async () => {
       const params = new URLSearchParams({ limit: "20" });
       if (researcherQuery.trim()) params.set("q", researcherQuery.trim());
-      if (entity) params.set("entity", entity);
+      if (lockedEntity || entity) params.set("entity", lockedEntity || entity);
       if (department) params.set("department", department);
       const res = await fetch(`/api/admin/notifications/researchers?${params}`, {
         credentials: "include",
@@ -194,16 +199,16 @@ export function ManageNotificationsClient() {
       setResearcherResults(Array.isArray(data.items) ? data.items : []);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [audienceType, researcherQuery, entity, department]);
+  }, [audienceType, researcherQuery, entity, department, lockedEntity]);
 
   const buildAudiencePayload = useCallback(() => {
     return {
       audienceType,
-      entity: entity || null,
+      entity: lockedEntity || entity || null,
       department: department || null,
       userIds: selectedResearchers.map((r) => r.id),
     };
-  }, [audienceType, entity, department, selectedResearchers]);
+  }, [audienceType, entity, department, selectedResearchers, lockedEntity]);
 
   const refreshPreview = useCallback(async () => {
     setPreviewLoading(true);
@@ -324,7 +329,9 @@ export function ManageNotificationsClient() {
       <div>
         <h1 className="text-lg md:text-2xl font-bold text-navy">إدارة الإشعارات</h1>
         <p className="mt-1 text-sm text-slate-500">
-          أرسل إشعارات إدارية للباحثين عبر نظام الإشعارات الداخلي للمنصة.
+          {lockedEntity
+            ? `أرسل إشعارات إلى باحثي ${lockedEntity} فقط عبر نظام الإشعارات الداخلي للمنصة.`
+            : "أرسل إشعارات إدارية للباحثين عبر نظام الإشعارات الداخلي للمنصة."}
         </p>
       </div>
 
@@ -368,7 +375,14 @@ export function ManageNotificationsClient() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {AUDIENCE_OPTIONS.map((opt) => (
+                  {(lockedEntity
+                    ? [
+                        { value: "ALL" as const, label: "جميع باحثي التشكيل" },
+                        { value: "DEPARTMENT" as const, label: "باحثو قسم أو فرع محدد" },
+                        { value: "USERS" as const, label: "باحث محدد أو مجموعة باحثين" },
+                      ]
+                    : AUDIENCE_OPTIONS
+                  ).map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
@@ -377,7 +391,8 @@ export function ManageNotificationsClient() {
               </Select>
             </div>
 
-            {(audienceType === "COLLEGE" ||
+            {!lockedEntity &&
+            (audienceType === "COLLEGE" ||
               audienceType === "DEPARTMENT" ||
               audienceType === "USERS") && (
               <div>

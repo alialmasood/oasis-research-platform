@@ -253,10 +253,12 @@ export async function listAdminResearchForExport(
 }
 
 export async function getAdminResearchPageData(
-  filters: AdminResearchListFilters
+  filters: AdminResearchListFilters,
+  scopeEntity?: string
 ): Promise<AdminResearchPageData> {
   const pageSize = filters.pageSize || RESEARCH_PAGE_SIZE;
   let page = Math.max(1, filters.page);
+  if (scopeEntity) filters = { ...filters, entity: scopeEntity };
 
   const baseWhere = buildPrismaWhere(filters);
   const [baseRows, filterOptions] = await Promise.all([

@@ -24,6 +24,7 @@ export function isSafeInternalNextPath(path: string | null | undefined): boolean
 
 export function defaultDashboardForRoles(roles: string[]): string {
   if (roles.includes("ADMIN")) return "/admin/dashboard";
+  if (roles.includes("ENTITY_MANAGER")) return "/dean/dashboard";
   if (roles.includes("RESEARCHER")) return "/researcher/dashboard";
   return "/login";
 }

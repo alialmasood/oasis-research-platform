@@ -43,6 +43,15 @@ async function main() {
     },
   });
 
+  await prisma.role.upsert({
+    where: { name: "ENTITY_MANAGER" },
+    update: {},
+    create: {
+      name: "ENTITY_MANAGER",
+      description: "عميد كلية أو مدير مركز",
+    },
+  });
+
   console.log("✅ تم إنشاء الأدوار");
 
   // Create permissions

@@ -11,6 +11,7 @@ interface ResearchPeriodCardsProps {
   counts: AdminResearchPeriodCounts;
   filters: AdminResearchListFilters;
   section?: AdminResearchSection;
+  portalBase?: "/admin" | "/dean";
 }
 
 const periodIcons = {
@@ -20,7 +21,12 @@ const periodIcons = {
   semester: BookOpen,
 };
 
-export function ResearchPeriodCards({ counts, filters, section = "overview" }: ResearchPeriodCardsProps) {
+export function ResearchPeriodCards({
+  counts,
+  filters,
+  section = "overview",
+  portalBase = "/admin",
+}: ResearchPeriodCardsProps) {
   const options = getPeriodOptions().filter((p) => p.id !== "all");
 
   const countMap: Record<string, number> = {
@@ -41,7 +47,8 @@ export function ResearchPeriodCards({ counts, filters, section = "overview" }: R
             period: period.id,
             page: 1,
           },
-          section
+          section,
+          portalBase
         );
 
         return (

@@ -123,23 +123,28 @@ function matchesCoverage(row: ResearchLinksRow, coverage: ResearchLinksFilters["
   return true;
 }
 
-export async function loadResearchLinksOverview(): Promise<ResearchLinksStats> {
-  const data = await loadResearchLinksPage({
-    page: 1,
-    search: "",
-    entity: "",
-    department: "",
-    coverage: "all",
-  });
+export async function loadResearchLinksOverview(scopeEntity?: string): Promise<ResearchLinksStats> {
+  const data = await loadResearchLinksPage(
+    {
+      page: 1,
+      search: "",
+      entity: scopeEntity ?? "",
+      department: "",
+      coverage: "all",
+    },
+    scopeEntity
+  );
   return data.stats;
 }
 
 export async function loadResearchLinksPage(
-  filters: ResearchLinksFilters
+  filters: ResearchLinksFilters,
+  scopeEntity?: string
 ): Promise<ResearchLinksPageData> {
+  if (scopeEntity) filters = { ...filters, entity: scopeEntity };
   const [users, catalog] = await Promise.all([
     prisma.user.findMany({
-      where: FACULTY_BASE_WHERE,
+      where: scopeEntity ? { AND: [FACULTY_BASE_WHERE, { entity: scopeEntity }] } : FACULTY_BASE_WHERE,
       select: {
         id: true,
         fullNameAr: true,

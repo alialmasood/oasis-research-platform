@@ -22,12 +22,14 @@ interface ResearchResearcherGapTablesProps {
   tables: AdminResearcherGapTable[];
   totalResearchers: number;
   academicYearLabel: string;
+  portalBase?: "/admin" | "/dean";
 }
 
 interface GapTableSectionProps {
   table: AdminResearcherGapTable;
   totalResearchers: number;
   academicYearLabel: string;
+  portalBase?: "/admin" | "/dean";
 }
 
 function getPageNumbers(current: number, total: number): (number | "ellipsis")[] {
@@ -125,7 +127,12 @@ function GapTablePaginationBar({
   );
 }
 
-function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTableSectionProps) {
+function GapTableSection({
+  table,
+  totalResearchers,
+  academicYearLabel,
+  portalBase = "/admin",
+}: GapTableSectionProps) {
   const [page, setPage] = useState(1);
   const totalCount = table.members.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / GAP_TABLE_PAGE_SIZE));
@@ -174,7 +181,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
               <li key={member.id} className="px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <Link
-                    href={`/admin/faculty/${member.id}`}
+                    href={`${portalBase}/faculty/${member.id}`}
                     className="min-w-0 text-sm font-medium text-primary"
                   >
                     {member.displayName}
@@ -224,7 +231,7 @@ function GapTableSection({ table, totalResearchers, academicYearLabel }: GapTabl
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
                       <Link
-                        href={`/admin/faculty/${member.id}`}
+                        href={`${portalBase}/faculty/${member.id}`}
                         className="font-medium text-primary hover:underline"
                       >
                         {member.displayName}
@@ -255,6 +262,7 @@ export function ResearchResearcherGapTables({
   tables,
   totalResearchers,
   academicYearLabel,
+  portalBase = "/admin",
 }: ResearchResearcherGapTablesProps) {
   return (
     <div className="space-y-5 sm:space-y-8">
@@ -264,6 +272,7 @@ export function ResearchResearcherGapTables({
           table={table}
           totalResearchers={totalResearchers}
           academicYearLabel={academicYearLabel}
+          portalBase={portalBase}
         />
       ))}
     </div>

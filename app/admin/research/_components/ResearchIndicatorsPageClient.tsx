@@ -34,14 +34,20 @@ const gapStyles = {
 
 interface ResearchIndicatorsPageClientProps {
   data: AdminResearcherIndicatorsPageData;
+  portalBase?: "/admin" | "/dean";
+  scopeLabel?: string;
 }
 
-export function ResearchIndicatorsPageClient({ data }: ResearchIndicatorsPageClientProps) {
+export function ResearchIndicatorsPageClient({
+  data,
+  portalBase = "/admin",
+  scopeLabel = "الجامعة",
+}: ResearchIndicatorsPageClientProps) {
   return (
     <div className="space-y-5 sm:space-y-8">
       <AdminPageHeader
         title="مؤشرات الباحثين"
-        description="تدريسيون نشطون بلا نشاط بحثي في معايير محددة — على مستوى الجامعة"
+        description={`تدريسيون نشطون بلا نشاط بحثي في معايير محددة — ${scopeLabel}`}
       />
 
       <Card className="gap-0 border-slate-100 bg-white py-0 shadow-sm sm:gap-6 sm:py-6 sm:shadow-sm">
@@ -110,6 +116,7 @@ export function ResearchIndicatorsPageClient({ data }: ResearchIndicatorsPageCli
         tables={data.tables}
         totalResearchers={data.totalResearchers}
         academicYearLabel={data.academicYearLabel}
+        portalBase={portalBase}
       />
     </div>
   );

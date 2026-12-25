@@ -24,7 +24,8 @@ export function parseResearchLinksFilters(
 }
 
 export function buildResearchLinksUrl(
-  filters: Partial<ResearchLinksFilters> & { page?: number }
+  filters: Partial<ResearchLinksFilters> & { page?: number },
+  portalBase: "/admin" | "/dean" = "/admin"
 ): string {
   const params = new URLSearchParams();
   const page = filters.page ?? 1;
@@ -34,5 +35,6 @@ export function buildResearchLinksUrl(
   if (filters.department) params.set("department", filters.department);
   if (filters.coverage && filters.coverage !== "all") params.set("coverage", filters.coverage);
   const query = params.toString();
-  return query ? `/admin/research-links?${query}` : "/admin/research-links";
+  const base = `${portalBase}/research-links`;
+  return query ? `${base}?${query}` : base;
 }

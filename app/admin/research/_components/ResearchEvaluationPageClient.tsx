@@ -54,9 +54,15 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
 
 interface ResearchEvaluationPageClientProps {
   data: AdminResearchEvaluationPageData;
+  portalBase?: "/admin" | "/dean";
+  lockEntity?: boolean;
 }
 
-export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageClientProps) {
+export function ResearchEvaluationPageClient({
+  data,
+  portalBase = "/admin",
+  lockEntity = false,
+}: ResearchEvaluationPageClientProps) {
   const [search, setSearch] = useState("");
   const [entity, setEntity] = useState(ALL);
   const [page, setPage] = useState(1);
@@ -195,6 +201,7 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
               />
             </div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:contents">
+              {!lockEntity ? (
               <div className="min-w-0 flex-1">
               <Select value={entity} onValueChange={setEntity}>
                 <SelectTrigger className="h-9 w-full border-slate-200 text-sm max-sm:max-w-full max-sm:min-w-0 max-sm:overflow-hidden max-sm:px-2">
@@ -210,6 +217,7 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
                 </SelectContent>
               </Select>
               </div>
+              ) : null}
               <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-500" dir="ltr">
                 {formatNumber(filteredEntries.length)} تدريسي
               </span>
@@ -229,7 +237,7 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
                 <li key={entry.id} className="px-3 py-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <Link
-                      href={`/admin/faculty/${entry.id}`}
+                      href={`${portalBase}/faculty/${entry.id}`}
                       className="min-w-0 text-sm font-medium text-primary"
                     >
                       {entry.displayName}
@@ -315,7 +323,7 @@ export function ResearchEvaluationPageClient({ data }: ResearchEvaluationPageCli
                       </TableCell>
                       <TableCell className="px-3 py-2.5">
                         <Link
-                          href={`/admin/faculty/${entry.id}`}
+                          href={`${portalBase}/faculty/${entry.id}`}
                           className="font-medium text-primary hover:underline"
                         >
                           {entry.displayName}

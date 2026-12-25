@@ -39,6 +39,8 @@ interface ResearchListFiltersCardProps {
     hideResearchType?: boolean;
     hideStatus?: boolean;
     hidePublishStatus?: boolean;
+    hideEntity?: boolean;
+    hideExport?: boolean;
     fullWidth?: boolean;
   };
 }
@@ -65,6 +67,8 @@ export function ResearchListFiltersCard({
     hideResearchType = false,
     hideStatus = false,
     hidePublishStatus = false,
+    hideEntity = false,
+    hideExport = false,
     fullWidth = false,
   } = options;
 
@@ -77,7 +81,9 @@ export function ResearchListFiltersCard({
               <Filter className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">البحث والتصفية</span>
             </div>
+            {!hideExport ? (
             <ResearchExportBar filters={data.filters} totalCount={data.pagination.totalCount} />
+            ) : null}
           </div>
           <div
             className={cn(
@@ -140,6 +146,7 @@ export function ResearchListFiltersCard({
               fullWidth={fullWidth}
             />
 
+            {!hideEntity ? (
             <FilterSelect
               label="التشكيل"
               value={data.filters.entity || ALL}
@@ -148,6 +155,7 @@ export function ResearchListFiltersCard({
               onChange={(v) => navigate({ entity: v, page: 1 })}
               fullWidth={fullWidth}
             />
+            ) : null}
 
             {!hideResearchType && (
               <FilterSelect

@@ -21,7 +21,9 @@ function sumActivities(aggregates: EvaluationAggregates): number {
   return Object.values(rest).reduce((sum, value) => sum + value, 0);
 }
 
-export async function getAdminResearchEvaluationPageData(): Promise<AdminResearchEvaluationPageData> {
+export async function getAdminResearchEvaluationPageData(
+  scopeEntity?: string
+): Promise<AdminResearchEvaluationPageData> {
   const academic = getAcademicYearBounds();
   const evaluationYear = academic.startYear;
   const yearRange = {
@@ -30,7 +32,9 @@ export async function getAdminResearchEvaluationPageData(): Promise<AdminResearc
   };
 
   const faculty = await prisma.user.findMany({
-    where: { ...FACULTY_BASE_WHERE, isActive: true },
+    where: scopeEntity
+      ? { AND: [FACULTY_BASE_WHERE, { isActive: true, entity: scopeEntity }] }
+      : { ...FACULTY_BASE_WHERE, isActive: true },
     select: {
       id: true,
       fullNameAr: true,

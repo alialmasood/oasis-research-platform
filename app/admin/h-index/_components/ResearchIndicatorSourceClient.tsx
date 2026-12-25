@@ -55,8 +55,12 @@ function StatusBadge({ row }: { row: ResearchIndicatorRow }) {
 
 export function ResearchIndicatorSourceClient({
   data,
+  portalBase = "/admin",
+  lockEntity = false,
 }: {
   data: ResearchIndicatorSourcePageData;
+  portalBase?: "/admin" | "/dean";
+  lockEntity?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -69,20 +73,20 @@ export function ResearchIndicatorSourceClient({
     if (trimmed === data.filters.search.trim()) return;
     const timer = setTimeout(() => {
       startTransition(() => {
-        router.push(buildResearchIndicatorUrl(meta.source, { ...data.filters, search: trimmed, page: 1 }));
+        router.push(buildResearchIndicatorUrl(meta.source, { ...data.filters, search: trimmed, page: 1 }, portalBase));
       });
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchInput, data.filters, meta.source, router]);
+  }, [searchInput, data.filters, meta.source, router, portalBase]);
 
   const navigate = (patch: Partial<typeof filters> & { page?: number }) => {
     startTransition(() => {
-      router.push(buildResearchIndicatorUrl(meta.source, { ...filters, ...patch }));
+      router.push(buildResearchIndicatorUrl(meta.source, { ...filters, ...patch }, portalBase));
     });
   };
 
   const hasActiveFilters =
-    filters.search.trim() !== "" || !!filters.entity || !!filters.department || filters.coverage !== "all";
+    filters.search.trim() !== "" || (!lockEntity && !!filters.entity) || !!filters.department || filters.coverage !== "all";
 
   const scopeLabel = filters.department
     ? `${filters.entity} · ${filters.department}`
@@ -101,7 +105,7 @@ export function ResearchIndicatorSourceClient({
         />
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" className="h-9 rounded-lg">
-            <Link href="/admin/h-index">نظرة عامة</Link>
+            <Link href={`${portalBase}/h-index`}>نظرة عامة</Link>
           </Button>
           <ResearchIndicatorExportButton meta={meta} rows={data.exportRows} />
         </div>
@@ -117,7 +121,7 @@ export function ResearchIndicatorSourceClient({
         {top ? (
           <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2">
-              <Link href={`/admin/faculty/${top.id}`} className="text-base font-semibold text-slate-900 hover:text-primary">
+              <Link href={`${portalBase}/faculty/${top.id}`} className="text-base font-semibold text-slate-900 hover:text-primary">
                 {top.name}
               </Link>
               <p className="mt-1 text-sm text-slate-600">
@@ -174,6 +178,7 @@ export function ResearchIndicatorSourceClient({
               className="h-9 pr-9 text-sm"
             />
           </div>
+          {!lockEntity ? (
           <Select
             value={filters.entity || ALL}
             onValueChange={(value) =>
@@ -192,6 +197,7 @@ export function ResearchIndicatorSourceClient({
               ))}
             </SelectContent>
           </Select>
+          ) : null}
           <Select
             value={filters.department || ALL}
             onValueChange={(value) => navigate({ department: value === ALL ? "" : value, page: 1 })}
@@ -234,7 +240,7 @@ export function ResearchIndicatorSourceClient({
               className="h-9 px-2 text-slate-500"
               onClick={() => {
                 setDraft({ value: "", base: "" });
-                navigate({ search: "", entity: "", department: "", coverage: "all", page: 1 });
+                navigate({ search: "", entity: lockEntity ? filters.entity : "", department: "", coverage: "all", page: 1 });
               }}
             >
               <X className="h-4 w-4" />
@@ -258,7 +264,7 @@ export function ResearchIndicatorSourceClient({
                     <p className="text-xs tabular-nums text-slate-500">
                       {row.rank == null ? "—" : formatNumber(row.rank)}
                     </p>
-                    <Link href={`/admin/faculty/${row.id}`} className="text-sm font-semibold text-slate-900">
+                    <Link href={`${portalBase}/faculty/${row.id}`} className="text-sm font-semibold text-slate-900">
                       {row.name}
                     </Link>
                     <p className="text-xs text-slate-500">
@@ -309,7 +315,7 @@ export function ResearchIndicatorSourceClient({
                         {row.rank == null ? "—" : formatNumber(row.rank)}
                       </TableCell>
                       <TableCell>
-                        <Link href={`/admin/faculty/${row.id}`} className="font-medium text-slate-900 hover:text-primary">
+                        <Link href={`${portalBase}/faculty/${row.id}`} className="font-medium text-slate-900 hover:text-primary">
                           {row.name}
                         </Link>
                         <p className="text-xs text-slate-500">{row.academicTitle || "بدون لقب"}</p>

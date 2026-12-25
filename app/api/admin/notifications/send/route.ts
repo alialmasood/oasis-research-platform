@@ -10,6 +10,7 @@ import {
   sendAdminBroadcast,
   type AdminAudienceType,
 } from "@/lib/notifications/adminBroadcast";
+import { loadNotificationSender, scopeAudienceForSender } from "@/lib/auth/notificationSender";
 
 export async function POST(request: Request) {
   try {
@@ -20,7 +21,8 @@ export async function POST(request: Request) {
     if (!user) {
       return jsonNoStore({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
     }
-    if (!user.roles.includes("ADMIN")) {
+    const sender = await loadNotificationSender();
+    if (!sender) {
       return jsonNoStore({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 });
     }
 
@@ -34,11 +36,7 @@ export async function POST(request: Request) {
       return jsonNoStore({ error: "فئة مستهدفة غير صالحة", code: "VALIDATION" }, { status: 400 });
     }
 
-    const result = await sendAdminBroadcast({
-      adminId: user.id,
-      idempotencyKey: String((body as { idempotencyKey?: string }).idempotencyKey ?? ""),
-      title: String((body as { title?: string }).title ?? ""),
-      body: String((body as { body?: string }).body ?? ""),
+    const scoped = scopeAudienceForSender(sender, {
       audienceType: audienceType as AdminAudienceType,
       entity: (body as { entity?: string }).entity ?? null,
       department: (body as { department?: string }).department ?? null,
@@ -47,6 +45,17 @@ export async function POST(request: Request) {
             (id): id is string => typeof id === "string"
           ))
         : null,
+    });
+
+    const result = await sendAdminBroadcast({
+      adminId: sender.userId,
+      idempotencyKey: String((body as { idempotencyKey?: string }).idempotencyKey ?? ""),
+      title: String((body as { title?: string }).title ?? ""),
+      body: String((body as { body?: string }).body ?? ""),
+      audienceType: scoped.audienceType,
+      entity: scoped.entity,
+      department: scoped.department,
+      userIds: scoped.userIds,
     });
 
     const statusCode =

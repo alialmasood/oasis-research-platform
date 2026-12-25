@@ -5,12 +5,21 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { adminResearchSubMenuItems } from "../../_components/adminMenuItems";
 
-export function ResearchSubNav() {
+export function ResearchSubNav({
+  portalBase = "/admin",
+  hideSync = false,
+}: {
+  portalBase?: "/admin" | "/dean";
+  hideSync?: boolean;
+}) {
   const pathname = usePathname();
+  const items = adminResearchSubMenuItems
+    .filter((item) => !(hideSync && item.href.endsWith("/sync-status")))
+    .map((item) => ({ ...item, href: item.href.replace(/^\/admin/, portalBase) }));
 
   return (
     <nav className="flex flex-wrap gap-1 border-b border-slate-200 pb-3 mb-1">
-      {adminResearchSubMenuItems.map((item) => {
+      {items.map((item) => {
         const isActive = item.exact
           ? pathname === item.href
           : pathname === item.href || pathname?.startsWith(item.href + "/");

@@ -11,6 +11,7 @@ interface ResearchPaginationBarProps {
   pagination: AdminResearchPagination;
   filters: AdminResearchListFilters;
   section?: AdminResearchSection;
+  portalBase?: "/admin" | "/dean";
 }
 
 function getPageNumbers(current: number, total: number): (number | "ellipsis")[] {
@@ -29,6 +30,7 @@ export function ResearchPaginationBar({
   pagination,
   filters,
   section = "overview",
+  portalBase = "/admin",
 }: ResearchPaginationBarProps) {
   const { page, pageSize, totalCount, totalPages, rowOffset } = pagination;
   if (totalCount === 0) return null;
@@ -37,7 +39,7 @@ export function ResearchPaginationBar({
   const to = Math.min(rowOffset + pageSize, totalCount);
   const pageNumbers = getPageNumbers(page, totalPages);
   const linkForPage = (targetPage: number) =>
-    buildResearchListUrl({ ...filters, page: targetPage }, section);
+    buildResearchListUrl({ ...filters, page: targetPage }, section, portalBase);
 
   return (
     <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">

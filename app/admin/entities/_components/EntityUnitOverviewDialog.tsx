@@ -34,6 +34,7 @@ type EntityUnitOverviewDialogProps = {
   target: EntityUnitTarget | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  portalBase?: "/admin" | "/dean";
 };
 
 function getInitials(name: string) {
@@ -90,6 +91,7 @@ export function EntityUnitOverviewDialog({
   target,
   open,
   onOpenChange,
+  portalBase = "/admin",
 }: EntityUnitOverviewDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,12 +141,15 @@ export function EntityUnitOverviewDialog({
   const kindLabel = target?.unitKind === "branch" ? "فرع" : "قسم";
   const facultyHref =
     target != null
-      ? buildFacultyListUrl({
-          entity: target.entity,
-          department: target.unitName,
-          page: 1,
-        })
-      : "/admin/faculty";
+      ? buildFacultyListUrl(
+          {
+            entity: target.entity,
+            department: target.unitName,
+            page: 1,
+          },
+          `${portalBase}/faculty`
+        )
+      : `${portalBase}/faculty`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

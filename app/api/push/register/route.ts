@@ -5,6 +5,7 @@ import {
   pushJson,
   registerPushDevice,
 } from "@/lib/push";
+import { canUseMandatoryPush } from "@/lib/push/access";
 
 export async function POST(request: Request) {
   try {
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     if (!user) {
       return pushJson({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
     }
-    if (!user.roles.includes("RESEARCHER") && !user.roles.includes("ADMIN")) {
+    if (!canUseMandatoryPush(user.roles)) {
       return pushJson({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 });
     }
 

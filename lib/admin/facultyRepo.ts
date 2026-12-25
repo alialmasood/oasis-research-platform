@@ -35,12 +35,12 @@ const GENDER_LABELS: Record<string, string> = {
   OTHER: "آخر",
 };
 
-/** تدريسيون فقط — يستبعد حسابات الإدارة (ADMIN) */
+/** تدريسيون فقط — يستبعد حسابات الإدارة وحسابات التشكيل */
 export const FACULTY_BASE_WHERE: Prisma.UserWhereInput = {
   role: "RESEARCHER",
   NOT: {
     userRoles: {
-      some: { role: { name: "ADMIN" } },
+      some: { role: { name: { in: ["ADMIN", "ENTITY_MANAGER"] } } },
     },
   },
 };
@@ -211,18 +211,21 @@ function buildListWhere(filters: FacultyListFilters): Prisma.UserWhereInput {
   return conditions.length === 1 ? conditions[0] : { AND: conditions };
 }
 
-export async function getFacultyStats(): Promise<FacultyStats> {
+export async function getFacultyStats(scopeEntity?: string): Promise<FacultyStats> {
+  const where: Prisma.UserWhereInput = scopeEntity
+    ? { AND: [BASE_WHERE, { entity: scopeEntity }] }
+    : BASE_WHERE;
   const [totalFaculty, totalDegrees, phdHolders, mastersOrPhd, entitiesRows, departmentsRows, completionRows] =
     await Promise.all([
-      prisma.user.count({ where: BASE_WHERE }),
-      prisma.academicDegree.count({ where: { user: BASE_WHERE } }),
+      prisma.user.count({ where }),
+      prisma.academicDegree.count({ where: { user: where } }),
       prisma.user.count({
-        where: { ...BASE_WHERE, ...buildHighestDegreeWhere("PHD") },
+        where: { ...where, ...buildHighestDegreeWhere("PHD") },
       }),
       prisma.user.count({
         where: {
           AND: [
-            BASE_WHERE,
+            where,
             {
               OR: [
                 buildHighestDegreeWhere("MASTERS"),
@@ -233,17 +236,17 @@ export async function getFacultyStats(): Promise<FacultyStats> {
         },
       }),
       prisma.user.findMany({
-        where: { ...BASE_WHERE, entity: { not: null } },
+        where: { ...where, entity: { not: null } },
         select: { entity: true },
         distinct: ["entity"],
       }),
       prisma.user.findMany({
-        where: { ...BASE_WHERE, department: { not: null } },
+        where: { ...where, department: { not: null } },
         select: { department: true },
         distinct: ["department"],
       }),
       prisma.user.findMany({
-        where: BASE_WHERE,
+        where,
         select: USER_COMPLETION_SELECT,
       }),
     ]);
@@ -253,7 +256,7 @@ export async function getFacultyStats(): Promise<FacultyStats> {
     (u) => calcProfileCompletePercent(u, departmentsByEntity) === 100
   ).length;
   const withAcademicDegrees = await prisma.user.count({
-    where: { ...BASE_WHERE, academicDegrees: { some: {} } },
+    where: { ...where, academicDegrees: { some: {} } },
   });
 
   return {
@@ -429,12 +432,16 @@ async function getFacultyShowcaseStrip(scope: {
   });
 }
 
-export async function getFacultyPageData(filters: FacultyListFilters): Promise<FacultyPageData> {
+export async function getFacultyPageData(
+  filters: FacultyListFilters,
+  scopeEntity?: string
+): Promise<FacultyPageData> {
   const pageSize = filters.pageSize || FACULTY_PAGE_SIZE;
   let page = Math.max(1, filters.page);
 
   const normalizedFilters: FacultyListFilters = {
     ...filters,
+    entity: scopeEntity || filters.entity,
     page,
     pageSize,
   };
@@ -453,7 +460,7 @@ export async function getFacultyPageData(filters: FacultyListFilters): Promise<F
   faculty = await attachPrivateNoticeCounts(faculty);
 
   const [stats, filterOptions, showcase] = await Promise.all([
-    getFacultyStats(),
+    getFacultyStats(scopeEntity),
     getFilterOptions(normalizedFilters.entity, normalizedFilters.department),
     getFacultyShowcaseStrip({
       entity: normalizedFilters.entity,
@@ -508,9 +515,16 @@ export async function listFacultyForExport(filters: FacultyListFilters): Promise
   );
 }
 
-export async function getFacultyMemberById(userId: string): Promise<FacultyMemberDetail | null> {
+export async function getFacultyMemberById(
+  userId: string,
+  scopeEntity?: string
+): Promise<FacultyMemberDetail | null> {
   const user = await prisma.user.findFirst({
-    where: { id: userId, ...FACULTY_BASE_WHERE },
+    where: {
+      id: userId,
+      ...FACULTY_BASE_WHERE,
+      ...(scopeEntity ? { entity: scopeEntity } : {}),
+    },
     select: {
       id: true,
       email: true,

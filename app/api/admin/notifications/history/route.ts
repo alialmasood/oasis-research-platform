@@ -4,6 +4,7 @@ import {
   notificationErrorResponse,
 } from "@/lib/notifications";
 import { listAdminBroadcastCampaigns } from "@/lib/notifications/adminBroadcast";
+import { loadNotificationSender } from "@/lib/auth/notificationSender";
 
 export async function GET(request: Request) {
   try {
@@ -11,7 +12,8 @@ export async function GET(request: Request) {
     if (!user) {
       return jsonNoStore({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
     }
-    if (!user.roles.includes("ADMIN")) {
+    const sender = await loadNotificationSender();
+    if (!sender) {
       return jsonNoStore({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 });
     }
 
@@ -19,6 +21,7 @@ export async function GET(request: Request) {
     const page = await listAdminBroadcastCampaigns({
       limit: Number(url.searchParams.get("limit") ?? 20) || 20,
       cursor: url.searchParams.get("cursor"),
+      adminId: sender.kind === "entity" ? sender.userId : null,
     });
     return jsonNoStore(page);
   } catch (error) {

@@ -12,11 +12,19 @@ import { useResearchListFilters } from "./useResearchListFilters";
 
 interface ResearchScopusPageClientProps {
   data: AdminResearchPageData;
+  portalBase?: "/admin" | "/dean";
+  lockEntity?: boolean;
+  readOnly?: boolean;
 }
 
-export function ResearchScopusPageClient({ data }: ResearchScopusPageClientProps) {
+export function ResearchScopusPageClient({
+  data,
+  portalBase = "/admin",
+  lockEntity = false,
+  readOnly = false,
+}: ResearchScopusPageClientProps) {
   const sectionMeta = ADMIN_RESEARCH_SECTIONS.scopus;
-  const filtersHook = useResearchListFilters(data, "scopus");
+  const filtersHook = useResearchListFilters(data, "scopus", portalBase);
   const { isPending } = filtersHook;
 
   const hasExtraFilters =
@@ -53,6 +61,8 @@ export function ResearchScopusPageClient({ data }: ResearchScopusPageClientProps
             hideResearchType: true,
             hideStatus: true,
             hidePublishStatus: true,
+            hideEntity: lockEntity,
+            hideExport: readOnly,
             fullWidth: true,
           }}
         />
@@ -65,6 +75,7 @@ export function ResearchScopusPageClient({ data }: ResearchScopusPageClientProps
         filters={data.filters}
         section="scopus"
         variant="scopus"
+        portalBase={portalBase}
       />
     </div>
   );

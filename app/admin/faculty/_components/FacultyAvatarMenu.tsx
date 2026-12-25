@@ -21,6 +21,7 @@ import type { FacultyMember } from "@/lib/admin/facultyTypes";
 
 interface FacultyAvatarMenuProps {
   member: FacultyMember;
+  portalBase?: "/admin" | "/dean";
 }
 
 function getInitials(name: string): string {
@@ -32,7 +33,7 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export function FacultyAvatarMenu({ member }: FacultyAvatarMenuProps) {
+export function FacultyAvatarMenu({ member, portalBase = "/admin" }: FacultyAvatarMenuProps) {
   const router = useRouter();
   const [avatarOpen, setAvatarOpen] = useState(false);
 
@@ -78,7 +79,7 @@ export function FacultyAvatarMenu({ member }: FacultyAvatarMenuProps) {
             عرض الصورة الشخصية
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => router.push(`/admin/faculty/${member.id}`)}
+            onClick={() => router.push(`${portalBase}/faculty/${member.id}`)}
             className="cursor-pointer gap-2"
           >
             <UserCircle className="h-4 w-4 text-primary" />

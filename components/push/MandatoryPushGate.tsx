@@ -22,7 +22,7 @@ type GateState =
     };
 
 /**
- * Mandatory Web Push activation gate for researcher/admin authenticated shells.
+ * Mandatory Web Push activation gate for researcher/admin/formation authenticated shells.
  * Inactive unless server reports gateActive (FIREBASE_PUSH_ENABLED+REQUIRED+configured).
  */
 export function MandatoryPushGate({ children }: { children: React.ReactNode }) {

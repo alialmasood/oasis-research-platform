@@ -64,7 +64,15 @@ function SecondaryLinks({ row }: { row: ResearchLinksRow }) {
   );
 }
 
-export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
+export function ResearchLinksClient({
+  data,
+  portalBase = "/admin",
+  lockEntity = false,
+}: {
+  data: ResearchLinksPageData;
+  portalBase?: "/admin" | "/dean";
+  lockEntity?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [draft, setDraft] = useState({ value: data.filters.search, base: data.filters.search });
@@ -76,20 +84,20 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
     if (trimmed === data.filters.search.trim()) return;
     const timer = setTimeout(() => {
       startTransition(() => {
-        router.push(buildResearchLinksUrl({ ...data.filters, search: trimmed, page: 1 }));
+        router.push(buildResearchLinksUrl({ ...data.filters, search: trimmed, page: 1 }, portalBase));
       });
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchInput, data.filters, router]);
+  }, [searchInput, data.filters, router, portalBase]);
 
   const navigate = (patch: Partial<typeof filters> & { page?: number }) => {
     startTransition(() => {
-      router.push(buildResearchLinksUrl({ ...filters, ...patch }));
+      router.push(buildResearchLinksUrl({ ...filters, ...patch }, portalBase));
     });
   };
 
   const hasActiveFilters =
-    filters.search.trim() !== "" || !!filters.entity || !!filters.department || filters.coverage !== "all";
+    filters.search.trim() !== "" || (!lockEntity && !!filters.entity) || !!filters.department || filters.coverage !== "all";
 
   const scopeLabel = filters.department
     ? `${filters.entity} · ${filters.department}`
@@ -219,6 +227,7 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
               className="h-9 pr-9 text-sm"
             />
           </div>
+          {!lockEntity ? (
           <Select
             value={filters.entity || ALL}
             onValueChange={(value) =>
@@ -237,6 +246,7 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
               ))}
             </SelectContent>
           </Select>
+          ) : null}
           <Select
             value={filters.department || ALL}
             onValueChange={(value) => navigate({ department: value === ALL ? "" : value, page: 1 })}
@@ -279,7 +289,7 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
               className="h-9 px-2 text-slate-500"
               onClick={() => {
                 setDraft({ value: "", base: "" });
-                navigate({ search: "", entity: "", department: "", coverage: "all", page: 1 });
+                navigate({ search: "", entity: lockEntity ? filters.entity : "", department: "", coverage: "all", page: 1 });
               }}
             >
               <X className="h-4 w-4" />
@@ -300,7 +310,7 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
               <li key={row.id} className="space-y-2 px-3 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <Link href={`/admin/faculty/${row.id}`} className="text-sm font-semibold text-slate-900">
+                    <Link href={`${portalBase}/faculty/${row.id}`} className="text-sm font-semibold text-slate-900">
                       {row.name}
                     </Link>
                     <p className="text-xs text-slate-500">
@@ -346,7 +356,7 @@ export function ResearchLinksClient({ data }: { data: ResearchLinksPageData }) {
                   {rows.map((row, index) => (
                     <TableRow key={row.id} className={index % 2 === 0 ? "bg-white" : "bg-slate-50/60"}>
                       <TableCell>
-                        <Link href={`/admin/faculty/${row.id}`} className="font-medium text-slate-900 hover:text-primary">
+                        <Link href={`${portalBase}/faculty/${row.id}`} className="font-medium text-slate-900 hover:text-primary">
                           {row.name}
                         </Link>
                         <p className="text-xs text-slate-500">{row.academicTitle || "بدون لقب"}</p>

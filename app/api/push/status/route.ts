@@ -5,6 +5,7 @@ import {
   pushErrorResponse,
   pushJson,
 } from "@/lib/push";
+import { canUseMandatoryPush } from "@/lib/push/access";
 
 export async function GET(request: Request) {
   try {
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     if (!user) {
       return pushJson({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
     }
-    if (!user.roles.includes("RESEARCHER") && !user.roles.includes("ADMIN")) {
+    if (!canUseMandatoryPush(user.roles)) {
       return pushJson({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 });
     }
 

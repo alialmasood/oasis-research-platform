@@ -116,10 +116,17 @@ function assertAudience(
     if (ids.length > 500) {
       throw new NotificationError("VALIDATION", "عدد الباحثين المحددين كبير جدًا");
     }
+    const entity = input.entity?.trim() ?? "";
     return {
-      where: { AND: [researcherActiveWhere(), { id: { in: ids } }] },
+      where: {
+        AND: [
+          researcherActiveWhere(),
+          { id: { in: ids } },
+          ...(entity ? [{ entity }] : []),
+        ],
+      },
       labelAr: `باحثون محددون (${ids.length})`,
-      meta: { audienceType: "USERS", userIds: ids },
+      meta: { audienceType: "USERS", userIds: ids, ...(entity ? { entity } : {}) },
     };
   }
 
@@ -231,6 +238,7 @@ function mapCampaign(
 export async function listAdminBroadcastCampaigns(args: {
   limit?: number;
   cursor?: string | null;
+  adminId?: string | null;
 }): Promise<{ items: AdminBroadcastCampaignDTO[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(args.limit ?? 20, 1), 50);
   let cursorCreatedAt: Date | null = null;
@@ -248,14 +256,17 @@ export async function listAdminBroadcastCampaigns(args: {
   }
 
   const rows = await prisma.adminNotificationCampaign.findMany({
-    where: cursorCreatedAt && cursorId
-      ? {
-          OR: [
-            { createdAt: { lt: cursorCreatedAt } },
-            { createdAt: cursorCreatedAt, id: { lt: cursorId } },
-          ],
-        }
-      : undefined,
+    where: {
+      ...(args.adminId ? { adminId: args.adminId } : {}),
+      ...(cursorCreatedAt && cursorId
+        ? {
+            OR: [
+              { createdAt: { lt: cursorCreatedAt } },
+              { createdAt: cursorCreatedAt, id: { lt: cursorId } },
+            ],
+          }
+        : {}),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     include: {

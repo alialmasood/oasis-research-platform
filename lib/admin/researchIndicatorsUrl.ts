@@ -30,7 +30,8 @@ export function parseResearchIndicatorFilters(
 
 export function buildResearchIndicatorUrl(
   source: ResearchIndicatorSource,
-  filters: Partial<ResearchIndicatorFilters> & { page?: number }
+  filters: Partial<ResearchIndicatorFilters> & { page?: number },
+  portalBase: "/admin" | "/dean" = "/admin"
 ): string {
   const params = new URLSearchParams();
   const page = filters.page ?? 1;
@@ -40,6 +41,6 @@ export function buildResearchIndicatorUrl(
   if (filters.department) params.set("department", filters.department);
   if (filters.coverage && filters.coverage !== "all") params.set("coverage", filters.coverage);
   const query = params.toString();
-  const base = RESEARCH_INDICATOR_META[source].href;
+  const base = RESEARCH_INDICATOR_META[source].href.replace(/^\/admin/, portalBase);
   return query ? `${base}?${query}` : base;
 }

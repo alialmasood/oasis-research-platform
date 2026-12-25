@@ -24,6 +24,8 @@ interface FacultyTableProps {
   rowOffset?: number;
   pagination?: FacultyPagination;
   filters?: FacultyListFilters;
+  portalBase?: "/admin" | "/dean";
+  readOnly?: boolean;
 }
 
 function PhoneField({
@@ -46,9 +48,13 @@ function PhoneField({
 function FacultyPhoneList({
   faculty,
   rowOffset,
+  portalBase = "/admin",
+  readOnly = false,
 }: {
   faculty: FacultyMember[];
   rowOffset: number;
+  portalBase?: "/admin" | "/dean";
+  readOnly?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -63,7 +69,7 @@ function FacultyPhoneList({
         return (
           <li key={member.id} className="bg-white">
             <div className="flex items-center gap-2 px-3 py-2">
-              <FacultyAvatarMenu member={member} />
+              <FacultyAvatarMenu member={member} portalBase={portalBase} />
               <button
                 type="button"
                 className="min-w-0 flex-1 text-right"
@@ -120,6 +126,7 @@ function FacultyPhoneList({
                   <span className="text-xs tabular-nums text-slate-500" dir="ltr">
                     {rowOffset + index + 1}
                   </span>
+                  {!readOnly ? (
                   <span className="flex items-center gap-0.5">
                     <FacultyNotifyButton
                       memberId={member.id}
@@ -129,6 +136,7 @@ function FacultyPhoneList({
                     <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
                     <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
                   </span>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -162,7 +170,14 @@ function CompletionBadge({ percent }: { percent: number }) {
   );
 }
 
-export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: FacultyTableProps) {
+export function FacultyTable({
+  faculty,
+  rowOffset = 0,
+  pagination,
+  filters,
+  portalBase = "/admin",
+  readOnly = false,
+}: FacultyTableProps) {
   if (faculty.length === 0) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 sm:p-12">
@@ -173,7 +188,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:shadow-sm">
-      <FacultyPhoneList faculty={faculty} rowOffset={rowOffset} />
+      <FacultyPhoneList faculty={faculty} rowOffset={rowOffset} portalBase={portalBase} readOnly={readOnly} />
       <div className="hidden overflow-x-auto sm:block">
         <Table className="w-full table-fixed text-xs">
           <colgroup>
@@ -239,7 +254,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                 </TableCell>
                 <TableCell className="px-2 py-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FacultyAvatarMenu member={member} />
+                    <FacultyAvatarMenu member={member} portalBase={portalBase} />
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900 truncate text-xs leading-tight">
                         {member.displayName}
@@ -288,6 +303,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                   <CompletionBadge percent={member.profileCompletePercent} />
                 </TableCell>
                 <TableCell className="text-center px-1 py-2">
+                  {!readOnly ? (
                   <span className="inline-flex items-center justify-center gap-0.5">
                     <FacultyNotifyButton
                       memberId={member.id}
@@ -297,6 +313,9 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
                     <FacultyPasswordButton memberId={member.id} displayName={member.displayName} />
                     <FacultyDeleteButton memberId={member.id} displayName={member.displayName} />
                   </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">عرض</span>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -305,7 +324,7 @@ export function FacultyTable({ faculty, rowOffset = 0, pagination, filters }: Fa
       </div>
 
       {pagination && filters ? (
-        <FacultyPaginationBar pagination={pagination} filters={filters} />
+        <FacultyPaginationBar pagination={pagination} filters={filters} portalBase={portalBase} />
       ) : (
         <div className="border-t border-slate-200 bg-slate-50/80 px-4 py-2.5 flex items-center justify-between text-xs text-slate-500">
           <span>جامعة البصرة — سجل أعضاء هيئة التدريس</span>

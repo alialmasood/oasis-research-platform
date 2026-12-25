@@ -6,6 +6,7 @@ import {
   Presentation,
   BarChart3,
   Link2,
+  Users,
   Megaphone,
   Bell,
   type LucideIcon,
@@ -67,6 +68,7 @@ export const adminMainMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
 export const adminDataMenuItems: AdminDataNavEntry[] = [
   { href: "/admin/entities", label: "التشكيلات", icon: Building2 },
   { href: "/admin/faculty", label: "التدريسيون", icon: GraduationCap },
+  { href: "/admin/accounts", label: "إدارة الحسابات", icon: Users },
   {
     href: "/admin/research",
     label: "البحوث",
@@ -100,6 +102,7 @@ export const adminPageTitles: Record<string, string> = {
   "/admin/announcements": "إدارة الإعلانات",
   "/admin/entities": "التشكيلات",
   "/admin/faculty": "التدريسيون",
+  "/admin/accounts": "إدارة الحسابات",
   "/admin/research": "البحوث — رؤية شاملة",
   "/admin/research/indicators": "البحوث — مؤشرات الباحثين",
   "/admin/research/international": "البحوث — العالمية",

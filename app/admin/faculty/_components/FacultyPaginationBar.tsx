@@ -10,6 +10,7 @@ import type { FacultyListFilters, FacultyPagination } from "@/lib/admin/facultyT
 interface FacultyPaginationBarProps {
   pagination: FacultyPagination;
   filters: FacultyListFilters;
+  portalBase?: "/admin" | "/dean";
 }
 
 function getPageNumbers(current: number, total: number): (number | "ellipsis")[] {
@@ -29,7 +30,11 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
   return pages;
 }
 
-export function FacultyPaginationBar({ pagination, filters }: FacultyPaginationBarProps) {
+export function FacultyPaginationBar({
+  pagination,
+  filters,
+  portalBase = "/admin",
+}: FacultyPaginationBarProps) {
   const { page, pageSize, totalCount, totalPages, rowOffset } = pagination;
 
   if (totalCount === 0) return null;
@@ -39,7 +44,7 @@ export function FacultyPaginationBar({ pagination, filters }: FacultyPaginationB
   const pageNumbers = getPageNumbers(page, totalPages);
 
   const linkForPage = (targetPage: number) =>
-    buildFacultyListUrl({ ...filters, page: targetPage });
+    buildFacultyListUrl({ ...filters, page: targetPage }, `${portalBase}/faculty`);
 
   return (
     <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3 py-2.5 sm:flex-row sm:gap-3 sm:py-3">

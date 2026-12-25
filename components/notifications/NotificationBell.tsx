@@ -39,8 +39,8 @@ import {
 } from "./shared";
 
 type NotificationBellProps = {
-  /** Trusted inbox route from the authenticated layout (researcher or admin). */
-  inboxHref: "/researcher/notifications" | "/admin/notifications";
+  /** Trusted inbox route from the authenticated layout (researcher, admin, or formation). */
+  inboxHref: "/researcher/notifications" | "/admin/notifications" | "/dean/notifications";
 };
 
 export function NotificationBell({ inboxHref }: NotificationBellProps) {

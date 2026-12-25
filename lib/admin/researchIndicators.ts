@@ -282,13 +282,13 @@ function cacheSourceName(source: ResearchIndicatorSource): string {
   return "GOOGLE_SCHOLAR";
 }
 
-async function loadFacultyAndCaches(): Promise<{
+async function loadFacultyAndCaches(scopeEntity?: string): Promise<{
   users: FacultyRow[];
   cachesByUser: Map<string, Map<string, CacheRow>>;
 }> {
   const [users, caches] = await Promise.all([
     prisma.user.findMany({
-      where: FACULTY_BASE_WHERE,
+      where: scopeEntity ? { AND: [FACULTY_BASE_WHERE, { entity: scopeEntity }] } : FACULTY_BASE_WHERE,
       select: {
         id: true,
         fullNameAr: true,
@@ -399,8 +399,10 @@ function applyFilters(
   });
 }
 
-export async function loadResearchIndicatorsOverview(): Promise<ResearchIndicatorsOverview> {
-  const { users, cachesByUser } = await loadFacultyAndCaches();
+export async function loadResearchIndicatorsOverview(
+  scopeEntity?: string
+): Promise<ResearchIndicatorsOverview> {
+  const { users, cachesByUser } = await loadFacultyAndCaches(scopeEntity);
   const sources = RESEARCH_INDICATOR_SOURCES.map((source) => {
     const rows = rankIndicatorRows(
       users.map((user) => buildRow(user, source, cachesByUser.get(user.id)))
@@ -416,10 +418,12 @@ export async function loadResearchIndicatorsOverview(): Promise<ResearchIndicato
 
 export async function loadResearchIndicatorSourcePage(
   source: ResearchIndicatorSource,
-  filters: ResearchIndicatorFilters
+  filters: ResearchIndicatorFilters,
+  scopeEntity?: string
 ): Promise<ResearchIndicatorSourcePageData> {
+  if (scopeEntity) filters = { ...filters, entity: scopeEntity };
   const [{ users, cachesByUser }, catalog] = await Promise.all([
-    loadFacultyAndCaches(),
+    loadFacultyAndCaches(scopeEntity),
     loadUniversityCatalog(),
   ]);
 

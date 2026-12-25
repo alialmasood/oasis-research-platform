@@ -11,7 +11,8 @@ import type { AdminResearchPageData } from "@/lib/admin/researchTypes";
 
 export function useResearchListFilters(
   data: AdminResearchPageData,
-  section: AdminResearchSection = "overview"
+  section: AdminResearchSection = "overview",
+  portalBase: "/admin" | "/dean" = "/admin"
 ) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -20,7 +21,7 @@ export function useResearchListFilters(
   const fixedCategory = sectionMeta.fixedCategory;
 
   const listUrl = (patch: Partial<typeof data.filters> & { page?: number }) =>
-    buildResearchListUrl({ ...data.filters, ...patch }, section);
+    buildResearchListUrl({ ...data.filters, ...patch }, section, portalBase);
 
   useEffect(() => {
     setSearchInput(data.filters.search);
@@ -59,7 +60,7 @@ export function useResearchListFilters(
 
   const resetFilters = () => {
     setSearchInput("");
-    startTransition(() => router.push(sectionMeta.basePath));
+    startTransition(() => router.push(sectionMeta.basePath.replace(/^\/admin/, portalBase)));
   };
 
   return {

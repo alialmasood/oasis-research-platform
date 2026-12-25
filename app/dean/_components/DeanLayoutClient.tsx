@@ -1,0 +1,61 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { DeanSidebar } from "./DeanSidebar";
+import { DeanHeader } from "./DeanHeader";
+import { DeanFooter } from "./DeanFooter";
+import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
+import { MandatoryPushGate } from "@/components/push/MandatoryPushGate";
+import type { DeanPortalUser } from "./deanMenuItems";
+
+interface DeanLayoutClientProps {
+  user: DeanPortalUser;
+  children: React.ReactNode;
+}
+
+const WIDE_PAGE_PREFIXES = ["/dean/faculty", "/dean/research"];
+
+export function DeanLayoutClient({ user, children }: DeanLayoutClientProps) {
+  const pathname = usePathname();
+  const isWidePage = WIDE_PAGE_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
+
+  return (
+    <MandatoryPushGate>
+    <div
+      className={cn(
+        "min-h-dvh min-h-screen bg-[#F5F7FB] w-full flex flex-col",
+        isWidePage ? "overflow-x-auto" : "max-w-full overflow-x-hidden"
+      )}
+    >
+      <SessionKeepAlive />
+      <div className="fixed inset-0 bg-gradient-to-br from-blue-50/30 via-transparent to-purple-50/20 pointer-events-none z-0" />
+
+      <div className="hidden md:block print:hidden">
+        <DeanSidebar userName={user.fullName} title={user.title} entity={user.entity} />
+      </div>
+
+      <div className="flex-1 min-w-0 flex flex-col relative z-10 mr-0 md:mr-64">
+        <div className="fixed inset-x-0 top-0 z-40 w-full flex-shrink-0 print:hidden md:sticky md:z-30">
+          <DeanHeader userName={user.fullName} avatarUrl={user.avatarUrl} title={user.title} />
+        </div>
+
+        <main className="flex-1 overflow-y-auto overflow-x-visible pt-[calc(4rem+env(safe-area-inset-top,0px))] md:pt-0">
+          <div
+            className={cn(
+              "mx-auto py-4 lg:py-5",
+              isWidePage
+                ? "w-full max-w-[calc(100vw-0.75rem)] md:max-w-[calc(100vw-16.5rem)] px-2 sm:px-3 lg:px-4"
+                : "max-w-[1200px] xl:max-w-[1400px] 2xl:max-w-[1500px] px-4 sm:px-6 lg:px-8"
+            )}
+          >
+            {children}
+          </div>
+        </main>
+
+        <DeanFooter wide={isWidePage} />
+      </div>
+    </div>
+    </MandatoryPushGate>
+  );
+}

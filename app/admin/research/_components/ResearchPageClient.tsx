@@ -15,11 +15,20 @@ import { useResearchListFilters } from "./useResearchListFilters";
 interface ResearchPageClientProps {
   data: AdminResearchPageData;
   section?: AdminResearchSection;
+  portalBase?: "/admin" | "/dean";
+  lockEntity?: boolean;
+  readOnly?: boolean;
 }
 
-export function ResearchPageClient({ data, section = "overview" }: ResearchPageClientProps) {
+export function ResearchPageClient({
+  data,
+  section = "overview",
+  portalBase = "/admin",
+  lockEntity = false,
+  readOnly = false,
+}: ResearchPageClientProps) {
   const sectionMeta = ADMIN_RESEARCH_SECTIONS[section];
-  const filtersHook = useResearchListFilters(data, section);
+  const filtersHook = useResearchListFilters(data, section, portalBase);
   const { isPending, fixedCategory } = filtersHook;
 
   const isInternational = section === "international";
@@ -68,7 +77,7 @@ export function ResearchPageClient({ data, section = "overview" }: ResearchPageC
             </span>
           )}
         </div>
-        <ResearchPeriodCards counts={data.periodCounts} filters={data.filters} section={section} />
+        <ResearchPeriodCards counts={data.periodCounts} filters={data.filters} section={section} portalBase={portalBase} />
       </div>
 
       <ResearchListFiltersCard
@@ -79,6 +88,8 @@ export function ResearchPageClient({ data, section = "overview" }: ResearchPageC
           hideStatus: isInternational,
           hidePublishStatus: isInternational,
           hideCategory: isInternational,
+          hideEntity: lockEntity,
+          hideExport: readOnly,
           fullWidth: true,
         }}
       />
@@ -89,6 +100,7 @@ export function ResearchPageClient({ data, section = "overview" }: ResearchPageC
         pagination={data.pagination}
         filters={data.filters}
         section={section}
+        portalBase={portalBase}
       />
     </div>
   );

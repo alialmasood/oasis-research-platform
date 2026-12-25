@@ -18,25 +18,45 @@ function parseExtractedYear(
 
 export async function loadAdminResearchSectionPage(
   searchParams: Promise<Record<string, string | string[] | undefined>>,
-  section: AdminResearchSection
+  section: AdminResearchSection,
+  options?: {
+    scopeEntity?: string;
+    portalBase?: "/admin" | "/dean";
+    lockEntity?: boolean;
+    readOnly?: boolean;
+  }
 ) {
   const params = await searchParams;
   const filters = parseResearchListFilters(params, section);
+  const portalBase = options?.portalBase ?? "/admin";
+  const lockEntity = options?.lockEntity ?? false;
+  const readOnly = options?.readOnly ?? false;
 
   if (section === "overview") {
     const extractedYear = parseExtractedYear(params.extractedYear);
-    const [data, extractedStats] = await Promise.all([
-      getAdminResearchPageData(filters),
-      getUniversityExtractedResearchStats(extractedYear),
-    ]);
+    const data = await getAdminResearchPageData(filters, options?.scopeEntity);
+    const extractedStats = options?.scopeEntity
+      ? undefined
+      : await getUniversityExtractedResearchStats(extractedYear);
     return (
       <ResearchPageClient
-        data={{ ...data, extractedStats }}
+        data={extractedStats ? { ...data, extractedStats } : data}
         section={section}
+        portalBase={portalBase}
+        lockEntity={lockEntity}
+        readOnly={readOnly}
       />
     );
   }
 
-  const data = await getAdminResearchPageData(filters);
-  return <ResearchPageClient data={data} section={section} />;
+  const data = await getAdminResearchPageData(filters, options?.scopeEntity);
+  return (
+    <ResearchPageClient
+      data={data}
+      section={section}
+      portalBase={portalBase}
+      lockEntity={lockEntity}
+      readOnly={readOnly}
+    />
+  );
 }

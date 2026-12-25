@@ -41,7 +41,9 @@ async function registerOnServer(args: {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(
-      typeof data?.error === "string" ? data.error : "فشل تسجيل الجهاز على الخادم"
+      typeof data?.error === "string" && data.error !== "Forbidden"
+        ? data.error
+        : "فشل تسجيل الجهاز على الخادم"
     );
   }
 }

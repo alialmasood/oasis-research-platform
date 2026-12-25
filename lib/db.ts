@@ -36,14 +36,24 @@ function hasRequiredPrismaModels(client: PrismaClient): boolean {
     pushDevice?: unknown;
     universityEntity?: unknown;
     universityUnit?: unknown;
+    _runtimeDataModel?: {
+      models?: {
+        User?: { fields?: Array<{ name?: string }> };
+      };
+    };
   };
+  const userFields = c._runtimeDataModel?.models?.User?.fields;
+  const hasEntityAccountKind = Array.isArray(userFields)
+    ? userFields.some((field) => field.name === "entityAccountKind")
+    : true;
   return Boolean(
     c.newsTickerItem &&
       c.dashboardAd &&
       c.adminNotificationCampaign &&
       c.pushDevice &&
       c.universityEntity &&
-      c.universityUnit
+      c.universityUnit &&
+      hasEntityAccountKind
   );
 }
 

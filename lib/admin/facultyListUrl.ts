@@ -1,6 +1,9 @@
 import type { FacultyListFilters } from "./facultyTypes";
 
-export function buildFacultyListUrl(filters: Partial<FacultyListFilters> & { page?: number }): string {
+export function buildFacultyListUrl(
+  filters: Partial<FacultyListFilters> & { page?: number },
+  basePath = "/admin/faculty"
+): string {
   const params = new URLSearchParams();
 
   const page = filters.page ?? 1;
@@ -17,7 +20,7 @@ export function buildFacultyListUrl(filters: Partial<FacultyListFilters> & { pag
   }
 
   const query = params.toString();
-  return query ? `/admin/faculty?${query}` : "/admin/faculty";
+  return query ? `${basePath}?${query}` : basePath;
 }
 
 export function parseFacultyListFilters(

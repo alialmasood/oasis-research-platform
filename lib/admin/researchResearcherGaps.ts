@@ -251,12 +251,17 @@ function computeOrgInsights(
   ];
 }
 
-export async function getAdminResearcherIndicatorsPageData(): Promise<AdminResearcherIndicatorsPageData> {
+export async function getAdminResearcherIndicatorsPageData(
+  scopeEntity?: string
+): Promise<AdminResearcherIndicatorsPageData> {
   const academic = getAcademicYearBounds();
+  const facultyWhere = scopeEntity
+    ? { AND: [FACULTY_BASE_WHERE, { isActive: true, entity: scopeEntity }] }
+    : { ...FACULTY_BASE_WHERE, isActive: true };
 
   const [researchers, research] = await Promise.all([
     prisma.user.findMany({
-      where: { ...FACULTY_BASE_WHERE, isActive: true },
+      where: facultyWhere,
       select: {
         id: true,
         fullNameAr: true,
@@ -268,7 +273,7 @@ export async function getAdminResearcherIndicatorsPageData(): Promise<AdminResea
       },
     }),
     prisma.research.findMany({
-      where: { researcher: { ...FACULTY_BASE_WHERE, isActive: true } },
+      where: { researcher: facultyWhere },
       select: {
         researcherId: true,
         publishStatus: true,

@@ -64,7 +64,13 @@ function PublicationList({
   );
 }
 
-export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
+export function FacultyDossier({
+  dossier,
+  portalBase = "/admin",
+}: {
+  dossier: AdminFacultyDossier;
+  portalBase?: "/admin" | "/dean";
+}) {
   const comparison = dossier.comparison;
 
   return (
@@ -387,8 +393,8 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
               </Card>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <PeerCard title="أعلى 5 في الكلية" peers={comparison.collegePeers} />
-                <PeerCard title="أعلى 3 في القسم" peers={comparison.departmentPeers} />
+                <PeerCard title="أعلى 5 في الكلية" peers={comparison.collegePeers} portalBase={portalBase} />
+                <PeerCard title="أعلى 3 في القسم" peers={comparison.departmentPeers} portalBase={portalBase} />
               </div>
 
               <Card className="border-slate-100 bg-white shadow-sm">
@@ -404,7 +410,7 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
                         <li key={peer.userId} className="rounded-lg border border-slate-100 px-3 py-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <Link href={`/admin/faculty/${peer.userId}`} className="text-sm font-medium text-navy">
+                              <Link href={`${portalBase}/faculty/${peer.userId}`} className="text-sm font-medium text-navy">
                                 {peer.name}
                               </Link>
                               <p className="text-xs text-slate-500">{peer.department}</p>
@@ -430,7 +436,15 @@ export function FacultyDossier({ dossier }: { dossier: AdminFacultyDossier }) {
   );
 }
 
-function PeerCard({ title, peers }: { title: string; peers: DossierPeer[] }) {
+function PeerCard({
+  title,
+  peers,
+  portalBase = "/admin",
+}: {
+  title: string;
+  peers: DossierPeer[];
+  portalBase?: "/admin" | "/dean";
+}) {
   return (
     <Card className="border-slate-100 bg-white shadow-sm">
       <CardHeader className="border-b border-slate-100 pb-2">
@@ -447,7 +461,7 @@ function PeerCard({ title, peers }: { title: string; peers: DossierPeer[] }) {
                   <span className="text-slate-500" dir="ltr">
                     {index + 1}.{" "}
                   </span>
-                  <Link href={`/admin/faculty/${peer.id}`} className="font-medium text-navy">
+                  <Link href={`${portalBase}/faculty/${peer.id}`} className="font-medium text-navy">
                     {peer.name}
                   </Link>
                   <p className="text-xs text-slate-500">{peer.department}</p>

@@ -21,6 +21,8 @@ import { FacultyPasswordButton } from "../../_components/FacultyPasswordButton";
 interface FacultyProfileClientProps {
   member: FacultyMemberDetail;
   dossier: AdminFacultyDossier;
+  portalBase?: "/admin" | "/dean";
+  readOnly?: boolean;
 }
 
 function InfoRow({ label, value }: { label: string; value: string | null | number }) {
@@ -32,11 +34,16 @@ function InfoRow({ label, value }: { label: string; value: string | null | numbe
   );
 }
 
-export function FacultyProfileClient({ member, dossier }: FacultyProfileClientProps) {
+export function FacultyProfileClient({
+  member,
+  dossier,
+  portalBase = "/admin",
+  readOnly = false,
+}: FacultyProfileClientProps) {
   return (
     <div className="space-y-6">
       <Link
-        href="/admin/faculty"
+        href={`${portalBase}/faculty`}
         className="inline-flex items-center gap-1.5 text-sm text-primary hover:text-blue-700 transition-colors"
       >
         <ArrowRight className="h-4 w-4" />
@@ -48,11 +55,13 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
           title={member.displayName}
           description="الملف الإداري الكامل للتدريسي"
         />
+        {!readOnly ? (
         <FacultyPasswordButton
           memberId={member.id}
           displayName={member.displayName}
           showLabel
         />
+        ) : null}
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-primary/20 bg-primary/10 sm:mr-auto">
           {member.avatarUrl ? (
             <Image
@@ -153,7 +162,7 @@ export function FacultyProfileClient({ member, dossier }: FacultyProfileClientPr
         </CardContent>
       </Card>
 
-      <FacultyDossier dossier={dossier} />
+      <FacultyDossier dossier={dossier} portalBase={portalBase} />
     </div>
   );
 }
