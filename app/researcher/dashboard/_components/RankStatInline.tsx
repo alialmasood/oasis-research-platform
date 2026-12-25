@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { ReactNode } from "react";
+import { formatNumber } from "@/lib/utils";
 
 interface RankStatInlineProps {
   label: string;
@@ -98,18 +99,21 @@ export function RankStatInline({
   }, [value]);
 
   return (
-    <span className="inline-flex items-center gap-0.5 md:gap-1 shrink-0 min-w-0 max-w-[34%] md:max-w-none">
+    <span
+      className="inline-flex min-w-0 flex-1 items-center justify-center gap-0.5 md:max-w-none md:flex-none md:shrink-0 md:gap-1"
+      title={label}
+    >
       <span className={`${config.iconColor} flex-shrink-0 [&>svg]:h-3 [&>svg]:w-3 md:[&>svg]:h-3.5 md:[&>svg]:w-3.5`}>
         {icon}
       </span>
-      <span className="text-xs text-slate-600 leading-tight whitespace-nowrap truncate min-w-0">
+      <span className="min-w-0 text-[11px] leading-tight text-slate-600 whitespace-nowrap md:text-xs">
         <span className="md:hidden">{shortLabel ?? label}</span>
         <span className="hidden md:inline">{label}</span>
       </span>
       <span
-        className={`${config.badgeText} text-xs md:text-sm font-bold transition-all duration-150 tabular-nums shrink-0`}
+        className={`${config.badgeText} shrink-0 text-xs font-bold tabular-nums transition-all duration-150 md:text-sm`}
       >
-        {displayValue > 0 ? `#${displayValue}` : "—"}
+        {displayValue > 0 ? `#${formatNumber(displayValue)}` : "—"}
       </span>
     </span>
   );

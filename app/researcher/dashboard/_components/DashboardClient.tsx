@@ -599,30 +599,35 @@ export function DashboardClient({
                 {getAcademicYearLabel()}
               </span>
             </div>
-            <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-slate-100 bg-gradient-to-l from-amber-50/80 via-blue-50/50 to-violet-50/80 px-2 py-1.5">
-              <RankStatInline
-                label="ترتيبك في الجامعة"
-                shortLabel="ترتيبك في الجامعة"
-                value={ranks.universityRank}
-                icon={<Trophy className="h-3 w-3" />}
-                tone="amber"
-              />
-              <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
-              <RankStatInline
-                label="ترتيبك في الكلية"
-                shortLabel="ترتيبك في الكلية"
-                value={ranks.collegeRank}
-                icon={<Award className="h-3 w-3" />}
-                tone="blue"
-              />
-              <span className="h-4 w-px bg-slate-200/80 shrink-0" aria-hidden />
-              <RankStatInline
-                label="ترتيبك في القسم"
-                shortLabel="ترتيبك في القسم"
-                value={ranks.departmentRank}
-                icon={<Medal className="h-3 w-3" />}
-                tone="purple"
-              />
+            <div className="flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-xl border border-slate-100 bg-gradient-to-l from-amber-50/80 via-blue-50/50 to-violet-50/80 px-1.5 py-1.5">
+              <span className="shrink-0 text-[11px] font-medium leading-tight text-slate-700 whitespace-nowrap">
+                ترتيبك في:
+              </span>
+              <div className="flex min-w-0 flex-1 items-center gap-0.5">
+                <RankStatInline
+                  label="ترتيبك في الجامعة"
+                  shortLabel="الجامعة"
+                  value={ranks.universityRank}
+                  icon={<Trophy className="h-3 w-3" />}
+                  tone="amber"
+                />
+                <span className="h-4 w-px shrink-0 bg-slate-200/80" aria-hidden />
+                <RankStatInline
+                  label="ترتيبك في الكلية"
+                  shortLabel="الكلية"
+                  value={ranks.collegeRank}
+                  icon={<Award className="h-3 w-3" />}
+                  tone="blue"
+                />
+                <span className="h-4 w-px shrink-0 bg-slate-200/80" aria-hidden />
+                <RankStatInline
+                  label="ترتيبك في القسم"
+                  shortLabel="القسم"
+                  value={ranks.departmentRank}
+                  icon={<Medal className="h-3 w-3" />}
+                  tone="purple"
+                />
+              </div>
             </div>
           </div>
 
