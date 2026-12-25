@@ -4,6 +4,7 @@ import { writeAuditLog } from "@/lib/superAdmin/audit";
 import { resolvePublicUrl } from "@/lib/utils";
 import type { AcademicDegreeType, Prisma } from "@prisma/client";
 import { DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { loadUniversityCatalog } from "@/lib/universityCatalog";
 import { applyFacultyMemoryFilters, presentDegreeTypes } from "@/lib/admin/facultySearch";
 import {
   DEGREE_LABELS,
@@ -110,11 +111,14 @@ function getHighestDegree(
   return { type: highest.degree, label: DEGREE_LABELS[highest.degree] };
 }
 
-function calcProfileCompletePercent(user: UserCompletionRow): number {
+function calcProfileCompletePercent(
+  user: UserCompletionRow,
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
+): number {
   const hasName = !!(user.fullNameAr?.trim() || user.fullNameEn?.trim());
   const basicComplete = hasName && !!user.academicTitle && !!user.phone;
 
-  const departments = user.entity ? DEPARTMENTS_BY_ENTITY[user.entity] ?? [] : [];
+  const departments = user.entity ? departmentsByEntity[user.entity] ?? [] : [];
   const departmentOk =
     !!user.entity &&
     (departments.length === 0 ? true : !!user.department) &&
@@ -128,7 +132,10 @@ function calcProfileCompletePercent(user: UserCompletionRow): number {
   return Math.round((completedSections / 3) * 100);
 }
 
-function mapUserToFacultyMember(user: UserListRow): FacultyMember {
+function mapUserToFacultyMember(
+  user: UserListRow,
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
+): FacultyMember {
   const { type: highestDegreeType, label: highestDegree } = getHighestDegree(user.academicDegrees);
   const avatarUrl = user.researcherProfile?.avatarData
     ? `/api/avatar/${user.id}`
@@ -155,7 +162,7 @@ function mapUserToFacultyMember(user: UserListRow): FacultyMember {
     highestDegree,
     highestDegreeType,
     degreesCount: user.academicDegrees.length,
-    profileCompletePercent: calcProfileCompletePercent(user),
+    profileCompletePercent: calcProfileCompletePercent(user, departmentsByEntity),
     isActive: user.isActive,
     privateNoticeCount: 0,
   };
@@ -241,7 +248,10 @@ export async function getFacultyStats(): Promise<FacultyStats> {
       }),
     ]);
 
-  const completeProfiles = completionRows.filter((u) => calcProfileCompletePercent(u) === 100).length;
+  const departmentsByEntity = (await loadUniversityCatalog()).departmentsByEntity;
+  const completeProfiles = completionRows.filter(
+    (u) => calcProfileCompletePercent(u, departmentsByEntity) === 100
+  ).length;
   const withAcademicDegrees = await prisma.user.count({
     where: { ...BASE_WHERE, academicDegrees: { some: {} } },
   });
@@ -291,14 +301,26 @@ async function getFilterOptions(entityFilter: string, departmentFilter: string) 
   const degrees = presentDegreeTypes(
     degreeRows.map((row) => getHighestDegree(row.academicDegrees).type)
   );
+  const catalog = await loadUniversityCatalog();
+  const fromUsers = entitiesRows
+    .map((row) => row.entity?.trim() ?? "")
+    .filter((name) => name.length > 0);
+  const fromDepartments = departmentsRows
+    .map((row) => row.department?.trim() ?? "")
+    .filter((name) => name.length > 0);
+  const catalogDepartments = entityFilter
+    ? catalog.departmentsByEntity[entityFilter] ?? []
+    : [];
 
   return {
-    entities: entitiesRows
-      .map((row) => row.entity?.trim() ?? "")
-      .filter((name) => name.length > 0),
-    departments: departmentsRows
-      .map((row) => row.department?.trim() ?? "")
-      .filter((name) => name.length > 0),
+    entities: [
+      ...catalog.names,
+      ...fromUsers.filter((name) => !catalog.names.includes(name)),
+    ],
+    departments: [
+      ...catalogDepartments,
+      ...fromDepartments.filter((name) => !catalogDepartments.includes(name)),
+    ],
     degrees,
   };
 }
@@ -307,6 +329,7 @@ async function getPaginatedFaculty(
   where: Prisma.UserWhereInput,
   filters: FacultyListFilters
 ): Promise<{ faculty: FacultyMember[]; totalCount: number }> {
+  const departmentsByEntity = (await loadUniversityCatalog()).departmentsByEntity;
   const pageSize = filters.pageSize || FACULTY_PAGE_SIZE;
   const page = filters.page;
   const skip = (page - 1) * pageSize;
@@ -323,7 +346,7 @@ async function getPaginatedFaculty(
       orderBy: LIST_ORDER,
     });
     const filtered = applyFacultyMemoryFilters(
-      candidates.map(mapUserToFacultyMember),
+      candidates.map((user) => mapUserToFacultyMember(user, departmentsByEntity)),
       filters
     );
     const totalCount = filtered.length;
@@ -342,7 +365,10 @@ async function getPaginatedFaculty(
     }),
   ]);
 
-  return { faculty: users.map(mapUserToFacultyMember), totalCount };
+  return {
+    faculty: users.map((user) => mapUserToFacultyMember(user, departmentsByEntity)),
+    totalCount,
+  };
 }
 
 const SHOWCASE_PHOTO_WHERE: Prisma.ResearcherProfileWhereInput = {
@@ -475,7 +501,11 @@ export async function listFacultyForExport(filters: FacultyListFilters): Promise
     orderBy: LIST_ORDER,
   });
 
-  return applyFacultyMemoryFilters(users.map(mapUserToFacultyMember), filters);
+  const departmentsByEntity = (await loadUniversityCatalog()).departmentsByEntity;
+  return applyFacultyMemoryFilters(
+    users.map((user) => mapUserToFacultyMember(user, departmentsByEntity)),
+    filters
+  );
 }
 
 export async function getFacultyMemberById(userId: string): Promise<FacultyMemberDetail | null> {
@@ -518,6 +548,7 @@ export async function getFacultyMemberById(userId: string): Promise<FacultyMembe
 
   if (!user) return null;
 
+  const departmentsByEntity = (await loadUniversityCatalog()).departmentsByEntity;
   const { type: highestDegreeType, label: highestDegree } = getHighestDegree(user.academicDegrees);
   const avatarUrl = user.researcherProfile?.avatarData
     ? `/api/avatar/${user.id}`
@@ -552,7 +583,10 @@ export async function getFacultyMemberById(userId: string): Promise<FacultyMembe
     highestDegree,
     highestDegreeType,
     degreesCount: user.academicDegrees.length,
-    profileCompletePercent: calcProfileCompletePercent(user),
+    profileCompletePercent: calcProfileCompletePercent(
+      user,
+      departmentsByEntity
+    ),
     isActive: user.isActive,
     privateNoticeCount: 0,
     dateOfBirth,
@@ -607,12 +641,13 @@ export async function getEntityUnitOverview(params: {
 
   const titleMap = new Map<string, number>();
   let completionSum = 0;
+  const departmentsByEntity = (await loadUniversityCatalog()).departmentsByEntity;
 
   const researchers: EntityUnitMemberPreview[] = users.map((user) => {
     const title = user.academicTitle?.trim() || "بدون لقب";
     titleMap.set(title, (titleMap.get(title) ?? 0) + 1);
 
-    const completion = calcProfileCompletePercent(user);
+    const completion = calcProfileCompletePercent(user, departmentsByEntity);
     completionSum += completion;
 
     const avatarUrl = user.researcherProfile?.avatarData

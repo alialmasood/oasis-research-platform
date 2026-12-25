@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { EntitiesReportButton } from "./EntitiesReportButton";
@@ -17,6 +19,7 @@ import {
   Network,
   School,
   Search,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -489,7 +492,15 @@ export function EntitiesPageClient({ data }: { data: EntitiesPageData }) {
           title="التشكيلات"
           description="الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة"
         />
-        <EntitiesReportButton />
+        <div className="flex flex-wrap items-start gap-2">
+          <Button asChild variant="outline" className="h-9 rounded-lg">
+            <Link href="/admin/entities/manage">
+              <Settings2 className="h-4 w-4" />
+              إدارة التشكيلات
+            </Link>
+          </Button>
+          <EntitiesReportButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

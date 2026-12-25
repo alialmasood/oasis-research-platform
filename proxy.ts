@@ -38,6 +38,7 @@ const PUBLIC_PREFIXES = [
   "/api/auth/logout",
   "/api/auth/me",
   "/api/push/public-config",
+  "/api/university-catalog",
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/avatar",

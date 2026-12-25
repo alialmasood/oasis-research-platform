@@ -27,7 +27,7 @@ import {
 import { register } from "./actions";
 import { Toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
-import { ENTITIES, DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { useUniversityCatalog } from "@/lib/useUniversityCatalog";
 import { cn } from "@/lib/utils";
 
 const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "مدرس مساعد"];
@@ -59,16 +59,13 @@ function normalizeIraqiPhone(phone: string): string {
   return `+964${national}`;
 }
 
-function entityDepartments(entity: string): string[] {
-  return DEPARTMENTS_BY_ENTITY[entity] ?? [];
-}
-
-function entityHasDepartments(entity: string): boolean {
-  return Boolean(entity) && entityDepartments(entity).length > 0;
-}
-
 export default function RegisterPage() {
   const router = useRouter();
+  const catalog = useUniversityCatalog();
+  const entityDepartments = (entity: string): string[] =>
+    catalog.departmentsByEntity[entity] ?? [];
+  const entityHasDepartments = (entity: string): boolean =>
+    Boolean(entity) && entityDepartments(entity).length > 0;
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -567,7 +564,7 @@ export default function RegisterPage() {
                       <SelectValue placeholder="اختر الكلية/التشكيل" />
                     </SelectTrigger>
                     <SelectContent>
-                      {ENTITIES.map((entity) => (
+                      {catalog.names.map((entity) => (
                         <SelectItem key={entity} value={entity}>
                           {entity}
                         </SelectItem>

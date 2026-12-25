@@ -63,6 +63,7 @@ export function FacultyCustomReportButton({ filters }: FacultyCustomReportButton
         rows?: FacultyMember[];
         generatedAt?: string;
         filters?: FacultyListFilters;
+        departmentsByEntity?: Record<string, string[]>;
       };
       if (!data.rows || !data.generatedAt || !data.filters) throw new Error("export");
       const exporter = await import("@/lib/admin/facultyCustomReport");
@@ -70,7 +71,14 @@ export function FacultyCustomReportButton({ filters }: FacultyCustomReportButton
         columns.includes(key)
       );
       if (format === "excel") {
-        exporter.exportFacultyCustomExcel(data.rows, ordered, data.filters, scope, data.generatedAt);
+        exporter.exportFacultyCustomExcel(
+          data.rows,
+          ordered,
+          data.filters,
+          scope,
+          data.generatedAt,
+          data.departmentsByEntity
+        );
         setOpen(false);
         return;
       }
@@ -79,7 +87,8 @@ export function FacultyCustomReportButton({ filters }: FacultyCustomReportButton
         ordered,
         data.filters,
         scope,
-        data.generatedAt
+        data.generatedAt,
+        data.departmentsByEntity
       );
       if (!opened) setError("اسمح بالنوافذ المنبثقة لحفظ ملف PDF.");
       else setOpen(false);

@@ -23,7 +23,7 @@ import { Edit, CheckCircle2, AlertCircle, Building2, ImagePlus, Save, X } from "
 import Image from "next/image";
 import type { ProfileData, BasicInfoForm, AcademicAffiliationForm } from "./actions";
 import { uploadAvatar, updateBasicInfo, updateAcademicAffiliation } from "./actions";
-import { ENTITIES, DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { useUniversityCatalog } from "@/lib/useUniversityCatalog";
 import { resolveCvNameHonorific } from "@/lib/cv/cvNameHonorific";
 import {
   isCompleteTripleArabicName,
@@ -65,6 +65,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const [academicError, setAcademicError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const basicInfoCardRef = useRef<HTMLDivElement>(null);
+  const catalog = useUniversityCatalog();
   const avatarSectionRef = useRef<HTMLDivElement>(null);
   const autoEditStarted = useRef(false);
 
@@ -77,7 +78,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
   const isAcademicComplete =
     !!(
       profile.user.entity &&
-      (profile.user.department || (DEPARTMENTS_BY_ENTITY[profile.user.entity] ?? []).length === 0) &&
+      (profile.user.department || (catalog.departmentsByEntity[profile.user.entity ?? ""] ?? []).length === 0) &&
       profile.user.generalSpecialization &&
       profile.user.specificSpecialization
     );
@@ -277,7 +278,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
 
   const startEditingAcademic = () => {
     setAcademicError(null);
-    const depts = DEPARTMENTS_BY_ENTITY[profile.user.entity ?? ""] ?? [];
+    const depts = catalog.departmentsByEntity[profile.user.entity ?? ""] ?? [];
     const noDepts = depts.length === 0;
     setAcademicForm({
       entity: profile.user.entity ?? "",
@@ -318,7 +319,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
     setIsEditingAcademic(false);
   };
 
-  const academicDepts = DEPARTMENTS_BY_ENTITY[academicForm.entity] ?? [];
+  const academicDepts = catalog.departmentsByEntity[academicForm.entity] ?? [];
   const academicHasNoDepts = academicDepts.length === 0;
 
   const isProfileComplete = completionPercent === 100;
@@ -1064,7 +1065,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                       <Select
                         value={academicForm.entity || ""}
                         onValueChange={(value) => {
-                          const depts = DEPARTMENTS_BY_ENTITY[value] ?? [];
+                          const depts = catalog.departmentsByEntity[value] ?? [];
                           const noDepts = depts.length === 0;
                           setAcademicForm((f) => ({
                             ...f,
@@ -1077,7 +1078,7 @@ export function ProfileClient({ initialData }: { initialData: ProfileData }) {
                           <SelectValue placeholder="اختر الكلية/التشكيل" />
                         </SelectTrigger>
                         <SelectContent>
-                          {ENTITIES.map((entity) => (
+                          {catalog.names.map((entity) => (
                             <SelectItem key={entity} value={entity}>
                               {entity}
                             </SelectItem>

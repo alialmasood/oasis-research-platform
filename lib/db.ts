@@ -34,12 +34,16 @@ function hasRequiredPrismaModels(client: PrismaClient): boolean {
     dashboardAd?: unknown;
     adminNotificationCampaign?: unknown;
     pushDevice?: unknown;
+    universityEntity?: unknown;
+    universityUnit?: unknown;
   };
   return Boolean(
     c.newsTickerItem &&
       c.dashboardAd &&
       c.adminNotificationCampaign &&
-      c.pushDevice
+      c.pushDevice &&
+      c.universityEntity &&
+      c.universityUnit
   );
 }
 

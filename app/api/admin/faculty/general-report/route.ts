@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/middleware";
 import { listFacultyRegistrationCounts } from "@/lib/admin/facultyRepo";
 import { buildFacultyGeneralReport } from "@/lib/admin/facultyGeneralReport";
 import { loadFacultyGeneralPerformance } from "@/lib/admin/facultyGeneralReportData";
+import { loadUniversityCatalog } from "@/lib/universityCatalog";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -14,11 +15,17 @@ export async function GET() {
   }
 
   try {
-    const [rows, members] = await Promise.all([
+    const [rows, members, catalog] = await Promise.all([
       listFacultyRegistrationCounts(),
       loadFacultyGeneralPerformance(),
+      loadUniversityCatalog(),
     ]);
-    const report = buildFacultyGeneralReport(rows, new Date().toISOString(), members);
+    const report = buildFacultyGeneralReport(
+      rows,
+      new Date().toISOString(),
+      members,
+      catalog.departmentsByEntity
+    );
     return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "تعذر إعداد التقرير العام" }, { status: 500 });

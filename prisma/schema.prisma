@@ -1817,3 +1817,45 @@ model DashboardAd {
   @@index([isActive, priority])
   @@map("dashboard_ads")
 }
+
+enum UniversityEntityKind {
+  COLLEGE
+  CENTER
+  OTHER
+}
+
+enum UniversityUnitKind {
+  DEPARTMENT
+  BRANCH
+}
+
+/** كتالوج تشكيلات الجامعة: كليات ومراكز وتشكيلات أخرى */
+model UniversityEntity {
+  id         String               @id @default(cuid())
+  name       String               @unique
+  kind       UniversityEntityKind
+  branchOnly Boolean              @default(false) @map("branch_only")
+  sortOrder  Int                  @default(0) @map("sort_order")
+  createdAt  DateTime             @default(now()) @map("created_at")
+  updatedAt  DateTime             @updatedAt @map("updated_at")
+  units      UniversityUnit[]
+
+  @@index([kind, sortOrder])
+  @@map("university_entities")
+}
+
+/** أقسام وفروع تابعة لتشكيل */
+model UniversityUnit {
+  id        String             @id @default(cuid())
+  entityId  String             @map("entity_id")
+  name      String
+  kind      UniversityUnitKind
+  sortOrder Int                @default(0) @map("sort_order")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  entity    UniversityEntity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, name])
+  @@index([entityId, sortOrder])
+  @@map("university_units")
+}

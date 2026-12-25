@@ -318,7 +318,10 @@ function openingLine(report: {
   return `${parts.join("، ")}.`;
 }
 
-function buildRegistrationFormations(rows: FacultyRegistrationCount[]): {
+function buildRegistrationFormations(
+  rows: FacultyRegistrationCount[],
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
+): {
   totalResearchers: number;
   formations: GeneralReportFormation[];
 } {
@@ -345,10 +348,10 @@ function buildRegistrationFormations(rows: FacultyRegistrationCount[]): {
     .map(([entity, counts]) => {
       const catalog =
         entity !== UNASSIGNED_ENTITY &&
-        Object.prototype.hasOwnProperty.call(DEPARTMENTS_BY_ENTITY, entity)
+        Object.prototype.hasOwnProperty.call(departmentsByEntity, entity)
           ? [
               ...new Set(
-                (DEPARTMENTS_BY_ENTITY[entity] ?? []).map((name) => name.trim()).filter(Boolean)
+                (departmentsByEntity[entity] ?? []).map((name) => name.trim()).filter(Boolean)
               ),
             ]
           : [];
@@ -501,9 +504,10 @@ function buildFormationPerformance(
 export function buildFacultyGeneralReport(
   rows: FacultyRegistrationCount[],
   generatedAt: string,
-  members: FacultyPerformanceInput[] = []
+  members: FacultyPerformanceInput[] = [],
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
 ): FacultyGeneralReport {
-  const { totalResearchers, formations } = buildRegistrationFormations(rows);
+  const { totalResearchers, formations } = buildRegistrationFormations(rows, departmentsByEntity);
   const formationPerformance = buildFormationPerformance(formations, members);
 
   const universityYears = new Map<number, number>();

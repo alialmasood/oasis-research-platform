@@ -112,11 +112,15 @@ function unitPhrase(departments: number, branches: number): string {
   return parts.length > 0 ? parts.join(" و ") : "0";
 }
 
-function unitNamesForEntity(entity: string, members: FacultyMember[]): string[] {
-  if (entity !== "بدون تشكيل" && Object.prototype.hasOwnProperty.call(DEPARTMENTS_BY_ENTITY, entity)) {
+function unitNamesForEntity(
+  entity: string,
+  members: FacultyMember[],
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
+): string[] {
+  if (entity !== "بدون تشكيل" && Object.prototype.hasOwnProperty.call(departmentsByEntity, entity)) {
     return [
       ...new Set(
-        (DEPARTMENTS_BY_ENTITY[entity] ?? []).map((name) => name.trim()).filter(Boolean)
+        (departmentsByEntity[entity] ?? []).map((name) => name.trim()).filter(Boolean)
       ),
     ];
   }
@@ -125,7 +129,10 @@ function unitNamesForEntity(entity: string, members: FacultyMember[]): string[] 
   ];
 }
 
-export function buildFormationSummaries(rows: FacultyMember[]): FormationSummary[] {
+export function buildFormationSummaries(
+  rows: FacultyMember[],
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
+): FormationSummary[] {
   const groups = new Map<string, FacultyMember[]>();
   for (const row of rows) {
     const entity = row.entity?.trim() || "بدون تشكيل";
@@ -137,7 +144,7 @@ export function buildFormationSummaries(rows: FacultyMember[]): FormationSummary
   return [...groups.entries()]
     .sort((a, b) => a[0].localeCompare(b[0], "ar"))
     .map(([entity, members]) => {
-      const names = unitNamesForEntity(entity, members);
+      const names = unitNamesForEntity(entity, members, departmentsByEntity);
       let departments = 0;
       let branches = 0;
       for (const name of names) {
@@ -211,12 +218,13 @@ export function exportFacultyCustomExcel(
   columns: FacultyReportColumnKey[],
   filters: FacultyListFilters,
   scope: FacultyExportScope,
-  generatedAt: string
+  generatedAt: string,
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
 ) {
   const chosen = selectedColumns(columns);
   const headers = ["#", ...chosen.map((column) => column.label)];
   const span = Math.max(headers.length, 3);
-  const summaries = buildFormationSummaries(rows);
+  const summaries = buildFormationSummaries(rows, departmentsByEntity);
   const dateLabel = formatDate(generatedAt, { year: "numeric", month: "long", day: "numeric" });
   const meta = `تاريخ التقرير: ${dateLabel} · ${scopeLabel(scope)} · ${formatNumber(rows.length)} باحث · ${describeFacultyFilters(filters)}`;
   const pad = (count: number) => Array.from({ length: count }, () => blankCell());
@@ -336,14 +344,15 @@ export function exportFacultyCustomPdf(
   columns: FacultyReportColumnKey[],
   filters: FacultyListFilters,
   scope: FacultyExportScope,
-  generatedAt: string
+  generatedAt: string,
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY
 ): boolean {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return false;
 
   const chosen = selectedColumns(columns);
   const headers = ["#", ...chosen.map((column) => column.label)];
-  const summaries = buildFormationSummaries(rows);
+  const summaries = buildFormationSummaries(rows, departmentsByEntity);
   const fileTitle = customReportFileTitle(rows, filters, scope);
   const dateLabel = formatDate(generatedAt, { year: "numeric", month: "long", day: "numeric" });
   const logoUrl = `${window.location.origin}/logo.png`;

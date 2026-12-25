@@ -6,10 +6,8 @@ import { parseResearchListFilters } from "@/lib/admin/researchListUrl";
 import { getAdminResearcherGapMetrics } from "@/lib/admin/researchResearcherGaps";
 import { getAdminResearchEvaluationPageData } from "@/lib/admin/researchEvaluation";
 import { getAcademicYearBounds } from "@/lib/admin/researchPeriods";
-import {
-  getUniversityStructureCounts,
-  type UniversityStructureCounts,
-} from "@/lib/entities";
+import { type UniversityStructureCounts } from "@/lib/entities";
+import { loadUniversityCatalog, structureCountsFromCatalog } from "@/lib/universityCatalog";
 import type {
   AdminResearchPeriodCounts,
   AdminResearchStats,
@@ -264,7 +262,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       activeFaculty,
       inactiveFaculty,
     },
-    structure: getUniversityStructureCounts(),
+    structure: structureCountsFromCatalog(await loadUniversityCatalog()),
     research: researchPage.stats,
     periodCounts: researchPage.periodCounts,
     gaps,

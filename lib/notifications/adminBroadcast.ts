@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
-import { ENTITIES, DEPARTMENTS_BY_ENTITY } from "@/lib/entities";
+import { loadUniversityCatalog } from "@/lib/universityCatalog";
+import type { UniversityCatalog } from "@/lib/universityCatalogShared";
 import { NotificationError } from "./errors";
 import { buildDedupeKey } from "./dedupe";
 import { createNotification } from "./service";
@@ -53,7 +54,10 @@ function researcherActiveWhere(): Prisma.UserWhereInput {
   };
 }
 
-function assertAudience(input: AdminBroadcastInput): {
+function assertAudience(
+  input: AdminBroadcastInput,
+  catalog: Pick<UniversityCatalog, "names" | "departmentsByEntity">
+): {
   where: Prisma.UserWhereInput;
   labelAr: string;
   meta: Prisma.InputJsonValue;
@@ -69,7 +73,7 @@ function assertAudience(input: AdminBroadcastInput): {
 
   if (type === "COLLEGE") {
     const entity = input.entity?.trim() ?? "";
-    if (!entity || !ENTITIES.includes(entity)) {
+    if (!entity || !catalog.names.includes(entity)) {
       throw new NotificationError("VALIDATION", "الكلية/التشكيل غير صالح");
     }
     return {
@@ -82,10 +86,10 @@ function assertAudience(input: AdminBroadcastInput): {
   if (type === "DEPARTMENT") {
     const entity = input.entity?.trim() ?? "";
     const department = input.department?.trim() ?? "";
-    if (!entity || !ENTITIES.includes(entity)) {
+    if (!entity || !catalog.names.includes(entity)) {
       throw new NotificationError("VALIDATION", "الكلية/التشكيل غير صالح");
     }
-    const allowed = DEPARTMENTS_BY_ENTITY[entity] ?? [];
+    const allowed = catalog.departmentsByEntity[entity] ?? [];
     if (!department) {
       throw new NotificationError("VALIDATION", "يجب اختيار القسم العلمي");
     }
@@ -127,13 +131,17 @@ export async function resolveAdminBroadcastRecipients(
     audienceType: AdminAudienceType;
   }
 ): Promise<{ count: number; labelAr: string; userIds: string[] }> {
-  const { where, labelAr, meta } = assertAudience({
-    adminId: "preview",
-    idempotencyKey: "preview",
-    title: "x",
-    body: "x",
-    ...input,
-  });
+  const catalog = await loadUniversityCatalog();
+  const { where, labelAr, meta } = assertAudience(
+    {
+      adminId: "preview",
+      idempotencyKey: "preview",
+      title: "x",
+      body: "x",
+      ...input,
+    },
+    catalog
+  );
 
   // For USERS: ensure all provided IDs exist and are eligible
   if (input.audienceType === "USERS") {
@@ -161,7 +169,7 @@ export async function resolveAdminBroadcastRecipients(
   if (input.audienceType === "DEPARTMENT") {
     const entity = input.entity?.trim() ?? "";
     const department = input.department?.trim() ?? "";
-    const allowed = DEPARTMENTS_BY_ENTITY[entity] ?? [];
+    const allowed = catalog.departmentsByEntity[entity] ?? [];
     if (allowed.length > 0 && !allowed.includes(department)) {
       const exists = await prisma.user.count({
         where: { AND: [researcherActiveWhere(), { entity }, { department }] },
@@ -303,7 +311,8 @@ export async function sendAdminBroadcast(
   }
 
   const resolved = await resolveAdminBroadcastRecipients(input);
-  const { where, labelAr, meta } = assertAudience(input);
+  const catalog = await loadUniversityCatalog();
+  const { where, labelAr, meta } = assertAudience(input, catalog);
 
   // Re-resolve IDs under transaction-safe snapshot
   const recipients =
@@ -444,24 +453,24 @@ export async function listAdminAudienceOptions(entity?: string | null) {
     }),
   ]);
 
-  // Prefer known ENTITIES order, then any extras from DB
+  const catalog = await loadUniversityCatalog();
   const fromDb = entitiesRows
     .map((r) => r.entity)
     .filter((v): v is string => Boolean(v));
   const entities = [
-    ...ENTITIES.filter((e) => fromDb.includes(e)),
-    ...fromDb.filter((e) => !ENTITIES.includes(e)),
+    ...catalog.names,
+    ...fromDb.filter((e) => !catalog.names.includes(e)),
   ];
 
   let departments = departmentRows
     .map((r) => r.department)
     .filter((v): v is string => Boolean(v));
 
-  if (entityFilter && DEPARTMENTS_BY_ENTITY[entityFilter]) {
-    const staticList = DEPARTMENTS_BY_ENTITY[entityFilter];
+  if (entityFilter && catalog.departmentsByEntity[entityFilter]) {
+    const catalogList = catalog.departmentsByEntity[entityFilter];
     departments = [
-      ...staticList.filter((d) => departments.includes(d)),
-      ...departments.filter((d) => !staticList.includes(d)),
+      ...catalogList,
+      ...departments.filter((d) => !catalogList.includes(d)),
     ];
   }
 

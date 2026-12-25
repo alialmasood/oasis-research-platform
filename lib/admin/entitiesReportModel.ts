@@ -6,6 +6,7 @@ import {
   isCenterEntity,
   isCollegeEntity,
 } from "@/lib/entities";
+import type { UniversityCatalog } from "@/lib/universityCatalogShared";
 
 export type EntityKind = "college" | "center" | "other" | "external";
 export type UnitKind = "department" | "branch" | "unclassified";
@@ -105,15 +106,21 @@ type Bucket = {
   extra: Map<string, EntitiesReportUnit>;
 };
 
-function createCatalogBucket(name: string): Bucket {
+function createCatalogBucket(
+  name: string,
+  departmentsByEntity: Record<string, string[]> = DEPARTMENTS_BY_ENTITY,
+  unitKinds?: Record<string, "department" | "branch">,
+  entityKind?: EntityKind
+): Bucket {
   const departments: EntitiesReportUnit[] = [];
   const branches: EntitiesReportUnit[] = [];
-  for (const raw of DEPARTMENTS_BY_ENTITY[name] ?? []) {
+  for (const raw of departmentsByEntity[name] ?? []) {
     const unitName = normalizeOrgLabel(raw);
     if (!unitName) continue;
+    const storedKind = unitKinds?.[`${name}::${unitName}`];
     const unit: EntitiesReportUnit = {
       name: unitName,
-      kind: isBranchUnit(unitName, name) ? "branch" : "department",
+      kind: storedKind ?? (isBranchUnit(unitName, name) ? "branch" : "department"),
       researchers: [],
     };
     if (unit.kind === "branch") branches.push(unit);
@@ -122,7 +129,7 @@ function createCatalogBucket(name: string): Bucket {
   const catalogUnits = [...departments, ...branches];
   return {
     name,
-    kind: entityKindOf(name),
+    kind: entityKind ?? entityKindOf(name),
     catalogUnits,
     unitIndex: new Map(catalogUnits.map((unit) => [normalizeOrgLabel(unit.name), unit])),
     extra: new Map(),
@@ -166,9 +173,25 @@ function toGroup(bucket: Bucket): EntitiesReportGroup {
 
 export function assembleEntitiesReport(
   users: EntitiesReportSourceUser[],
-  generatedAt = new Date()
+  generatedAt = new Date(),
+  catalogInput?: UniversityCatalog
 ): EntitiesReport {
-  const catalog = ENTITIES.map((name) => createCatalogBucket(name));
+  const names = catalogInput?.names ?? ENTITIES;
+  const departmentsByEntity = catalogInput?.departmentsByEntity ?? DEPARTMENTS_BY_ENTITY;
+  const unitKinds: Record<string, "department" | "branch"> = {};
+  if (catalogInput) {
+    for (const entity of catalogInput.entities) {
+      for (const unit of entity.units) {
+        unitKinds[`${entity.name}::${unit.name}`] = unit.kind;
+      }
+    }
+  }
+  const entityKinds = new Map(
+    (catalogInput?.entities ?? []).map((entity) => [entity.name, entity.kind] as const)
+  );
+  const catalog = names.map((name) =>
+    createCatalogBucket(name, departmentsByEntity, unitKinds, entityKinds.get(name))
+  );
   const catalogIndex = new Map(catalog.map((bucket) => [normalizeOrgLabel(bucket.name), bucket]));
   const external = new Map<string, Bucket>();
 
@@ -228,8 +251,27 @@ export function assembleEntitiesReport(
     }
   }
 
-  const structure = getUniversityStructureCounts();
-  const others = ENTITIES.filter((name) => !isCollegeEntity(name) && !isCenterEntity(name)).length;
+  const structure = catalogInput
+    ? {
+        colleges: catalogInput.entities.filter((entity) => entity.kind === "college").length,
+        centers: catalogInput.entities.filter((entity) => entity.kind === "center").length,
+        departments: catalogInput.entities
+          .filter((entity) => entity.kind === "college" || entity.kind === "center")
+          .reduce(
+            (sum, entity) => sum + entity.units.filter((unit) => unit.kind === "department").length,
+            0
+          ),
+        branches: catalogInput.entities
+          .filter((entity) => entity.kind === "college" || entity.kind === "center")
+          .reduce(
+            (sum, entity) => sum + entity.units.filter((unit) => unit.kind === "branch").length,
+            0
+          ),
+      }
+    : getUniversityStructureCounts();
+  const others = catalogInput
+    ? catalogInput.entities.filter((entity) => entity.kind === "other").length
+    : ENTITIES.filter((name) => !isCollegeEntity(name) && !isCenterEntity(name)).length;
 
   return {
     generatedAt: generatedAt.toISOString(),

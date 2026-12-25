@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
 import { listFacultyForExport } from "@/lib/admin/facultyRepo";
+import { loadUniversityCatalog } from "@/lib/universityCatalog";
 import { parseFacultyListFilters } from "@/lib/admin/facultyListUrl";
 import type { FacultyListFilters } from "@/lib/admin/facultyTypes";
 
@@ -37,13 +38,17 @@ export async function GET(request: Request) {
         });
 
   try {
-    const rows = await listFacultyForExport(filters);
+    const [rows, catalog] = await Promise.all([
+      listFacultyForExport(filters),
+      loadUniversityCatalog(),
+    ]);
     return NextResponse.json(
       {
         rows,
         scope,
         filters,
         generatedAt: new Date().toISOString(),
+        departmentsByEntity: catalog.departmentsByEntity,
       },
       { headers: { "Cache-Control": "no-store" } }
     );
