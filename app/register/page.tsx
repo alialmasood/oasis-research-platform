@@ -35,8 +35,8 @@ const ACADEMIC_TITLES = ["أستاذ", "أستاذ مساعد", "مدرس", "م�
 /** أحرف عربية + مسافات فقط */
 const ARABIC_NAME_RE =
   /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*$/;
-/** أحرف إنجليزية + مسافات فقط */
-const ENGLISH_NAME_RE = /^[A-Za-z]+(?:\s+[A-Za-z]+)*$/;
+/** أحرف إنجليزية مع رموز الاسم الشائعة في النشر: نقطة، شرطة، فاصلة عليا، فاصلة */
+const ENGLISH_NAME_RE = /^(?=.*[A-Za-z])[A-Za-z\s.'’‘`,\-]+$/;
 /** هاتف عراقي: 11 رقماً يبدأ بـ 07 */
 const IRAQI_PHONE_RE = /^07\d{9}$/;
 
@@ -45,7 +45,7 @@ function filterArabicName(value: string): string {
 }
 
 function filterEnglishName(value: string): string {
-  return value.replace(/[^A-Za-z\s]/g, "");
+  return value.replace(/[^A-Za-z\s.'’‘`,\-]/g, "");
 }
 
 function filterIraqiPhone(value: string): string {
@@ -122,7 +122,8 @@ export default function RegisterPage() {
     if (!formData.fullNameEn.trim()) {
       newErrors.fullNameEn = "الاسم بالإنجليزية مطلوب";
     } else if (!ENGLISH_NAME_RE.test(formData.fullNameEn.trim())) {
-      newErrors.fullNameEn = "الاسم بالإنجليزية يجب أن يحتوي أحرفاً إنجليزية فقط";
+      newErrors.fullNameEn =
+        "الاسم بالإنجليزية يجب أن يحتوي أحرفاً إنجليزية، ويُسمح برموز الاسم مثل النقطة والشرطة";
     }
 
     if (!formData.phone) {

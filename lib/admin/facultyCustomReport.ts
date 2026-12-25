@@ -186,6 +186,26 @@ function selectedColumns(keys: FacultyReportColumnKey[]) {
   return FACULTY_REPORT_COLUMNS.filter((column) => wanted.has(column.key));
 }
 
+function safeFileName(value: string): string {
+  return value.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function customReportFileTitle(
+  rows: FacultyMember[],
+  filters: FacultyListFilters,
+  scope: FacultyExportScope
+): string {
+  const selected = scope === "filtered" ? filters.entity.trim() : "";
+  if (selected) return safeFileName(selected) || "تقرير مخصص";
+
+  const entities = [
+    ...new Set(rows.map((row) => row.entity?.trim() || "").filter(Boolean)),
+  ];
+  if (entities.length === 1) return safeFileName(entities[0]) || "تقرير مخصص";
+  if (rows.length > 0 && entities.length === 0) return "بدون تشكيل";
+  return "كل التشكيلات";
+}
+
 export function exportFacultyCustomExcel(
   rows: FacultyMember[],
   columns: FacultyReportColumnKey[],
@@ -300,9 +320,7 @@ export function exportFacultyCustomExcel(
   const workbook = XLSX.utils.book_new();
   workbook.Workbook = { Views: [{ RTL: true }] };
   XLSX.utils.book_append_sheet(workbook, worksheet, "تقرير مخصص");
-  const stamp = generatedAt.slice(0, 10);
-  const suffix = scope === "all" ? "all" : "filtered";
-  XLSX.writeFile(workbook, `uob-faculty-custom-${suffix}-${stamp}.xlsx`);
+  XLSX.writeFile(workbook, `${customReportFileTitle(rows, filters, scope)}.xlsx`);
 }
 
 function escapeHtml(value: string): string {
@@ -326,6 +344,7 @@ export function exportFacultyCustomPdf(
   const chosen = selectedColumns(columns);
   const headers = ["#", ...chosen.map((column) => column.label)];
   const summaries = buildFormationSummaries(rows);
+  const fileTitle = customReportFileTitle(rows, filters, scope);
   const dateLabel = formatDate(generatedAt, { year: "numeric", month: "long", day: "numeric" });
   const logoUrl = `${window.location.origin}/logo.png`;
   const filterText = describeFacultyFilters(
@@ -385,7 +404,7 @@ export function exportFacultyCustomPdf(
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8" />
-  <title>تقرير مخصص — سجل التدريسيين</title>
+  <title>${escapeHtml(fileTitle)}</title>
   <style>
     @page { size: A4 landscape; margin: 8mm 7mm 10mm; }
     * { box-sizing: border-box; }

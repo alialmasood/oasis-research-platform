@@ -26,7 +26,13 @@ export function FacultyGeneralReportButton() {
       });
       if (!response.ok) throw new Error("report");
       const report = (await response.json()) as FacultyGeneralReport;
-      if (!report.generatedAt || !Array.isArray(report.formations)) throw new Error("report");
+      if (
+        !report.generatedAt ||
+        !Array.isArray(report.formations) ||
+        !Array.isArray(report.formationPerformance)
+      ) {
+        throw new Error("report");
+      }
       const exporter = await import("@/lib/admin/facultyGeneralReport");
       if (format === "excel") {
         exporter.exportFacultyGeneralExcel(report);
