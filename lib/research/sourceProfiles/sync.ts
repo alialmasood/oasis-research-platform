@@ -1023,6 +1023,103 @@ export async function syncChangedSourceLinks(args: {
   return changed;
 }
 
+export async function startManualScholarRefresh(userId: string): Promise<{
+  ok: boolean;
+  reason?: string;
+  view: SourceProfileView;
+}> {
+  if (!isGoogleScholarSourceEnabled()) {
+    return {
+      ok: false,
+      reason: "feature_disabled",
+      view: {
+        source: "GOOGLE_SCHOLAR",
+        externalId: null,
+        profileUrl: null,
+        status: "UNAVAILABLE",
+        syncing: false,
+        fetchedAt: null,
+        expiresAt: null,
+        errorCode: "GOOGLE_SCHOLAR_DISABLED",
+        errorMessage: "الجلب من Google Scholar متوقف.",
+        payload: null,
+      },
+    };
+  }
+
+  const links = await prisma.researcherLinks.findUnique({
+    where: { userId },
+    select: { googleScholar: true },
+  });
+  const externalId = resolveExternalId("GOOGLE_SCHOLAR", {
+    googleScholar: links?.googleScholar ?? null,
+  });
+  if (!externalId) {
+    return syncIndependentSource({
+      userId,
+      source: "GOOGLE_SCHOLAR",
+      trigger: "MANUAL",
+    });
+  }
+
+  const existing = await readSourceCache(userId, "GOOGLE_SCHOLAR");
+  const lastCaptureOk =
+    existing?.status === "READY" &&
+    existing.payload &&
+    typeof existing.payload === "object" &&
+    (existing.payload as { metricsSource?: string }).metricsSource ===
+      "screenshot_dom" &&
+    usablePreviousPayload(existing, "GOOGLE_SCHOLAR", externalId) !== null;
+  if (
+    lastCaptureOk &&
+    existing?.externalId === externalId &&
+    existing.fetchedAt &&
+    Date.now() - existing.fetchedAt.getTime() < getSourceProfileManualCooldownMs()
+  ) {
+    const view = toSourceView(existing, externalId)!;
+    return {
+      ok: false,
+      reason: "manual_cooldown",
+      view: { ...view, source: "GOOGLE_SCHOLAR" },
+    };
+  }
+
+  const busyView = toSourceView(existing, externalId);
+  if (busyView?.syncing) {
+    return {
+      ok: false,
+      reason: "sync_in_progress",
+      view: { ...busyView, source: "GOOGLE_SCHOLAR", syncing: true, status: "SYNCING" },
+    };
+  }
+
+  runInBackground({
+    userId,
+    source: "GOOGLE_SCHOLAR",
+    trigger: "MANUAL",
+  });
+
+  const view = toSourceView(existing, externalId);
+  return {
+    ok: true,
+    reason: "started",
+    view: view
+      ? { ...view, source: "GOOGLE_SCHOLAR", syncing: true, status: "SYNCING" }
+      : {
+          source: "GOOGLE_SCHOLAR",
+          externalId,
+          profileUrl: null,
+          status: "SYNCING",
+          syncing: true,
+          fetchedAt: null,
+          expiresAt: null,
+          errorCode: null,
+          errorMessage: "تحديث المصدر جارٍ.",
+          payload: null,
+        },
+  };
+}
+
 function scholarFailureMessage(failure: CaptureFailure | null): string {
   switch (failure?.kind) {
     case "access_denied":
@@ -1031,7 +1128,7 @@ function scholarFailureMessage(failure: CaptureFailure | null): string {
         : "طلبت Google تحققاً أمنياً قبل عرض ملف الباحث، لذلك لم تُجلب المؤشرات. أعد المحاولة لاحقاً أو راجع إدارة المنصة.";
     case "browser_launch":
     case "missing_deps":
-      return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. راجع إدارة المنصة.";
+      return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. ثبّت Google Chrome أو Chromium مع xvfb ثم أعد تشغيل المنصة.";
     case "busy":
       return "يجري الآن جلب ملف باحث آخر من Google Scholar. أعد المحاولة بعد دقيقة.";
     case "timeout":

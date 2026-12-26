@@ -11,6 +11,7 @@
  *
  * No CAPTCHA bypass — headed --wait-human for manual unlock; session in .browser-profile.
  */
+import { existsSync } from "node:fs";
 import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -446,27 +447,60 @@ async function main() {
 
   const { chromium } = await import("playwright");
   const userDataDir = path.join(__dirname, ".browser-profile");
+  const linuxBrowserPath = [
+    process.env.GS_BROWSER_PATH?.trim(),
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
+  ].find((candidate) => candidate && existsSync(candidate));
   const preferredChannel =
     process.env.GS_BROWSER_CHANNEL?.trim() ||
-    (process.platform === "win32" ? "chrome" : undefined);
+    (process.platform === "win32" || process.platform === "linux"
+      ? "chrome"
+      : undefined);
   const launchOpts = {
     headless: args.headless,
     viewport: { width: 1440, height: 900 },
     locale: "en-US",
+    // خوادم لينوكس كثيراً ما تعمل كـ root أو داخل حاوية بلا /dev/shm كافٍ.
+    ...(process.platform === "linux"
+      ? {
+          chromiumSandbox: false,
+          args: ["--disable-dev-shm-usage"],
+        }
+      : {}),
   };
   let channel = preferredChannel;
   let context;
-  try {
-    context = await chromium.launchPersistentContext(userDataDir, {
-      ...launchOpts,
-      ...(channel ? { channel } : {}),
-    });
-  } catch (err) {
-    console.error(
-      `[gs-pipeline] channel=${channel} unavailable; Chromium fallback (${err instanceof Error ? err.message : err})`
-    );
-    channel = undefined;
-    context = await chromium.launchPersistentContext(userDataDir, launchOpts);
+  const attempts = [
+    channel ? { channel } : null,
+    process.platform === "linux" && linuxBrowserPath
+      ? { executablePath: linuxBrowserPath }
+      : null,
+    process.platform === "linux" ? { channel: "chromium" } : null,
+    {},
+  ].filter(Boolean);
+  let lastLaunchError = null;
+  for (const extra of attempts) {
+    try {
+      context = await chromium.launchPersistentContext(userDataDir, {
+        ...launchOpts,
+        ...extra,
+      });
+      channel = extra.channel || extra.executablePath || "chromium";
+      lastLaunchError = null;
+      break;
+    } catch (err) {
+      lastLaunchError = err;
+      console.error(
+        `[gs-pipeline] launch ${JSON.stringify(extra)} failed (${err instanceof Error ? err.message : err})`
+      );
+    }
+  }
+  if (!context) {
+    throw lastLaunchError || new Error("browser launch failed");
   }
   const page = context.pages()[0] || (await context.newPage());
 

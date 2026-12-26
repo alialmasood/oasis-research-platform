@@ -3,9 +3,12 @@ import { getSessionUser } from "@/lib/middleware";
 import {
   isResearchGateSourceEnabled,
   isSourceProfilesEnabled,
+  startManualScholarRefresh,
   syncIndependentSource,
   type IndependentSource,
 } from "@/lib/research/sourceProfiles";
+
+export const maxDuration = 300;
 
 const SOURCES = new Set<IndependentSource>([
   "ORCID",
@@ -54,11 +57,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await syncIndependentSource({
-    userId: user.id,
-    source,
-    trigger: "MANUAL",
-  });
+  const result =
+    source === "GOOGLE_SCHOLAR"
+      ? await startManualScholarRefresh(user.id)
+      : await syncIndependentSource({
+          userId: user.id,
+          source,
+          trigger: "MANUAL",
+        });
 
   if (result.reason === "manual_cooldown") {
     return NextResponse.json(

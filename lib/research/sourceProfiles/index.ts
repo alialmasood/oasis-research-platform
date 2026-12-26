@@ -28,6 +28,7 @@ export type {
 } from "./types";
 export {
   syncIndependentSource,
+  startManualScholarRefresh,
   syncChangedSourceLinks,
   resolveExternalId,
   refreshExpiredSources,

@@ -1209,9 +1209,40 @@ export function SourceProfilesClient() {
     return Array.from(years).sort((a, b) => b - a);
   }, [unifiedPublications]);
 
+  const waitForSourceSync = async (
+    source: IndependentSource,
+    beforeFetchedAt: string | null,
+    beforeError: string | null
+  ): Promise<SourceProfileView | null> => {
+    const startedAt = Date.now();
+    let sawSyncing = false;
+    while (Date.now() - startedAt < 4 * 60 * 1000) {
+      const res = await fetch("/api/researcher/source-profiles", {
+        credentials: "include",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as ApiResponse;
+        setData(json);
+        const view = json.sources.find((s) => s.source === source) ?? null;
+        if (view?.syncing) sawSyncing = true;
+        const finished =
+          Boolean(view) &&
+          !view?.syncing &&
+          (sawSyncing ||
+            view?.fetchedAt !== beforeFetchedAt ||
+            (view?.errorMessage || null) !== beforeError ||
+            Date.now() - startedAt > 20_000);
+        if (finished) return view;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+    return null;
+  };
+
   const onRefresh = async (source: IndependentSource) => {
     setRefreshing(source);
     setNotice(null);
+    const before = data?.sources.find((s) => s.source === source) ?? null;
     try {
       const res = await fetch("/api/researcher/source-profiles/sync", {
         method: "POST",
@@ -1222,9 +1253,10 @@ export function SourceProfilesClient() {
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        reason?: string | null;
         source?: SourceProfileView;
       };
-      if (res.status === 429 || res.status === 409) {
+      if (res.status === 429) {
         setNotice(json.error || "تعذر التحديث الآن");
         if (json.source) {
           setData((prev) =>
@@ -1240,6 +1272,24 @@ export function SourceProfilesClient() {
         }
         return;
       }
+      if (res.status === 409 || json.reason === "started" || json.source?.syncing) {
+        if (res.status === 409) {
+          setNotice(json.error || "تحديث هذا المصدر جارٍ بالفعل.");
+        }
+        const view = await waitForSourceSync(
+          source,
+          before?.fetchedAt ?? null,
+          before?.errorMessage ?? null
+        );
+        await load();
+        setNotice(
+          view && !view.errorMessage && view.fetchedAt !== (before?.fetchedAt ?? null)
+            ? "تم تحديث المصدر بنجاح."
+            : view?.errorMessage ||
+                "تعذر تحديث المصدر الآن. لم تتغير البيانات المعروضة."
+        );
+        return;
+      }
       if (!res.ok) throw new Error(json.error || "فشل التحديث");
       await load();
       setNotice(
@@ -1249,6 +1299,21 @@ export function SourceProfilesClient() {
               "تعذر تحديث المصدر الآن. لم تتغير البيانات المعروضة."
       );
     } catch (e) {
+      if (source === "GOOGLE_SCHOLAR") {
+        const view = await waitForSourceSync(
+          source,
+          before?.fetchedAt ?? null,
+          before?.errorMessage ?? null
+        );
+        await load().catch(() => undefined);
+        setNotice(
+          view && !view.errorMessage && view.fetchedAt !== (before?.fetchedAt ?? null)
+            ? "تم تحديث المصدر بنجاح."
+            : view?.errorMessage ||
+                (e instanceof Error ? e.message : "فشل التحديث")
+        );
+        return;
+      }
       setNotice(e instanceof Error ? e.message : "فشل التحديث");
     } finally {
       setRefreshing(null);
