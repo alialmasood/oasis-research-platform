@@ -54,20 +54,14 @@ export function useSilentRefresh(
       if (!refreshOnVisible) return;
       if (document.visibilityState === "visible") void run();
     };
-    const onFocus = () => {
-      if (!refreshOnVisible) return;
-      void run();
-    };
     if (refreshOnVisible) {
       document.addEventListener("visibilitychange", onVisible);
-      window.addEventListener("focus", onFocus);
     }
 
     return () => {
       window.clearInterval(id);
       if (refreshOnVisible) {
         document.removeEventListener("visibilitychange", onVisible);
-        window.removeEventListener("focus", onFocus);
       }
     };
   }, [enabled, intervalMs, refreshOnVisible]);

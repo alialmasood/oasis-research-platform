@@ -5,7 +5,7 @@ import { ScholarDistributionClient } from "./_components/ScholarDistributionClie
 
 export default async function AdminScholarDistributionPage() {
   await requireAdminPage();
-  const scan = getScholarScanStatus();
+  const scan = await getScholarScanStatus();
   return (
     <div className="space-y-4 sm:space-y-6">
       <AdminPageHeader

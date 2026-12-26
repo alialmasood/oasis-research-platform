@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSilentRefresh } from "@/lib/useSilentRefresh";
+import { ScholarResearcherVerify } from "./_components/ScholarResearcherVerify";
 import Link from "next/link";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
@@ -1244,6 +1245,7 @@ export function SourceProfilesClient() {
           (sawSyncing ||
             view?.fetchedAt !== beforeFetchedAt ||
             (view?.errorMessage || null) !== beforeError ||
+            view?.errorCode === "SCHOLAR_VERIFY_REQUIRED" ||
             Date.now() - startedAt > 20_000);
         if (finished) return view;
       }
@@ -3491,7 +3493,16 @@ export function SourceProfilesClient() {
                 view={gsView}
                 refreshing={refreshing === "GOOGLE_SCHOLAR"}
                 onRefresh={() => void onRefresh("GOOGLE_SCHOLAR")}
-                hideRefresh
+              />
+              <ScholarResearcherVerify
+                active={
+                  gsView.errorCode === "SCHOLAR_VERIFY_REQUIRED" ||
+                  Boolean(gsView.syncing) ||
+                  refreshing === "GOOGLE_SCHOLAR"
+                }
+                onCompleted={() => {
+                  void load();
+                }}
               />
               {gsView.status === "MISSING_LINK" ? (
                 <MissingLinkNotice

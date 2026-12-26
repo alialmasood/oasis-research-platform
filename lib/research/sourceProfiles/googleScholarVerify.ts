@@ -11,6 +11,7 @@ const VERIFY_IDLE_MS = 10 * 60 * 1000;
 type VerifyRuntime = {
   session: ScholarChromeSession;
   userId: string;
+  ownerAccountId: string | null;
   startedAt: number;
   lastActiveAt: number;
   idleTimer: ReturnType<typeof setTimeout> | null;
@@ -23,6 +24,7 @@ export type ScholarVerifyStatus = {
   running: boolean;
   starting: boolean;
   userId: string | null;
+  ownerAccountId: string | null;
   profileVisible: boolean;
   challengeVisible: boolean;
   url: string | null;
@@ -67,6 +69,7 @@ async function snapshotStatus(message?: string): Promise<ScholarVerifyStatus> {
       running: false,
       starting,
       userId: null,
+      ownerAccountId: null,
       profileVisible: false,
       challengeVisible: false,
       url: null,
@@ -90,6 +93,7 @@ async function snapshotStatus(message?: string): Promise<ScholarVerifyStatus> {
       running: true,
       starting: false,
       userId: runtime.userId,
+      ownerAccountId: runtime.ownerAccountId,
       profileVisible: true,
       challengeVisible: false,
       url: state.url,
@@ -103,6 +107,7 @@ async function snapshotStatus(message?: string): Promise<ScholarVerifyStatus> {
     running: true,
     starting: false,
     userId: runtime.userId,
+    ownerAccountId: runtime.ownerAccountId,
     profileVisible: false,
     challengeVisible: state.challengeVisible,
     url: state.url,
@@ -126,6 +131,7 @@ export async function getScholarVerifyStatus(): Promise<ScholarVerifyStatus> {
       running: false,
       starting: false,
       userId: null,
+      ownerAccountId: null,
       profileVisible: false,
       challengeVisible: false,
       url: null,
@@ -137,14 +143,50 @@ export async function getScholarVerifyStatus(): Promise<ScholarVerifyStatus> {
 }
 
 export async function startScholarVerifySession(
-  requestedUserId?: string | null
+  requestedUserId?: string | null,
+  ownerAccountId?: string | null
 ): Promise<ScholarVerifyStatus> {
-  if (runtime) return getScholarVerifyStatus();
+  if (runtime) {
+    if (
+      ownerAccountId &&
+      runtime.ownerAccountId &&
+      runtime.ownerAccountId !== ownerAccountId
+    ) {
+      return {
+        running: false,
+        starting: false,
+        userId: null,
+        ownerAccountId: runtime.ownerAccountId,
+        profileVisible: false,
+        challengeVisible: false,
+        url: null,
+        title: null,
+        screenshotJpegBase64: null,
+        message: "يجري الآن تحقق سكولار لحساب آخر. أعد المحاولة بعد دقيقة.",
+      };
+    }
+    if (ownerAccountId && !runtime.ownerAccountId) {
+      return {
+        running: false,
+        starting: false,
+        userId: null,
+        ownerAccountId: null,
+        profileVisible: false,
+        challengeVisible: false,
+        url: null,
+        title: null,
+        screenshotJpegBase64: null,
+        message: "يجري الآن تحقق سكولار من الإدارة. أعد المحاولة بعد دقيقة.",
+      };
+    }
+    return getScholarVerifyStatus();
+  }
   if (starting) {
     return {
       running: false,
       starting: true,
       userId: null,
+      ownerAccountId: null,
       profileVisible: false,
       challengeVisible: false,
       url: null,
@@ -161,6 +203,7 @@ export async function startScholarVerifySession(
         running: false,
         starting: false,
         userId: null,
+        ownerAccountId: null,
         profileVisible: false,
         challengeVisible: false,
         url: null,
@@ -173,6 +216,7 @@ export async function startScholarVerifySession(
     runtime = {
       session,
       userId,
+      ownerAccountId: ownerAccountId || null,
       startedAt: Date.now(),
       lastActiveAt: Date.now(),
       idleTimer: null,
@@ -188,6 +232,7 @@ export async function startScholarVerifySession(
       running: false,
       starting: false,
       userId: null,
+      ownerAccountId: null,
       profileVisible: false,
       challengeVisible: false,
       url: null,
@@ -235,6 +280,7 @@ export async function stopScholarVerifySession(): Promise<ScholarVerifyStatus> {
     running: false,
     starting: false,
     userId: null,
+    ownerAccountId: null,
     profileVisible: false,
     challengeVisible: false,
     url: null,
@@ -242,4 +288,14 @@ export async function stopScholarVerifySession(): Promise<ScholarVerifyStatus> {
     screenshotJpegBase64: null,
     message: "أُغلق متصفح التحقق. الجلسة محفوظة لإعادة استخدام جلب سكولار.",
   };
+}
+
+export function scholarVerifyOwnerAccountId(): string | null {
+  return runtime?.ownerAccountId ?? null;
+}
+
+export async function readScholarVerifyHtml(): Promise<string | null> {
+  if (!runtime) return null;
+  const state = await runtime.session.readState();
+  return state.profileVisible ? state.html : null;
 }

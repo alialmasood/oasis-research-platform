@@ -141,15 +141,16 @@ export function isGoogleScholarSourceEnabled(
 }
 
 /**
- * الجلب الحي من صفحة الباحث والتحديث التلقائي متوقفان حالياً.
- * الفحص يتم من تبويب الإدارة في بيئة التطوير، ثم تُوزَّع النتائج على الحسابات.
- * أعد التفعيل لاحقاً بـ GOOGLE_SCHOLAR_LIVE_FETCH=true.
+ * جلب سكولار من صفحة الباحث: عند حفظ الرابط وعند زر التحديث.
+ * إذا طلبت Google تحققاً، يظهر على صفحة الباحث ليكمله بنفسه.
+ * أوقفه بـ GOOGLE_SCHOLAR_LIVE_FETCH=false.
  */
 export function isGoogleScholarLiveFetchEnabled(
   env: SourceProfilesEnv = process.env
 ): boolean {
   if (!isGoogleScholarSourceEnabled(env)) return false;
   const raw = (env.GOOGLE_SCHOLAR_LIVE_FETCH || "").trim().toLowerCase();
+  if (!raw) return true;
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 

@@ -101,6 +101,13 @@ export function ScholarDistributionClient({
   } | null>(null);
 
   useEffect(() => {
+    void fetch("/api/admin/scholar-distribution", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((next: ScholarScanJobStatus) => setScan(next))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (!scan.running) return;
     const timer = setInterval(() => {
       void fetch("/api/admin/scholar-distribution", { cache: "no-store" })
@@ -140,7 +147,11 @@ export function ScholarDistributionClient({
 
   async function downloadResults() {
     const XLSX = await import("xlsx");
-    const metrics = metricExportRows(scan.results).map((row) => ({
+    const fullRes = await fetch("/api/admin/scholar-distribution?full=1", {
+      cache: "no-store",
+    });
+    const full = (await fullRes.json()) as ScholarScanJobStatus;
+    const metrics = metricExportRows(full.results).map((row) => ({
       الاسم: row.name,
       "البريد الإلكتروني": row.email,
       "رابط سكولار": row.scholarUrl,
@@ -160,7 +171,7 @@ export function ScholarDistributionClient({
       الحالة: row.status,
       الخطأ: row.error,
     }));
-    const publications = publicationExportRows(scan.results).map((row) => ({
+    const publications = publicationExportRows(full.results).map((row) => ({
       "البريد الإلكتروني": row.email,
       "رابط سكولار": row.scholarUrl,
       "معرف سكولار": row.scholarUserId,
@@ -257,7 +268,8 @@ export function ScholarDistributionClient({
         </div>
         {scan.running ? (
           <p className="text-sm text-slate-600">
-            جارٍ فحص: {scan.currentName || "—"} ({formatNumber(scan.done)} / {formatNumber(scan.total)})
+            جارٍ فحص: {scan.currentName || "—"} ({formatNumber(scan.done)} / {formatNumber(scan.total)}).
+            الفحص يتقدم باحثاً بعد باحث. إذا ظهرت نافذة تحقق من Google فأكملها مرة واحدة ثم يُتابع الفحص.
           </p>
         ) : null}
         <Button

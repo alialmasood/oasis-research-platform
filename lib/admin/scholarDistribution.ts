@@ -1,3 +1,5 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { prisma } from "@/lib/db";
 import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
 import {
@@ -36,7 +38,49 @@ type ScanJob = ScholarScanJobStatus & {
   rows: ScholarLinkExportRow[];
 };
 
-let scanJob: ScanJob | null = null;
+type ScanRuntime = {
+  job: ScanJob | null;
+  loop: boolean;
+  restored: boolean;
+};
+
+const scanRuntime: ScanRuntime = (() => {
+  const g = globalThis as typeof globalThis & { __uobScholarScan?: ScanRuntime };
+  if (!g.__uobScholarScan) {
+    g.__uobScholarScan = { job: null, loop: false, restored: false };
+  }
+  return g.__uobScholarScan;
+})();
+
+function scanJobFile() {
+  return path.join(process.cwd(), ".next", "scholar-scan-job.json");
+}
+
+async function persistScanJob() {
+  try {
+    await mkdir(path.dirname(scanJobFile()), { recursive: true });
+    await writeFile(scanJobFile(), JSON.stringify(scanRuntime.job), "utf8");
+  } catch {
+    // التقدم يبقى في الذاكرة حتى لو تعذّر حفظ الملف
+  }
+}
+
+async function restoreScanJob() {
+  if (scanRuntime.restored || scanRuntime.job) {
+    scanRuntime.restored = true;
+    return;
+  }
+  scanRuntime.restored = true;
+  try {
+    const raw = await readFile(scanJobFile(), "utf8");
+    const parsed = JSON.parse(raw) as ScanJob | null;
+    if (parsed && Array.isArray(parsed.rows)) {
+      scanRuntime.job = parsed;
+    }
+  } catch {
+    // لا توجد مهمة محفوظة
+  }
+}
 
 function displayName(user: {
   fullNameAr: string | null;
@@ -99,7 +143,9 @@ async function scanOne(row: ScholarLinkExportRow): Promise<ScholarScanResult> {
   if (!scholarUserId) {
     return emptyScanResult(row, "رابط غير صالح", "تعذّر قراءة معرّف Google Scholar من الرابط.");
   }
-  const attempt = await runGoogleScholarScreenshotDomAttempt(scholarUserId);
+  const attempt = await runGoogleScholarScreenshotDomAttempt(scholarUserId, {
+    bulk: true,
+  });
   if (!attempt.ok) {
     return emptyScanResult(
       row,
@@ -135,67 +181,101 @@ async function scanOne(row: ScholarLinkExportRow): Promise<ScholarScanResult> {
 }
 
 async function runScanJob(): Promise<void> {
-  if (!scanJob) return;
-  for (const row of scanJob.rows) {
-    if (!scanJob.running) return;
-    scanJob.currentName = row.name || row.email || row.scholarUrl;
-    try {
-      const result = await scanOne(row);
-      scanJob.results.push(result);
-    } catch (err) {
-      scanJob.results.push(
-        emptyScanResult(
-          row,
-          "فشل الجلب",
-          err instanceof Error ? err.message.slice(0, 180) : "scan_failed"
-        )
-      );
+  if (scanRuntime.loop) return;
+  scanRuntime.loop = true;
+  try {
+    while (scanRuntime.job?.running) {
+      const job = scanRuntime.job;
+      const row = job.rows[job.done];
+      if (!row) break;
+      job.currentName = row.name || row.email || row.scholarUrl;
+      await persistScanJob();
+      try {
+        const result = await scanOne(row);
+        job.results.push(result);
+      } catch (err) {
+        job.results.push(
+          emptyScanResult(
+            row,
+            "فشل الجلب",
+            err instanceof Error ? err.message.slice(0, 180) : "scan_failed"
+          )
+        );
+      }
+      job.done += 1;
+      await persistScanJob();
     }
-    scanJob.done += 1;
+    if (scanRuntime.job) {
+      scanRuntime.job.running = false;
+      scanRuntime.job.currentName = null;
+      await persistScanJob();
+    }
+  } finally {
+    scanRuntime.loop = false;
   }
-  scanJob.running = false;
-  scanJob.currentName = null;
 }
 
-export function getScholarScanStatus(): ScholarScanJobStatus {
+function summarizeResults(
+  results: ScholarScanResult[],
+  includePublications: boolean
+): ScholarScanResult[] {
+  if (includePublications) return results;
+  return results.map((row) => ({ ...row, publications: [] }));
+}
+
+export async function getScholarScanStatus(options?: {
+  includePublications?: boolean;
+}): Promise<ScholarScanJobStatus> {
+  await restoreScanJob();
+  const job = scanRuntime.job;
   return {
-    running: Boolean(scanJob?.running),
+    running: Boolean(job?.running),
     scanEnabled: isScholarDistributionScanEnabled(),
-    total: scanJob?.total ?? 0,
-    done: scanJob?.done ?? 0,
-    currentName: scanJob?.currentName ?? null,
-    results: scanJob?.results ?? [],
-    error: scanJob?.error ?? null,
+    total: job?.total ?? 0,
+    done: job?.done ?? 0,
+    currentName: job?.currentName ?? null,
+    results: summarizeResults(job?.results ?? [], Boolean(options?.includePublications)),
+    error: job?.error ?? null,
   };
 }
 
-export function startScholarScan(rows: ScholarLinkExportRow[]): ScholarScanJobStatus {
+export async function startScholarScan(
+  rows: ScholarLinkExportRow[]
+): Promise<ScholarScanJobStatus> {
+  await restoreScanJob();
   if (!isScholarDistributionScanEnabled()) {
     return {
-      ...getScholarScanStatus(),
+      ...(await getScholarScanStatus()),
       error: "فحص روابط سكولار يتم في بيئة التطوير فقط.",
     };
   }
-  if (scanJob?.running) return getScholarScanStatus();
+  if (scanRuntime.job?.running || scanRuntime.loop) {
+    return getScholarScanStatus();
+  }
   const usable = rows.filter((row) => row.scholarUrl.trim());
-  scanJob = {
+  scanRuntime.job = {
     running: true,
     scanEnabled: true,
     total: usable.length,
     done: 0,
-    currentName: null,
+    currentName: usable[0]
+      ? usable[0].name || usable[0].email || usable[0].scholarUrl
+      : null,
     results: [],
     error: usable.length ? null : "لا توجد روابط سكولار في الملف.",
     rows: usable,
   };
+  await persistScanJob();
   if (!usable.length) {
-    scanJob.running = false;
+    scanRuntime.job.running = false;
+    await persistScanJob();
     return getScholarScanStatus();
   }
   void runScanJob().catch((err) => {
-    if (!scanJob) return;
-    scanJob.running = false;
-    scanJob.error = err instanceof Error ? err.message.slice(0, 180) : "scan_failed";
+    if (!scanRuntime.job) return;
+    scanRuntime.job.running = false;
+    scanRuntime.job.error =
+      err instanceof Error ? err.message.slice(0, 180) : "scan_failed";
   });
   return getScholarScanStatus();
 }

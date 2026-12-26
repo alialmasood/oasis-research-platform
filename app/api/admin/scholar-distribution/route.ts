@@ -26,10 +26,13 @@ async function requireAdmin() {
   return { user };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if ("error" in auth && auth.error) return auth.error;
-  return NextResponse.json(getScholarScanStatus());
+  const full = new URL(request.url).searchParams.get("full") === "1";
+  return NextResponse.json(
+    await getScholarScanStatus({ includePublications: full })
+  );
 }
 
 export async function POST(request: Request) {
@@ -51,7 +54,7 @@ export async function POST(request: Request) {
   const action = String(body.action || "").trim();
   if (action === "scan") {
     const rows = scholarLinkRowsFromUnknown(Array.isArray(body.rows) ? body.rows : []);
-    return NextResponse.json(startScholarScan(rows));
+    return NextResponse.json(await startScholarScan(rows));
   }
   if (action === "distribute") {
     const metrics = scholarMetricRowsFromUnknown(

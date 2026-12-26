@@ -20,6 +20,7 @@ import {
   extractOrcid,
   extractScopusAuthorId,
 } from "@/lib/research/externalProfileMetrics";
+import { ScholarResearcherVerify } from "@/app/researcher/research-data/_components/ScholarResearcherVerify";
 import {
   Link as LinkIcon,
   Plus,
@@ -304,6 +305,7 @@ export function LinksPageClient() {
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [otherRows, setOtherRows] = useState<Array<{ label: string; url: string }>>([]);
   const [actionBusy, setActionBusy] = useState(false);
+  const [watchScholarVerify, setWatchScholarVerify] = useState(false);
 
   const showToast = (message: string, type: "success" | "error" = "success") =>
     setToast({ message, type });
@@ -318,6 +320,7 @@ export function LinksPageClient() {
       }
       const data = await res.json();
       setLinks(data);
+      if (data?.googleScholar?.trim()) setWatchScholarVerify(true);
     } catch {
       setLinks(emptyLinks());
     } finally {
@@ -345,6 +348,7 @@ export function LinksPageClient() {
     }
     const data = (await res.json()) as ResearcherLinksData;
     setLinks(data);
+    if (payload.googleScholar?.trim()) setWatchScholarVerify(true);
     const unreadable = unreadableLinkLabels(data);
     if (unreadable.length > 0) {
       showToast(
@@ -484,6 +488,14 @@ export function LinksPageClient() {
           <span className="hidden md:inline">إدارة روابط الباحث</span>
         </Button>
       </div>
+
+      <ScholarResearcherVerify
+        active={watchScholarVerify}
+        onCompleted={() => {
+          setWatchScholarVerify(false);
+          showToast("تم التحقق وقراءة مؤشرات سكولار.");
+        }}
+      />
 
       {!hasAnyLink ? (
         <>

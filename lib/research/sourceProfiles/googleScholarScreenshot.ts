@@ -430,7 +430,7 @@ async function tryGoogleScholarTrustedChrome(
   }
 }
 
-function metricsFromScholarHtml(html: string): GoogleScholarDomMetrics | null {
+export function metricsFromScholarHtml(html: string): GoogleScholarDomMetrics | null {
   const text = stripHtmlToText(html);
   const parsed = parseGoogleScholarProfileText(text);
   const htmlPubs = parsePublicationsFromHtml(html);
@@ -765,8 +765,20 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
   } catch {
     try {
       const existing = await readFile(lockPath, "utf8");
-      const ts = Number(String(existing).split("-").pop());
-      if (Number.isFinite(ts) && Date.now() - ts > 240_000) {
+      const [ownerPidRaw, tsRaw] = String(existing).split("-");
+      const ownerPid = Number(ownerPidRaw);
+      const ts = Number(tsRaw);
+      let ownerAlive = false;
+      if (Number.isFinite(ownerPid) && ownerPid > 0) {
+        try {
+          process.kill(ownerPid, 0);
+          ownerAlive = true;
+        } catch {
+          ownerAlive = false;
+        }
+      }
+      const stale = Number.isFinite(ts) && Date.now() - ts > 240_000;
+      if (stale || !ownerAlive) {
         await writeFile(lockPath, token, "utf8");
       } else {
         return null;
@@ -788,7 +800,8 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T | null> {
 }
 
 export async function runGoogleScholarScreenshotDomAttempt(
-  scholarUserId: string
+  scholarUserId: string,
+  options?: { bulk?: boolean }
 ): Promise<GoogleScholarCaptureAttempt> {
   const id = scholarUserId.trim();
   const runId = createRunId();
@@ -834,7 +847,11 @@ export async function runGoogleScholarScreenshotDomAttempt(
 
   // Dedicated/automated Chrome is often stopped by Google's robot check.
   // The signed-in desktop Chrome session can still open the public profile.
-  const fromTrusted = await tryGoogleScholarTrustedChrome(id, runId);
+  // Bulk admin scans skip this path: it waits up to two minutes and opens the
+  // operator's Chrome once per researcher.
+  const fromTrusted = options?.bulk
+    ? null
+    : await tryGoogleScholarTrustedChrome(id, runId);
   if (
     fromTrusted?.ok &&
     hasScholarMetrics(fromTrusted.metrics) &&

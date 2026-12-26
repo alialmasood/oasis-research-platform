@@ -21,7 +21,6 @@ import {
   OPENALEX_TTL_MS,
   isResearchGateScreenshotEnabled,
   isGoogleScholarScreenshotEnabled,
-  shouldWaitForScholarVerification,
   isWosScreenshotOcrEnabled,
 } from "./flags";
 import {
@@ -696,6 +695,24 @@ export async function syncIndependentSource(args: {
         liveDomOk = Boolean(domMetrics);
       }
 
+      if (
+        !liveDomOk &&
+        captureFailure?.kind === "access_denied" &&
+        args.trigger !== "TTL"
+      ) {
+        const { beginResearcherScholarVerify } = await import(
+          "./researcherScholarVerify"
+        );
+        const verify = await beginResearcherScholarVerify({
+          accountId: args.userId,
+          scholarUserId: externalId,
+        });
+        if (verify.started) {
+          outcome.errorCode = "SCHOLAR_VERIFY_REQUIRED";
+          outcome.errorMessage = verify.message;
+        }
+      }
+
       if (domMetrics && liveDomOk) {
         const merged = mergeGoogleScholarDomMetrics(
           outcome.payload,
@@ -709,18 +726,38 @@ export async function syncIndependentSource(args: {
           payload: merged,
         };
       } else if (isGoogleScholarScreenshotEnabled()) {
-        const note = scholarFailureMessage(captureFailure);
+        const note =
+          outcome.errorCode === "SCHOLAR_VERIFY_REQUIRED" && outcome.errorMessage
+            ? outcome.errorMessage
+            : scholarFailureMessage(captureFailure);
         outcome.errorMessage = note;
         if (!outcome.payload.notes.includes(note)) {
           outcome.payload.notes = [...outcome.payload.notes, note];
         }
         if (previousScholar) {
+          if (outcome.errorCode === "SCHOLAR_VERIFY_REQUIRED") {
+            await writeSourceCache({
+              userId: args.userId,
+              source: "GOOGLE_SCHOLAR",
+              externalId,
+              status: existing?.status || "READY",
+              payload: previousScholar,
+              errorCode: "SCHOLAR_VERIFY_REQUIRED",
+              errorMessage: outcome.errorMessage,
+              fetchedAt: existing?.fetchedAt ?? null,
+              expiresAt: existing?.expiresAt ?? null,
+              lockOwnerToken: "",
+            });
+          }
           await releaseSourceLock({
             userId: args.userId,
             source: args.source,
             lockOwnerToken,
           });
-          const view = toSourceView(existing, externalId)!;
+          const view = toSourceView(
+            (await readSourceCache(args.userId, "GOOGLE_SCHOLAR")) ?? existing,
+            externalId
+          )!;
           return {
             ok: false,
             reason: "dom_failed_kept_previous",
@@ -1186,9 +1223,7 @@ export async function startManualScholarRefresh(userId: string): Promise<{
 function scholarFailureMessage(failure: CaptureFailure | null): string {
   switch (failure?.kind) {
     case "access_denied":
-      return shouldWaitForScholarVerification()
-        ? "طلبت Google تحققاً أمنياً ولم يكتمل. اضغط تحديث، ثم أكمل التحقق في نافذة Chrome التي تفتح على هذا الجهاز خلال دقيقتين."
-        : "طلبت Google تحققاً أمنياً قبل عرض ملف الباحث. على إدارة المنصة فتح صفحة تحقق سكولار وإكمال التحقق مرة واحدة، ثم إعادة المحاولة.";
+      return "طلبت Google تحققاً أمنياً. أكمل التحقق في الشاشة التي تظهر على هذه الصفحة من الحاسبة أو الهاتف، ثم تُقرأ المؤشرات تلقائياً.";
     case "browser_launch":
     case "missing_deps":
       return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. ثبّت Google Chrome أو Chromium مع xvfb ثم أعد تشغيل المنصة.";
