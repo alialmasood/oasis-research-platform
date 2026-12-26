@@ -464,10 +464,11 @@ async function main() {
     headless: args.headless,
     viewport: { width: 1440, height: 900 },
     locale: "en-US",
-    // خوادم لينوكس كثيراً ما تعمل كـ root أو داخل حاوية بلا /dev/shm كافٍ.
+    // على لينوكس يبقى Chrome داخل الـ Sandbox كما في اختبار الخادم الناجح.
+    // لا نعيد المحاولة بـ chromiumSandbox:false أو --no-sandbox عند الفشل.
     ...(process.platform === "linux"
       ? {
-          chromiumSandbox: false,
+          chromiumSandbox: true,
           args: ["--disable-dev-shm-usage"],
         }
       : {}),
@@ -495,7 +496,7 @@ async function main() {
     } catch (err) {
       lastLaunchError = err;
       console.error(
-        `[gs-pipeline] launch ${JSON.stringify(extra)} failed (${err instanceof Error ? err.message : err})`
+        `[gs-pipeline] launch ${JSON.stringify(extra)} failed with sandbox=${launchOpts.chromiumSandbox !== false} (${err instanceof Error ? err.message : err})`
       );
     }
   }
