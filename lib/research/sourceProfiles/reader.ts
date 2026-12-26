@@ -132,7 +132,9 @@ export async function readIndependentSourceProfiles(userId: string): Promise<{
       expiresAt: null,
       errorCode: currentIds[key] ? null : "MISSING_LINK",
       errorMessage: currentIds[key]
-        ? "لا توجد بيانات مخزّنة — اضغط تحديث."
+        ? source === "GOOGLE_SCHOLAR"
+          ? "لا توجد بيانات سكولار موزّعة بعد. تظهر هنا بعد رفع ملف المؤشرات من الإدارة."
+          : "لا توجد بيانات مخزّنة — اضغط تحديث."
         : "لم تتم إضافة رابط هذا المصدر في الروابط البحثية.",
       payload: null,
     };

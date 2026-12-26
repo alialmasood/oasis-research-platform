@@ -89,6 +89,7 @@ export const adminDataMenuItems: AdminDataNavEntry[] = [
     ],
   },
   { href: "/admin/research-links", label: "الروابط البحثية", icon: Link2 },
+  { href: "/admin/scholar-distribution", label: "توزيع مؤشرات سكولار", icon: BarChart3 },
 ];
 
 export const adminMobileMenuItems: (AdminMenuItem | AdminMenuGroup)[] = [
@@ -117,6 +118,7 @@ export const adminPageTitles: Record<string, string> = {
   "/admin/h-index/orcid": "المؤشرات البحثية — أوركيد",
   "/admin/h-index/scholar": "المؤشرات البحثية — سكولار",
   "/admin/research-links": "الروابط البحثية",
+  "/admin/scholar-distribution": "توزيع مؤشرات سكولار",
 };
 
 /** عنوان الصفحة من المسار */

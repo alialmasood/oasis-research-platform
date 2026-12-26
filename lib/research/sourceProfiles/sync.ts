@@ -17,6 +17,7 @@ import {
   isScopusScreenshotOcrEnabled,
   isResearchGateSourceEnabled,
   isGoogleScholarSourceEnabled,
+  isGoogleScholarLiveFetchEnabled,
   OPENALEX_TTL_MS,
   isResearchGateScreenshotEnabled,
   isGoogleScholarScreenshotEnabled,
@@ -233,6 +234,9 @@ export async function syncIndependentSource(args: {
         payload: null,
       },
     };
+  }
+  if (args.source === "GOOGLE_SCHOLAR" && !isGoogleScholarLiveFetchEnabled()) {
+    return scholarLiveFetchPaused(args.userId);
   }
   if (args.source === "RESEARCHGATE" && !isResearchGateSourceEnabled()) {
     return {
@@ -1003,6 +1007,18 @@ export async function syncChangedSourceLinks(args: {
     if (source === "GOOGLE_SCHOLAR" && !isGoogleScholarSourceEnabled()) {
       continue;
     }
+    if (source === "GOOGLE_SCHOLAR" && !isGoogleScholarLiveFetchEnabled()) {
+      const idChanged = (before || null) !== (after || null);
+      if (!idChanged && !rawChanged) continue;
+      changed.push(source);
+      await stageIdentityChange({
+        userId: args.userId,
+        source,
+        previousId: before,
+        nextId: after,
+      });
+      continue;
+    }
     const idChanged = (before || null) !== (after || null);
     if (!idChanged && !rawChanged) continue;
     changed.push(source);
@@ -1023,11 +1039,58 @@ export async function syncChangedSourceLinks(args: {
   return changed;
 }
 
+async function scholarLiveFetchPaused(userId: string): Promise<{
+  ok: boolean;
+  reason?: string;
+  view: SourceProfileView;
+}> {
+  const links = await prisma.researcherLinks.findUnique({
+    where: { userId },
+    select: { googleScholar: true },
+  });
+  const externalId = resolveExternalId("GOOGLE_SCHOLAR", {
+    googleScholar: links?.googleScholar ?? null,
+  });
+  const existing = await readSourceCache(userId, "GOOGLE_SCHOLAR");
+  const view = existing
+    ? toSourceView(existing, externalId)
+    : null;
+  return {
+    ok: false,
+    reason: "live_fetch_paused",
+    view: view
+      ? {
+          ...view,
+          source: "GOOGLE_SCHOLAR",
+          errorMessage:
+            view.errorMessage ||
+            "تحديث Google Scholar من صفحة الباحث متوقف حالياً. تظهر البيانات بعد توزيعها من الإدارة.",
+        }
+      : {
+          source: "GOOGLE_SCHOLAR",
+          externalId,
+          profileUrl: null,
+          status: externalId ? "STALE" : "MISSING_LINK",
+          syncing: false,
+          fetchedAt: null,
+          expiresAt: null,
+          errorCode: externalId ? "LIVE_FETCH_PAUSED" : "MISSING_LINK",
+          errorMessage: externalId
+            ? "تحديث Google Scholar من صفحة الباحث متوقف حالياً. تظهر البيانات بعد توزيعها من الإدارة."
+            : "لم تتم إضافة رابط هذا المصدر في الروابط البحثية.",
+          payload: null,
+        },
+  };
+}
+
 export async function startManualScholarRefresh(userId: string): Promise<{
   ok: boolean;
   reason?: string;
   view: SourceProfileView;
 }> {
+  if (!isGoogleScholarLiveFetchEnabled()) {
+    return scholarLiveFetchPaused(userId);
+  }
   if (!isGoogleScholarSourceEnabled()) {
     return {
       ok: false,
@@ -1166,7 +1229,7 @@ export async function refreshExpiredSources(
   const started: IndependentSource[] = [];
   for (const [key, retryAfterMs] of Object.entries(AUTO_REFRESH_RETRY_MS)) {
     const source = key as IndependentSource;
-    if (source === "GOOGLE_SCHOLAR" && !isGoogleScholarScreenshotEnabled()) {
+    if (source === "GOOGLE_SCHOLAR") {
       continue;
     }
     const row = rows.find((r) => r.source === source) ?? null;

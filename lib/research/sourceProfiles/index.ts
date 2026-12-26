@@ -8,6 +8,8 @@ export {
   isResearchGateScreenshotEnabled,
   getResearchGateScreenshotTtlMs,
   isGoogleScholarSourceEnabled,
+  isGoogleScholarLiveFetchEnabled,
+  isScholarDistributionScanEnabled,
   isGoogleScholarScreenshotEnabled,
   getGoogleScholarScreenshotTtlMs,
   isWosScreenshotOcrEnabled,

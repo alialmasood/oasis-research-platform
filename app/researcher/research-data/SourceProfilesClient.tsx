@@ -129,10 +129,12 @@ function SourceToolbar({
   view,
   refreshing,
   onRefresh,
+  hideRefresh = false,
 }: {
   view: SourceProfileView;
   refreshing: boolean;
   onRefresh: () => void;
+  hideRefresh?: boolean;
 }) {
   const lastOk =
     view.fetchedAt && view.payload
@@ -206,7 +208,12 @@ function SourceToolbar({
       </div>
 
       {/* هاتف: تحديث + الملف الأصلي في سطر واحد | حاسوب: كما كان */}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:shrink-0 sm:w-auto w-full">
+      <div
+        className={cn(
+          "gap-2 sm:flex sm:flex-row sm:items-center sm:shrink-0 sm:w-auto w-full",
+          hideRefresh ? "flex" : "grid grid-cols-2"
+        )}
+      >
         {profileHref ? (
           <Button
             asChild
@@ -225,6 +232,7 @@ function SourceToolbar({
         ) : (
           <span className="sm:hidden" />
         )}
+        {hideRefresh ? null : (
         <Button
           size="sm"
           onClick={onRefresh}
@@ -242,6 +250,7 @@ function SourceToolbar({
           )}
           تحديث
         </Button>
+        )}
       </div>
     </div>
   );
@@ -1253,6 +1262,7 @@ export function SourceProfilesClient() {
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        code?: string;
         reason?: string | null;
         source?: SourceProfileView;
       };
@@ -1270,6 +1280,14 @@ export function SourceProfilesClient() {
               : prev
           );
         }
+        return;
+      }
+      if (json.reason === "live_fetch_paused" || json.code === "live_fetch_paused") {
+        setNotice(
+          json.error ||
+            "تحديث Google Scholar من صفحة الباحث متوقف حالياً. تظهر البيانات بعد توزيعها من الإدارة."
+        );
+        await load();
         return;
       }
       if (res.status === 409 || json.reason === "started" || json.source?.syncing) {
@@ -3469,6 +3487,7 @@ export function SourceProfilesClient() {
                 view={gsView}
                 refreshing={refreshing === "GOOGLE_SCHOLAR"}
                 onRefresh={() => void onRefresh("GOOGLE_SCHOLAR")}
+                hideRefresh
               />
               {gsView.status === "MISSING_LINK" ? (
                 <MissingLinkNotice

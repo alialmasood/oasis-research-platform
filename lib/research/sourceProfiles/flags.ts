@@ -140,6 +140,28 @@ export function isGoogleScholarSourceEnabled(
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 
+/**
+ * الجلب الحي من صفحة الباحث والتحديث التلقائي متوقفان حالياً.
+ * الفحص يتم من تبويب الإدارة في بيئة التطوير، ثم تُوزَّع النتائج على الحسابات.
+ * أعد التفعيل لاحقاً بـ GOOGLE_SCHOLAR_LIVE_FETCH=true.
+ */
+export function isGoogleScholarLiveFetchEnabled(
+  env: SourceProfilesEnv = process.env
+): boolean {
+  if (!isGoogleScholarSourceEnabled(env)) return false;
+  const raw = (env.GOOGLE_SCHOLAR_LIVE_FETCH || "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
+/** فحص ملفات سكولار من تبويب الإدارة يعمل في التطوير فقط. */
+export function isScholarDistributionScanEnabled(
+  env: SourceProfilesEnv = process.env
+): boolean {
+  const raw = (env.GOOGLE_SCHOLAR_ADMIN_SCAN || "").trim().toLowerCase();
+  if (raw) return ["1", "true", "yes", "on"].includes(raw);
+  return (env.NODE_ENV || process.env.NODE_ENV) !== "production";
+}
+
 /** OpenAlex counts change slowly and requests have a daily budget. */
 export const OPENALEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

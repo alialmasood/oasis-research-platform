@@ -32,6 +32,7 @@ import {
 } from "@/lib/admin/researchLinksShared";
 import { ResearchLinkActions } from "./ResearchLinkActions";
 import { ResearchLinksExportButton } from "./ResearchLinksExportButton";
+import { ResearchLinksScholarExportButton } from "./ResearchLinksScholarExportButton";
 
 const ALL = "__all__";
 
@@ -135,8 +136,11 @@ export function ResearchLinksClient({
             description="اكتمال الروابط الأساسية لكل باحث: Scopus وORCID وGoogle Scholar وResearchGate وWeb of Science"
           />
         </div>
-        <div className="max-sm:self-start">
+        <div className="flex flex-wrap gap-2 max-sm:self-start">
           <ResearchLinksExportButton rows={data.exportRows} />
+          {portalBase === "/admin" ? (
+            <ResearchLinksScholarExportButton rows={data.exportRows} />
+          ) : null}
         </div>
       </div>
 

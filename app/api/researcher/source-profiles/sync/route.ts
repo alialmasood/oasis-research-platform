@@ -76,6 +76,18 @@ export async function POST(request: Request) {
       { status: 429 }
     );
   }
+  if (result.reason === "live_fetch_paused") {
+    return NextResponse.json(
+      {
+        error:
+          result.view.errorMessage ||
+          "تحديث Google Scholar من صفحة الباحث متوقف حالياً. تظهر البيانات بعد توزيعها من الإدارة.",
+        code: "live_fetch_paused",
+        source: result.view,
+      },
+      { status: 409 }
+    );
+  }
   if (result.reason === "sync_in_progress") {
     return NextResponse.json(
       {
