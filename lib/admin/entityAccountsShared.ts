@@ -45,3 +45,20 @@ export function suggestUsername(kind: EntityAccountKind, index: number): string 
   const prefix = kind === "DEAN" ? "dean" : "center";
   return `${prefix}${String(index).padStart(2, "0")}`;
 }
+
+export type CreatedEntityAccount = {
+  entity: string;
+  username: string;
+  password: string;
+  kind: EntityAccountKind;
+  displayName: string;
+};
+
+export function createdAccountsExcelRows(accounts: CreatedEntityAccount[]) {
+  return accounts.map((item) => ({
+    التشكيل: item.entity,
+    "نوع الحساب": ENTITY_ACCOUNT_KIND_LABEL[item.kind],
+    "اسم المستخدم": item.username,
+    "كلمة المرور": item.password,
+  }));
+}

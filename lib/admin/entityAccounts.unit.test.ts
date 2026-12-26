@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  createdAccountsExcelRows,
   generateEasyPassword,
   isValidUsername,
   kindForEntityCatalog,
@@ -24,5 +25,25 @@ describe("entity account helpers", () => {
     assert.equal(isValidUsername("عميد"), false);
     assert.equal(suggestUsername("DEAN", 3), "dean03");
     assert.equal(suggestUsername("CENTER_DIRECTOR", 12), "center12");
+  });
+
+  it("keeps usernames and passwords in the Excel export rows", () => {
+    const rows = createdAccountsExcelRows([
+      {
+        entity: "كلية العلوم",
+        username: "dean01",
+        password: "abcd2345",
+        kind: "DEAN",
+        displayName: "عميد كلية العلوم",
+      },
+    ]);
+    assert.deepEqual(rows, [
+      {
+        التشكيل: "كلية العلوم",
+        "نوع الحساب": "حساب عميد",
+        "اسم المستخدم": "dean01",
+        "كلمة المرور": "abcd2345",
+      },
+    ]);
   });
 });

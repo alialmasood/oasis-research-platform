@@ -1,4 +1,6 @@
 import { requireDeanPage } from "@/lib/auth/pageGuards";
+import { prisma } from "@/lib/db";
+import { FACULTY_BASE_WHERE } from "@/lib/admin/facultyRepo";
 import { loadUniversityCatalog } from "@/lib/universityCatalog";
 import {
   EntitiesPageClient,
@@ -9,12 +11,29 @@ export default async function DeanEntitiesPage() {
   const manager = await requireDeanPage();
   const catalog = await loadUniversityCatalog();
   const entity = catalog.entities.find((item) => item.name === manager.entity);
+  const departmentRows = await prisma.user.groupBy({
+    by: ["department"],
+    where: { AND: [FACULTY_BASE_WHERE, { entity: manager.entity }] },
+    _count: { _all: true },
+  });
+  const departments = entity?.units.filter((unit) => unit.kind === "department").map((unit) => unit.name) ?? [];
+  const branches = entity?.units.filter((unit) => unit.kind === "branch").map((unit) => unit.name) ?? [];
+  const researcherCounts: Record<string, number> = Object.fromEntries(
+    [...departments, ...branches].map((name) => [name, 0])
+  );
+  for (const row of departmentRows) {
+    const name = row.department?.trim();
+    if (name && name in researcherCounts) {
+      researcherCounts[name] = row._count._all;
+    }
+  }
 
   const group: EntityGroupView | null = entity
     ? {
         name: entity.name,
-        departments: entity.units.filter((unit) => unit.kind === "department").map((unit) => unit.name),
-        branches: entity.units.filter((unit) => unit.kind === "branch").map((unit) => unit.name),
+        departments,
+        branches,
+        researcherCounts,
       }
     : null;
 
@@ -23,6 +42,7 @@ export default async function DeanEntitiesPage() {
   return (
     <EntitiesPageClient
       readOnly
+      singleFormation
       portalBase="/dean"
       title="الأقسام أو الفروع"
       description={`الهيكل التنظيمي لـ ${manager.entity}`}

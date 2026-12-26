@@ -104,7 +104,7 @@ export function SubSidebar({ isOpen, onClose, counts }: SubSidebarProps) {
       />
       <aside
         className={cn(
-          "fixed right-64 top-0 h-screen w-[280px] bg-white border-l border-slate-200 shadow-lg overflow-hidden z-30",
+          "fixed right-64 top-0 h-dvh w-[280px] bg-white border-l border-slate-200 shadow-lg overflow-hidden z-30",
           "transition-all duration-[220ms] ease-out",
           isOpen 
             ? "opacity-100 translate-x-0" 

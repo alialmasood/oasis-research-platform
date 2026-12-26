@@ -80,6 +80,12 @@ export function NotificationTypeIcon({
   if (type === "ADMIN_ACTIVITY_ADDED") {
     return <BookOpen className={cn(cls, "text-emerald-700")} aria-hidden />;
   }
+  if (type === "ENTITY_RESEARCHER_JOINED") {
+    return <UserPlus className={cn(cls, "text-primary")} aria-hidden />;
+  }
+  if (type === "ENTITY_ACTIVITY_ADDED") {
+    return <BookOpen className={cn(cls, "text-emerald-700")} aria-hidden />;
+  }
   return <Bell className={cn(cls, "text-slate-500")} aria-hidden />;
 }
 

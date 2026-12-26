@@ -142,6 +142,10 @@ export async function notifyAdminsOfNewResearcherSafe(userId: string): Promise<v
       code: errorCode(error),
     });
   }
+  const { notifyEntityManagersOfNewResearcherSafe } = await import(
+    "./entityManagerActivityNotifications"
+  );
+  await notifyEntityManagersOfNewResearcherSafe(userId);
 }
 
 /**
@@ -207,4 +211,8 @@ export async function notifyAdminsOfActivityAddedSafe(args: {
       kind: args.kind,
     });
   }
+  const { notifyEntityManagersOfActivityAddedSafe } = await import(
+    "./entityManagerActivityNotifications"
+  );
+  await notifyEntityManagersOfActivityAddedSafe(args);
 }

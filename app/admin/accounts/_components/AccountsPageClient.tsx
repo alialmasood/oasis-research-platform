@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { KeyRound, Loader2, Plus, ShieldOff, UserCheck, Users } from "lucide-react";
+import { FileSpreadsheet, KeyRound, Loader2, Plus, ShieldOff, Trash2, UserCheck, Users } from "lucide-react";
 import { AdminPageHeader } from "../../_components/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +30,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatNumber } from "@/lib/utils";
-import { generateEasyPassword, type EntityAccountKind } from "@/lib/admin/entityAccountsShared";
-import type { CreatedEntityAccount, EntityAccountRow } from "@/lib/admin/entityAccounts";
+import {
+  generateEasyPassword,
+  type CreatedEntityAccount,
+  type EntityAccountKind,
+} from "@/lib/admin/entityAccountsShared";
+import type { EntityAccountRow } from "@/lib/admin/entityAccounts";
+import { exportCreatedAccountsExcel } from "./exportCreatedAccounts";
 
 export function AccountsPageClient({ initialRows }: { initialRows: EntityAccountRow[] }) {
   const [rows, setRows] = useState(initialRows);
@@ -39,7 +44,11 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState<EntityAccountRow | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState<EntityAccountRow | null>(null);
   const [created, setCreated] = useState<CreatedEntityAccount[] | null>(null);
+  const [createdExported, setCreatedExported] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [entity, setEntity] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState(generateEasyPassword(8));
@@ -71,6 +80,8 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
         return;
       }
       setCreateOpen(false);
+      setCreatedExported(false);
+      setExportError(null);
       setCreated([data.created]);
       await reload();
     } finally {
@@ -93,6 +104,8 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
         setError(data.error || "تعذر إنشاء الحسابات");
         return;
       }
+      setCreatedExported(false);
+      setExportError(null);
       setCreated(data.created);
       await reload();
     } finally {
@@ -116,6 +129,8 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
         setError(data.error || "تعذر تغيير كلمة المرور");
         return;
       }
+      setCreatedExported(false);
+      setExportError(null);
       setCreated([
         {
           entity: passwordOpen.entity,
@@ -126,6 +141,53 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
         },
       ]);
       setPasswordOpen(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closeCreatedDialog = () => {
+    if (created && created.length > 0 && !createdExported) {
+      const confirmed = window.confirm(
+        "كلمات المرور لن تظهر مرة أخرى. هل حفظت الحسابات في ملف Excel قبل الإغلاق؟"
+      );
+      if (!confirmed) return;
+    }
+    setCreated(null);
+    setCreatedExported(false);
+    setExportError(null);
+  };
+
+  const saveCreatedAccounts = async () => {
+    if (!created?.length) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      await exportCreatedAccountsExcel(created);
+      setCreatedExported(true);
+    } catch {
+      setExportError("تعذر حفظ الحسابات في ملف Excel");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (!deleteOpen?.userId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/accounts/${deleteOpen.userId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || "تعذر حذف الحساب");
+        return;
+      }
+      setDeleteOpen(null);
+      await reload();
     } finally {
       setBusy(false);
     }
@@ -252,6 +314,16 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
                             {row.isActive ? <ShieldOff className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
                             {row.isActive ? "تعطيل" : "تفعيل"}
                           </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            disabled={busy}
+                            onClick={() => setDeleteOpen(row)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            حذف
+                          </Button>
                         </>
                       ) : (
                         <Button
@@ -342,11 +414,34 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(created)} onOpenChange={(open) => !open && setCreated(null)}>
+      <Dialog open={Boolean(deleteOpen)} onOpenChange={(open) => !open && setDeleteOpen(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>حذف حساب التشكيل</DialogTitle>
+            <DialogDescription>
+              سيتم حذف حساب {deleteOpen?.displayName || deleteOpen?.entity} نهائياً. يمكن إنشاء حساب جديد لهذا التشكيل بعد الحذف.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm font-medium text-red-600">لا يمكن التراجع عن هذا الإجراء.</p>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setDeleteOpen(null)}>
+              إلغاء
+            </Button>
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => void deleteAccount()}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              حذف نهائي
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(created)} onOpenChange={(open) => !open && closeCreatedDialog()}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>بيانات الدخول</DialogTitle>
-            <DialogDescription>احفظ أسماء المستخدمين وكلمات المرور الآن، فلن تظهر مرة أخرى.</DialogDescription>
+            <DialogDescription>
+              احفظ أسماء المستخدمين وكلمات المرور الآن، فلن تظهر مرة أخرى.
+            </DialogDescription>
           </DialogHeader>
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {created?.map((item) => (
@@ -358,6 +453,27 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
               </div>
             ))}
           </div>
+          {exportError ? (
+            <p className="text-sm text-red-700">{exportError}</p>
+          ) : createdExported ? (
+            <p className="text-sm text-emerald-700">تم حفظ الحسابات في ملف Excel مع كلمات المرور.</p>
+          ) : (
+            <p className="text-sm text-amber-700">احفظ الحسابات قبل إغلاق هذه القائمة.</p>
+          )}
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              type="button"
+              className="h-9 rounded-lg"
+              disabled={!created?.length || exporting}
+              onClick={() => void saveCreatedAccounts()}
+            >
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              حفظ الحسابات Excel
+            </Button>
+            <Button type="button" variant="outline" className="h-9 rounded-lg" onClick={closeCreatedDialog}>
+              إغلاق
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -10,8 +10,11 @@ import {
   kindForEntityCatalog,
   normalizeUsername,
   suggestUsername,
+  type CreatedEntityAccount,
   type EntityAccountKind,
 } from "@/lib/admin/entityAccountsShared";
+
+export type { CreatedEntityAccount };
 
 export type EntityAccountRow = {
   entity: string;
@@ -22,14 +25,6 @@ export type EntityAccountRow = {
   username: string | null;
   displayName: string | null;
   isActive: boolean | null;
-};
-
-export type CreatedEntityAccount = {
-  entity: string;
-  username: string;
-  password: string;
-  kind: EntityAccountKind;
-  displayName: string;
 };
 
 async function ensureEntityManagerRole() {
@@ -228,4 +223,24 @@ export async function setEntityAccountActive(userId: string, isActive: boolean):
       sessionVersion: { increment: 1 },
     },
   });
+}
+
+export async function deleteEntityAccount(userId: string): Promise<void> {
+  const user = await prisma.user.findFirst({
+    where: {
+      id: userId,
+      OR: [{ role: ENTITY_MANAGER_ROLE }, { userRoles: { some: { role: { name: ENTITY_MANAGER_ROLE } } } }],
+    },
+    select: {
+      id: true,
+      role: true,
+      userRoles: { select: { role: { select: { name: true } } } },
+    },
+  });
+  if (!user) throw new Error("حساب التشكيل غير موجود");
+  const roles = new Set([user.role, ...user.userRoles.map((entry) => entry.role.name)]);
+  if (roles.has("ADMIN") || roles.has("RESEARCHER")) {
+    throw new Error("لا يمكن حذف هذا الحساب");
+  }
+  await prisma.user.delete({ where: { id: user.id } });
 }

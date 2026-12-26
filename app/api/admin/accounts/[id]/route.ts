@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/middleware";
-import { setEntityAccountActive, setEntityAccountPassword } from "@/lib/admin/entityAccounts";
+import {
+  deleteEntityAccount,
+  setEntityAccountActive,
+  setEntityAccountPassword,
+} from "@/lib/admin/entityAccounts";
 
 export async function PATCH(
   request: Request,
@@ -29,6 +33,28 @@ export async function PATCH(
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "تعذر تحديث الحساب" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user.roles.includes("ADMIN")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  try {
+    await deleteEntityAccount(id);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "تعذر حذف الحساب" },
       { status: 400 }
     );
   }

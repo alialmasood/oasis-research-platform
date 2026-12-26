@@ -131,7 +131,7 @@ export function Sidebar({ user, onActivitiesToggle, isActivitiesOpen = false }: 
   const isActivitiesPage = pathname?.startsWith("/researcher/activities");
 
   return (
-    <aside className="fixed right-0 top-0 h-screen w-64 min-w-[256px] max-w-[256px] z-40 flex flex-col border-l border-slate-200 bg-white shadow-lg overflow-x-hidden">
+    <aside className="fixed right-0 top-0 h-dvh w-64 min-w-[256px] max-w-[256px] z-40 flex flex-col border-l border-slate-200 bg-white shadow-lg overflow-x-hidden">
       {/* Logo & Brand */}
       <div className="border-b border-slate-100 px-6 py-5 flex-shrink-0">
         <div className="flex items-start gap-3">

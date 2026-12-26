@@ -15,6 +15,8 @@ export const KNOWN_NOTIFICATION_TYPES = [
   "PEER_ACTIVITY_ADDED",
   "ADMIN_RESEARCHER_JOINED",
   "ADMIN_ACTIVITY_ADDED",
+  "ENTITY_RESEARCHER_JOINED",
+  "ENTITY_ACTIVITY_ADDED",
   "SYSTEM",
 ] as const;
 
@@ -32,6 +34,8 @@ export const NOTIFICATION_TYPE_LABELS_AR: Record<KnownNotificationType, string> 
   PEER_ACTIVITY_ADDED: "نشاط زميل",
   ADMIN_RESEARCHER_JOINED: "تسجيل جديد",
   ADMIN_ACTIVITY_ADDED: "نشاط جديد",
+  ENTITY_RESEARCHER_JOINED: "تسجيل في التشكيل",
+  ENTITY_ACTIVITY_ADDED: "نشاط في التشكيل",
   SYSTEM: "نظام",
 };
 

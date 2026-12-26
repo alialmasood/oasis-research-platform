@@ -39,7 +39,7 @@ export function ResearchLinksExportButton({ rows }: { rows: ResearchLinksRow[] }
     <Button
       type="button"
       variant="outline"
-      className="h-9 rounded-lg"
+      className="h-9 rounded-lg max-sm:px-3"
       onClick={() => void exportExcel()}
       disabled={rows.length === 0}
     >

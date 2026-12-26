@@ -701,7 +701,7 @@ export async function getEntityUnitOverview(params: {
         ? 0
         : Math.round(completionSum / researchers.length),
     topResearcher: ranked[0] ?? null,
-    researchers: ranked.slice(0, 24),
+    researchers: ranked,
   };
 }
 

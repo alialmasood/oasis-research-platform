@@ -34,14 +34,24 @@ export function ResearchLinkActions({
   item,
   label,
   compact = false,
+  layout = "chip",
 }: {
   item: ResearchLinkItem | null;
   label: string;
   compact?: boolean;
+  layout?: "chip" | "row";
 }) {
   const [copied, setCopied] = useState(false);
 
   if (!item) {
+    if (layout === "row") {
+      return (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2.5 py-2">
+          <span className="text-xs font-medium text-slate-500">{label}</span>
+          <span className="text-[11px] text-slate-400">غير مضاف</span>
+        </div>
+      );
+    }
     return (
       <span
         className={cn(
@@ -66,13 +76,19 @@ export function ResearchLinkActions({
     <span
       className={cn(
         "inline-flex items-center gap-0.5 rounded-md border border-emerald-200 bg-emerald-50/80",
-        compact ? "h-7 px-1" : "h-8 px-1.5"
+        layout === "row" ? "h-9 w-full justify-between px-2" : compact ? "h-7 px-1" : "h-8 px-1.5"
       )}
       title={item.href}
     >
-      <span className={cn("px-1 font-medium text-emerald-900", compact ? "text-[11px]" : "text-xs")}>
+      <span
+        className={cn(
+          "px-1 font-medium text-emerald-900",
+          layout === "row" ? "text-xs" : compact ? "text-[11px]" : "text-xs"
+        )}
+      >
         {label}
       </span>
+      {layout === "row" ? <span className="ms-auto" /> : null}
       <a
         href={item.href}
         target="_blank"

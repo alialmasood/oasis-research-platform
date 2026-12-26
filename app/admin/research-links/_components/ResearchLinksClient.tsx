@@ -51,14 +51,26 @@ function CompletenessBadge({ row }: { row: ResearchLinksRow }) {
   );
 }
 
-function SecondaryLinks({ row }: { row: ResearchLinksRow }) {
+function SecondaryLinks({
+  row,
+  layout = "chip",
+}: {
+  row: ResearchLinksRow;
+  layout?: "chip" | "row";
+}) {
   if (row.secondary.length === 0) {
     return <span className="text-xs text-slate-400">لا توجد</span>;
   }
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className={layout === "row" ? "grid gap-1.5" : "flex flex-wrap gap-1"}>
       {row.secondary.map((item) => (
-        <ResearchLinkActions key={`${row.id}-${item.key}`} item={item} label={item.label} compact />
+        <ResearchLinkActions
+          key={`${row.id}-${item.key}`}
+          item={item}
+          label={item.label}
+          compact
+          layout={layout}
+        />
       ))}
     </div>
   );
@@ -107,36 +119,66 @@ export function ResearchLinksClient({
     stats.researchers === 0 ? 0 : Math.round((stats.complete / stats.researchers) * 100);
 
   return (
-    <div className={`space-y-5 md:space-y-6 ${isPending ? "pointer-events-none opacity-70" : ""}`}>
+    <div className={`space-y-4 sm:space-y-5 md:space-y-6 ${isPending ? "pointer-events-none opacity-70" : ""}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <AdminPageHeader
-          title="الروابط البحثية"
-          description="اكتمال الروابط الأساسية لكل باحث: Scopus وORCID وGoogle Scholar وResearchGate وWeb of Science"
-        />
-        <ResearchLinksExportButton rows={data.exportRows} />
+        <div className="sm:hidden">
+          <AdminPageHeader title="الروابط البحثية" />
+          <p className="mt-1 text-sm leading-relaxed text-slate-500">
+            {lockEntity
+              ? "اكتمال الروابط الأساسية لكل باحث داخل التشكيل"
+              : "اكتمال الروابط الأساسية لكل باحث"}
+          </p>
+        </div>
+        <div className="hidden sm:block">
+          <AdminPageHeader
+            title="الروابط البحثية"
+            description="اكتمال الروابط الأساسية لكل باحث: Scopus وORCID وGoogle Scholar وResearchGate وWeb of Science"
+          />
+        </div>
+        <div className="max-sm:self-start">
+          <ResearchLinksExportButton rows={data.exportRows} />
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "الباحثون", value: stats.researchers },
           { label: "روابط مكتملة", value: stats.complete },
           { label: "روابط غير مكتملة", value: stats.incomplete },
-          { label: "تشكيلات مكتملة", value: stats.completeFormations },
+          {
+            label: "تشكيلات مكتملة",
+            phoneLabel: lockEntity ? "اكتمال التشكيل" : "تشكيلات مكتملة",
+            value: stats.completeFormations,
+            phoneValue: lockEntity ? completePercent : stats.completeFormations,
+            phoneSuffix: lockEntity ? "٪" : "",
+          },
         ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p className="text-xs text-slate-500">{card.label}</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{formatNumber(card.value)}</p>
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm sm:px-4 sm:py-3">
+            <p className="text-xs text-slate-500">
+              <span className="sm:hidden">{card.phoneLabel ?? card.label}</span>
+              <span className="hidden sm:inline">{card.label}</span>
+            </p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+              <span className="sm:hidden">
+                {formatNumber(card.phoneValue ?? card.value)}
+                {card.phoneSuffix ?? ""}
+              </span>
+              <span className="hidden sm:inline">{formatNumber(card.value)}</span>
+            </p>
           </div>
         ))}
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
           <div className="flex items-center gap-2 text-slate-800">
             <Link2 className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold">تغطية الروابط الأساسية في {scopeLabel}</h2>
+            <h2 className="text-sm font-semibold">
+              <span className="sm:hidden">تغطية الروابط الأساسية</span>
+              <span className="hidden sm:inline">تغطية الروابط الأساسية في {scopeLabel}</span>
+            </h2>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs leading-relaxed text-slate-500">
             نسبة الاكتمال {formatNumber(completePercent)}٪ · بلا أي رابط أساسي{" "}
             {formatNumber(stats.withNoEssential)} · لديهم روابط إضافية {formatNumber(stats.withSecondary)}
           </p>
@@ -161,7 +203,12 @@ export function ResearchLinksClient({
           </dl>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section
+          className={cn(
+            "rounded-xl border border-slate-200 bg-white p-4 shadow-sm",
+            lockEntity && "max-sm:hidden"
+          )}
+        >
           <h2 className="text-sm font-semibold text-slate-800">التشكيلات الأعلى روابط</h2>
           <p className="mt-1 text-xs text-slate-500">حسب مجموع الروابط الأساسية لدى باحثي التشكيل</p>
           {stats.topFormations.length === 0 ? (
@@ -185,7 +232,12 @@ export function ResearchLinksClient({
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section
+          className={cn(
+            "rounded-xl border border-slate-200 bg-white p-4 shadow-sm",
+            lockEntity && "max-sm:hidden"
+          )}
+        >
           <h2 className="text-sm font-semibold text-slate-800">التشكيلات الأقل اكتمالاً</h2>
           <p className="mt-1 text-xs text-slate-500">
             التشكيل يُعد مكتملاً إذا اكتملت روابط جميع باحثيه · {formatNumber(stats.formations)} تشكيل
@@ -320,17 +372,21 @@ export function ResearchLinksClient({
                   </div>
                   <CompletenessBadge row={row} />
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="grid gap-1.5">
                   {ESSENTIAL_LINK_KEYS.map((key) => (
                     <ResearchLinkActions
                       key={key}
                       item={row.essential[key]}
-                      label={ESSENTIAL_LINK_META[key].shortLabel}
+                      label={ESSENTIAL_LINK_META[key].label}
                       compact
+                      layout="row"
                     />
                   ))}
                 </div>
-                <SecondaryLinks row={row} />
+                <div>
+                  <p className="mb-1.5 text-[11px] font-medium text-slate-500">روابط إضافية</p>
+                  <SecondaryLinks row={row} layout="row" />
+                </div>
               </li>
             ))}
           </ul>

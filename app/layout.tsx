@@ -2,6 +2,7 @@ import { FeedbackHost } from "@/components/ui/feedback";
 import type { Metadata, Viewport } from "next";
 import { Cairo, Inter } from "next/font/google";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
+import { ViewportOrientationSync } from "@/components/layout/ViewportOrientationSync";
 import "./globals.css";
 
 const cairo = Cairo({
@@ -83,7 +84,10 @@ export default function RootLayout({
         className={`${cairo.variable} ${inter.variable} font-sans antialiased overflow-y-scroll`}
         style={{ scrollbarGutter: "stable" }}
       >
-        <PwaProvider>{children}</PwaProvider>
+        <PwaProvider>
+          <ViewportOrientationSync />
+          {children}
+        </PwaProvider>
         <FeedbackHost />
       </body>
     </html>

@@ -27,6 +27,7 @@ export type EntityGroupView = {
   name: string;
   departments: string[];
   branches: string[];
+  researcherCounts?: Record<string, number>;
 };
 
 export type EntitiesPageData = {
@@ -127,11 +128,13 @@ function UnitCard({
   index,
   name,
   tone = "dept",
+  researchers,
   onView,
 }: {
   index: number;
   name: string;
   tone?: "dept" | "branch";
+  researchers?: number;
   onView: () => void;
 }) {
   return (
@@ -155,14 +158,29 @@ function UnitCard({
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-[13px] font-medium leading-snug text-slate-900">{name}</p>
-        <p
-          className={cn(
-            "mt-0.5 text-xs font-semibold tracking-[0.04em]",
-            tone === "dept" ? "text-sky-700" : "text-teal-700"
-          )}
-        >
-          {tone === "dept" ? "قسم" : "فرع"}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+          <p
+            className={cn(
+              "text-xs font-semibold tracking-[0.04em]",
+              tone === "dept" ? "text-sky-700" : "text-teal-700"
+            )}
+          >
+            {tone === "dept" ? "قسم" : "فرع"}
+          </p>
+          {typeof researchers === "number" ? (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1",
+                tone === "dept"
+                  ? "bg-white text-sky-800 ring-sky-200"
+                  : "bg-white text-teal-800 ring-teal-200"
+              )}
+            >
+              <span className="tabular-nums">{formatNumber(researchers)}</span>
+              باحث
+            </span>
+          ) : null}
+        </div>
       </div>
       <button
         type="button"
@@ -275,6 +293,7 @@ function EntityDetailPanel({
                       index={index + 1}
                       name={dept}
                       tone="dept"
+                      researchers={entity.researcherCounts?.[dept]}
                       onView={() => openUnit(dept, "department")}
                     />
                   ))}
@@ -300,6 +319,7 @@ function EntityDetailPanel({
                       index={index + 1}
                       name={branch}
                       tone="branch"
+                      researchers={entity.researcherCounts?.[branch]}
                       onView={() => openUnit(branch, "branch")}
                     />
                   ))}
@@ -493,14 +513,18 @@ export function EntitiesPageClient({
   title = "التشكيلات",
   description = "الهيكل التنظيمي للكليات والمراكز والوحدات التابعة لجامعة البصرة",
   portalBase = "/admin",
+  singleFormation = false,
 }: {
   data: EntitiesPageData;
   readOnly?: boolean;
   title?: string;
   description?: string;
   portalBase?: "/admin" | "/dean";
+  singleFormation?: boolean;
 }) {
   const { structure, colleges, centers, others } = data;
+  const formation = colleges[0] ?? centers[0] ?? null;
+  const formationKind: OrgKind = colleges.length > 0 ? "college" : "center";
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -557,20 +581,30 @@ export function EntitiesPageClient({
         <div className="border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white px-4 py-3.5 sm:px-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold text-slate-900">دليل التشكيلات</h2>
+              <h2 className="text-[15px] font-semibold text-slate-900">
+                {singleFormation ? "الهيكل التنظيمي للتشكيل" : "دليل التشكيلات"}
+              </h2>
               <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
-                استعرض الهيكل التنظيمي والوحدات التابعة
+                {singleFormation
+                  ? formation
+                    ? `الأقسام والفروع التابعة لـ ${formation.name}`
+                    : "الأقسام والفروع التابعة لهذا التشكيل"
+                  : "استعرض الهيكل التنظيمي والوحدات التابعة"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden />
-                كلية
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" aria-hidden />
-                مركز
-              </span>
+              {singleFormation ? null : (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-100">
+                    <span className="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden />
+                    كلية
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-100">
+                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" aria-hidden />
+                    مركز
+                  </span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 ring-1 ring-sky-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden />
                 قسم
@@ -584,6 +618,15 @@ export function EntitiesPageClient({
         </div>
 
         <div className="px-4 py-4 sm:px-5 sm:py-5">
+          {singleFormation ? (
+            formation ? (
+              <EntityDetailPanel entity={formation} kind={formationKind} portalBase={portalBase} />
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center text-sm text-slate-500">
+                لا توجد وحدات تنظيمية مسجّلة لهذا التشكيل.
+              </div>
+            )
+          ) : (
           <Tabs defaultValue={colleges.length > 0 ? "colleges" : centers.length > 0 ? "centers" : "others"} className="gap-4">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
               <TabsTrigger
@@ -655,6 +698,7 @@ export function EntitiesPageClient({
               )}
             </TabsContent>
           </Tabs>
+          )}
         </div>
       </section>
     </div>
