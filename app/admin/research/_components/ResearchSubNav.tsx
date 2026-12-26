@@ -15,6 +15,10 @@ export function ResearchSubNav({
   const pathname = usePathname();
   const items = adminResearchSubMenuItems
     .filter((item) => !(hideSync && item.href.endsWith("/sync-status")))
+    .filter(
+      (item) =>
+        !(portalBase === "/dean" && item.href.endsWith("/scholar-verify"))
+    )
     .map((item) => ({ ...item, href: item.href.replace(/^\/admin/, portalBase) }));
 
   return (

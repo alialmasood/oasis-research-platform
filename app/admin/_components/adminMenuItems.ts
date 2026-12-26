@@ -47,6 +47,7 @@ export const adminResearchSubMenuItems: AdminSubMenuItem[] = [
   { href: "/admin/research/scopus", label: "بحوث سكوبس" },
   { href: "/admin/research/evaluation", label: "تقييم وانجازات" },
   { href: "/admin/research/sync-status", label: "مزامنة التحليلات" },
+  { href: "/admin/research/scholar-verify", label: "تحقق سكولار" },
 ];
 
 export const adminNotificationsSubMenuItems: AdminSubMenuItem[] = [
@@ -109,6 +110,7 @@ export const adminPageTitles: Record<string, string> = {
   "/admin/research/scopus": "البحوث — سكوبس",
   "/admin/research/evaluation": "البحوث — تقييم وانجازات",
   "/admin/research/sync-status": "البحوث — مزامنة التحليلات",
+  "/admin/research/scholar-verify": "البحوث — تحقق سكولار",
   "/admin/conferences": "المؤتمرات",
   "/admin/h-index": "المؤشرات البحثية",
   "/admin/h-index/scopus": "المؤشرات البحثية — سكوبس",

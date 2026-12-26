@@ -56,3 +56,4 @@ if [[ "$missing" -eq 1 ]]; then
 fi
 
 echo "الخادم جاهز لقراءة Google Scholar. أعد تشغيل المنصة بعد التثبيت."
+echo "إذا طلبت Google تحققاً أمنياً: افتح /admin/research/scholar-verify وأكمل التحقق مرة واحدة."

@@ -1125,7 +1125,7 @@ function scholarFailureMessage(failure: CaptureFailure | null): string {
     case "access_denied":
       return shouldWaitForScholarVerification()
         ? "طلبت Google تحققاً أمنياً ولم يكتمل. اضغط تحديث، ثم أكمل التحقق في نافذة Chrome التي تفتح على هذا الجهاز خلال دقيقتين."
-        : "طلبت Google تحققاً أمنياً قبل عرض ملف الباحث، لذلك لم تُجلب المؤشرات. أعد المحاولة لاحقاً أو راجع إدارة المنصة.";
+        : "طلبت Google تحققاً أمنياً قبل عرض ملف الباحث. على إدارة المنصة فتح صفحة تحقق سكولار وإكمال التحقق مرة واحدة، ثم إعادة المحاولة.";
     case "browser_launch":
     case "missing_deps":
       return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. ثبّت Google Chrome أو Chromium مع xvfb ثم أعد تشغيل المنصة.";

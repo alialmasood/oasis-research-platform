@@ -16,6 +16,11 @@ import {
 } from "./captureRuntime";
 import { shouldWaitForScholarVerification } from "./flags";
 import { parseScholarAccessibilityDump } from "./googleScholarAccessibilityParse";
+import {
+  isScholarChallengePage,
+  readScholarProfileWithSystemChrome,
+} from "./googleScholarChrome";
+import { isScholarVerifyRunning } from "./googleScholarVerify";
 import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
 import {
   hasScholarMetrics,
@@ -425,6 +430,137 @@ async function tryGoogleScholarTrustedChrome(
   }
 }
 
+function metricsFromScholarHtml(html: string): GoogleScholarDomMetrics | null {
+  const text = stripHtmlToText(html);
+  const parsed = parseGoogleScholarProfileText(text);
+  const htmlPubs = parsePublicationsFromHtml(html);
+  if (!parsed && htmlPubs.length === 0 && !parseMetricsFromHtml(html)) return null;
+  const metrics = parsed
+    ? metricsFromParsedText(parsed)
+    : {
+        displayName: null,
+        affiliation: null,
+        verifiedEmail: null,
+        interests: [],
+        citationsAll: null,
+        citationsRecent: null,
+        hIndexAll: null,
+        hIndexRecent: null,
+        i10IndexAll: null,
+        i10IndexRecent: null,
+        citationsByYear: {},
+        publications: [],
+        publicationsTruncated: false,
+      };
+  Object.assign(metrics, parseMetricsFromHtml(html) ?? {});
+  if (htmlPubs.length >= (metrics.publications?.length || 0)) {
+    metrics.publications = htmlPubs;
+    metrics.publicationsTruncated = htmlPubs.length >= SCHOLAR_PAGE_SIZE;
+  }
+  if (
+    metrics.citationsAll == null &&
+    metrics.hIndexAll == null &&
+    metrics.i10IndexAll == null &&
+    (metrics.publications?.length || 0) === 0
+  ) {
+    return null;
+  }
+  return metrics;
+}
+
+async function tryGoogleScholarSystemChrome(
+  userId: string,
+  runId: string
+): Promise<GoogleScholarCaptureAttempt | null> {
+  if (process.platform !== "linux") return null;
+  if (isScholarVerifyRunning()) {
+    return {
+      ok: false,
+      runId,
+      failure: {
+        kind: "busy",
+        stage: "verify",
+        detail: "scholar verification is running",
+        retryable: true,
+      },
+    };
+  }
+  try {
+    const state = await readScholarProfileWithSystemChrome(userId);
+    if (state.profileVisible) {
+      const metrics = metricsFromScholarHtml(state.html);
+      if (
+        metrics &&
+        hasScholarMetrics(metrics) &&
+        (metrics.publications?.length || 0) > 0
+      ) {
+        logCaptureEvent("gs_capture", "system_chrome_ok", {
+          runId,
+          user: userId,
+          pubs: metrics.publications?.length ?? 0,
+          citationsAll: metrics.citationsAll,
+        });
+        return { ok: true, via: "trusted_chrome", runId, metrics };
+      }
+      logCaptureEvent("gs_capture", "system_chrome_partial", {
+        runId,
+        user: userId,
+      });
+      return null;
+    }
+    if (
+      state.challengeVisible ||
+      isScholarChallengePage({
+        url: state.url,
+        title: state.title,
+        html: state.html,
+        text: state.text,
+      })
+    ) {
+      logCaptureEvent("gs_capture", "system_chrome_challenge", {
+        runId,
+        user: userId,
+      });
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "access_denied",
+          stage: "system_chrome",
+          detail: "CAPTCHA / unusual traffic",
+          retryable: false,
+        },
+      };
+    }
+    logCaptureEvent("gs_capture", "system_chrome_failed", {
+      runId,
+      user: userId,
+      title: state.title.slice(0, 80),
+    });
+    return null;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    logCaptureEvent("gs_capture", "system_chrome_error", {
+      runId,
+      user: userId,
+      detail: detail.slice(0, 180),
+    });
+    if (/chrome_not_found|chrome_launch_failed|cannot open display|sandbox/i.test(detail)) {
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "browser_launch",
+          stage: "system_chrome",
+          detail: detail.slice(0, 180),
+          retryable: true,
+        },
+      };
+    }
+    return null;
+  }
+}
+
 async function tryGoogleScholarTextFirst(
   userId: string,
   runId: string
@@ -463,40 +599,8 @@ async function tryGoogleScholarTextFirst(
       });
       return null;
     }
-    const text = stripHtmlToText(html);
-    const parsed = parseGoogleScholarProfileText(text);
-    const htmlPubs = parsePublicationsFromHtml(html);
-    if (!parsed && htmlPubs.length === 0) return null;
-    const metrics = parsed
-      ? metricsFromParsedText(parsed)
-      : {
-          displayName: null,
-          affiliation: null,
-          verifiedEmail: null,
-          interests: [],
-          citationsAll: null,
-          citationsRecent: null,
-          hIndexAll: null,
-          hIndexRecent: null,
-          i10IndexAll: null,
-          i10IndexRecent: null,
-          citationsByYear: {},
-          publications: [],
-          publicationsTruncated: false,
-        };
-    Object.assign(metrics, parseMetricsFromHtml(html) ?? {});
-    if (htmlPubs.length >= (metrics.publications?.length || 0)) {
-      metrics.publications = htmlPubs;
-      metrics.publicationsTruncated = htmlPubs.length >= SCHOLAR_PAGE_SIZE;
-    }
-    if (
-      metrics.citationsAll == null &&
-      metrics.hIndexAll == null &&
-      metrics.i10IndexAll == null &&
-      (metrics.publications?.length || 0) === 0
-    ) {
-      return null;
-    }
+    const metrics = metricsFromScholarHtml(html);
+    if (!metrics) return null;
     logCaptureEvent("gs_capture", "text_first_ok", {
       runId,
       user: userId,
@@ -740,6 +844,20 @@ export async function runGoogleScholarScreenshotDomAttempt(
   }
 
   const locked = await withLock(async (): Promise<GoogleScholarCaptureAttempt> => {
+    const fromSystem = await tryGoogleScholarSystemChrome(id, runId);
+    if (
+      fromSystem?.ok &&
+      hasScholarMetrics(fromSystem.metrics) &&
+      (fromSystem.metrics.publications?.length || 0) > 0
+    ) {
+      return fromSystem;
+    }
+    if (fromSystem && !fromSystem.ok && fromSystem.failure.kind === "busy") {
+      return fromSystem;
+    }
+    if (fromSystem && !fromSystem.ok && fromSystem.failure.kind === "access_denied") {
+      return fromSystem;
+    }
     try {
       await access(path.join(pocRootDir(), "pipeline.mjs"));
       await import("playwright");

@@ -7,6 +7,7 @@ import {
 } from "./googleScholarScreenshot";
 import { parseScholarAccessibilityDump } from "./googleScholarAccessibilityParse";
 import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
+import { isScholarChallengePage } from "./googleScholarChrome";
 import { cleanScholarPayload, isScholarProfileHtml } from "./googleScholarValidity";
 import { fillScholarGaps, shouldAutoRefresh, usablePreviousPayload } from "./keepPrevious";
 import type { GoogleScholarPayload } from "./types";
@@ -145,6 +146,25 @@ describe("Google Scholar metrics", () => {
     );
     assert.equal(parsed?.publications?.[0]?.citedBy, 7);
     assert.equal(parsed?.publications?.[0]?.year, 2024);
+  });
+
+  it("treats Google security-check pages as a challenge, not a profile", () => {
+    assert.equal(
+      isScholarChallengePage({
+        url: "https://scholar.google.com/citations?user=NpZtww0AAAAJ",
+        title: "https://scholar.google.com/citations?user=NpZtww0AAAAJ",
+        html: "<h1>Please show you're not a robot</h1>",
+        text: "Please show you're not a robot",
+      }),
+      true
+    );
+    assert.equal(
+      isScholarChallengePage({
+        html: profileHtml(),
+        text: "Citations h-index",
+      }),
+      false
+    );
   });
 
   it("keeps the last known metrics when a later page omits them", () => {
