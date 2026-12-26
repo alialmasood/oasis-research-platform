@@ -15,6 +15,7 @@ import {
   type CaptureFailure,
 } from "./captureRuntime";
 import { shouldWaitForScholarVerification } from "./flags";
+import { parseScholarAccessibilityDump } from "./googleScholarAccessibilityParse";
 import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
 import {
   hasScholarMetrics,
@@ -47,7 +48,7 @@ export type GoogleScholarCaptureAttempt =
   | {
       ok: true;
       metrics: GoogleScholarDomMetrics;
-      via: "text_first" | "pipeline";
+      via: "text_first" | "trusted_chrome" | "pipeline";
       runId: string;
     }
   | { ok: false; failure: CaptureFailure; runId: string };
@@ -316,6 +317,112 @@ function mergeDomAndText(
       dom.publicationsTruncated || text.publicationsTruncated
     ),
   };
+}
+
+async function tryGoogleScholarTrustedChrome(
+  userId: string,
+  runId: string
+): Promise<GoogleScholarCaptureAttempt | null> {
+  if (process.platform !== "win32") return null;
+  const script = path.join(pocRootDir(), "read-trusted-chrome.ps1");
+  try {
+    await access(script);
+  } catch {
+    return null;
+  }
+
+  const url = `${buildGoogleScholarProfileUrl(userId)}&pagesize=${SCHOLAR_PAGE_SIZE}`;
+  const outFile = path.join(
+    pocOutputDir(),
+    `trusted-${runId.replace(/[^\w.-]+/g, "_")}.json`
+  );
+  await mkdir(pocOutputDir(), { recursive: true });
+
+  const timeoutMs = shouldWaitForScholarVerification() ? 120_000 : 30_000;
+  const exitCode = await new Promise<number>((resolve) => {
+    const child = spawn(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script,
+        "-Url",
+        url,
+        "-TimeoutSec",
+        String(Math.ceil(timeoutMs / 1000)),
+        "-OutFile",
+        outFile,
+      ],
+      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }
+    );
+    const timer = setTimeout(() => {
+      child.kill();
+      resolve(1);
+    }, timeoutMs + 5_000);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve(code ?? 1);
+    });
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve(1);
+    });
+  });
+
+  try {
+    const raw = (await readFile(outFile, "utf8")).replace(/^\uFEFF/, "");
+    const dump = JSON.parse(raw) as {
+      ok?: boolean;
+      text?: string;
+      links?:
+        | Array<{ name?: string; value?: string }>
+        | { name?: string; value?: string };
+    };
+    const links = Array.isArray(dump.links)
+      ? dump.links
+      : dump.links
+        ? [dump.links]
+        : [];
+    const metrics = parseScholarAccessibilityDump({
+      text: dump.text || "",
+      links: links.map((link) => ({
+        name: String(link.name || ""),
+        value: String(link.value || ""),
+      })),
+    });
+    if (
+      dump.ok &&
+      metrics &&
+      hasScholarMetrics(metrics) &&
+      (metrics.publications?.length || 0) > 0
+    ) {
+      logCaptureEvent("gs_capture", "trusted_chrome_ok", {
+        runId,
+        user: userId,
+        pubs: metrics.publications?.length ?? 0,
+        citationsAll: metrics.citationsAll,
+      });
+      return { ok: true, via: "trusted_chrome", runId, metrics };
+    }
+    logCaptureEvent("gs_capture", "trusted_chrome_failed", {
+      runId,
+      user: userId,
+      exitCode,
+    });
+    return null;
+  } catch (err) {
+    logCaptureEvent("gs_capture", "trusted_chrome_failed", {
+      runId,
+      user: userId,
+      exitCode,
+      detail: err instanceof Error ? err.message.slice(0, 180) : "parse_failed",
+    });
+    return null;
+  } finally {
+    await unlink(outFile).catch(() => undefined);
+  }
 }
 
 async function tryGoogleScholarTextFirst(
@@ -621,6 +728,17 @@ export async function runGoogleScholarScreenshotDomAttempt(
   }
   const textFallback = fromText?.ok ? fromText : null;
 
+  // Dedicated/automated Chrome is often stopped by Google's robot check.
+  // The signed-in desktop Chrome session can still open the public profile.
+  const fromTrusted = await tryGoogleScholarTrustedChrome(id, runId);
+  if (
+    fromTrusted?.ok &&
+    hasScholarMetrics(fromTrusted.metrics) &&
+    (fromTrusted.metrics.publications?.length || 0) > 0
+  ) {
+    return fromTrusted;
+  }
+
   const locked = await withLock(async (): Promise<GoogleScholarCaptureAttempt> => {
     try {
       await access(path.join(pocRootDir(), "pipeline.mjs"));
@@ -672,7 +790,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
               GS_POC_RUN_ID: runId,
               GS_POC_HEADLESS: launch.headless ? "1" : "0",
             },
-            windowsHide: true,
+            windowsHide: false,
             stdio: ["ignore", "pipe", "pipe"],
           }
         );

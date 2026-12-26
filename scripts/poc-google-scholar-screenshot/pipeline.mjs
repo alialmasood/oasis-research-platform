@@ -93,7 +93,7 @@ function parseArgs(argv) {
 
 function buildUrl(userId) {
   const id = String(userId || "").trim();
-  return `https://scholar.google.com/citations?user=${encodeURIComponent(id)}&hl=en`;
+  return `https://scholar.google.com/citations?user=${encodeURIComponent(id)}&hl=en&pagesize=100`;
 }
 
 function extractUser(url) {

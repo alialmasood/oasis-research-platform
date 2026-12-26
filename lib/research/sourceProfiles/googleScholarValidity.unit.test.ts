@@ -5,6 +5,7 @@ import {
   parseMetricsFromHtml,
   runGoogleScholarScreenshotDomAttempt,
 } from "./googleScholarScreenshot";
+import { parseScholarAccessibilityDump } from "./googleScholarAccessibilityParse";
 import { parseGoogleScholarProfileText } from "./googleScholarTextParse";
 import { cleanScholarPayload, isScholarProfileHtml } from "./googleScholarValidity";
 import { fillScholarGaps, shouldAutoRefresh, usablePreviousPayload } from "./keepPrevious";
@@ -91,6 +92,59 @@ describe("Google Scholar metrics", () => {
     const m = parseMetricsFromHtml(profileHtml(["اقتباسات", "مؤشر h", "مؤشر i10"]));
     assert.equal(m?.citationsAll, 1234);
     assert.equal(m?.hIndexAll, 12);
+  });
+
+  it("reads metrics and the publication row from a desktop Chrome accessibility dump", () => {
+    const parsed = parseScholarAccessibilityDump({
+      text: [
+        "Cited by",
+        "All",
+        "Since 2021",
+        "Citations",
+        "7",
+        "7",
+        "h-index",
+        "1",
+        "1",
+        "i10-index",
+        "0",
+        "0",
+        "FOLLOW",
+        "Ali Hussien Mezher",
+        "Ali Hussien Mezher",
+        "Assistant Lecturer, Scientific Affairs Department,",
+        "University of Basrah",
+        "Verified email at uobasrah.edu.iq -",
+        "Chemistry",
+        "Articles",
+        "TITLE",
+        "CITED BY",
+        "YEAR",
+        "Folic acid-functionalized and acetyl-terminated dendrimers as nanovectors for co-delivery of sorafenib and 5-fluorouracil AH Mezher, M Salehpour, Z Saadati Archives of Biochemistry and Biophysics 762, 110176",
+        "Folic acid-functionalized and acetyl-terminated dendrimers as nanovectors for co-delivery of sorafenib and 5-fluorouracil",
+        "7",
+        "7",
+        "2024",
+        "SHOW MORE",
+      ].join("\n"),
+      links: [
+        {
+          name: "Folic acid-functionalized and acetyl-terminated dendrimers as nanovectors for...",
+          value:
+            "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=NpZtww0AAAAJ&citation_for_view=NpZtww0AAAAJ:9yKSN-GCB0IC",
+        },
+      ],
+    });
+    assert.equal(parsed?.citationsAll, 7);
+    assert.equal(parsed?.hIndexAll, 1);
+    assert.equal(parsed?.i10IndexAll, 0);
+    assert.equal(parsed?.publications?.length, 1);
+    assert.equal(
+      parsed?.publications?.[0]?.title,
+      "Folic acid-functionalized and acetyl-terminated dendrimers as nanovectors for co-delivery of sorafenib and 5-fluorouracil"
+    );
+    assert.equal(parsed?.publications?.[0]?.citedBy, 7);
+    assert.equal(parsed?.publications?.[0]?.year, 2024);
   });
 
   it("keeps the last known metrics when a later page omits them", () => {
