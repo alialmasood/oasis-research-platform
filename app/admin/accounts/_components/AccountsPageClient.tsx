@@ -237,6 +237,8 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
             type="button"
             className="h-9 rounded-lg"
             onClick={() => {
+              setEntity("");
+              setUsername("");
               setPassword(generateEasyPassword(8));
               setCreateOpen(true);
             }}
@@ -331,7 +333,7 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
                           className="h-8"
                           onClick={() => {
                             setEntity(row.entity);
-                            setUsername("");
+                            setUsername(row.suggestedUsername ?? "");
                             setPassword(generateEasyPassword(8));
                             setCreateOpen(true);
                           }}
@@ -357,7 +359,14 @@ export function AccountsPageClient({ initialRows }: { initialRows: EntityAccount
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>التشكيل</Label>
-              <Select value={entity} onValueChange={setEntity}>
+              <Select
+                value={entity}
+                onValueChange={(value) => {
+                  setEntity(value);
+                  const row = rows.find((item) => item.entity === value);
+                  setUsername(row?.suggestedUsername ?? "");
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="اختر التشكيل" />
                 </SelectTrigger>

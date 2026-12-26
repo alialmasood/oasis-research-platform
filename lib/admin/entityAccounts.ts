@@ -23,6 +23,7 @@ export type EntityAccountRow = {
   accountKindLabel: string;
   userId: string | null;
   username: string | null;
+  suggestedUsername: string | null;
   displayName: string | null;
   isActive: boolean | null;
 };
@@ -43,7 +44,7 @@ function displayNameFor(kind: EntityAccountKind, entity: string): string {
 }
 
 export async function listEntityAccounts(): Promise<EntityAccountRow[]> {
-  const [catalog, users] = await Promise.all([
+  const [catalog, users, emails] = await Promise.all([
     loadUniversityCatalog(),
     prisma.user.findMany({
       where: {
@@ -58,15 +59,21 @@ export async function listEntityAccounts(): Promise<EntityAccountRow[]> {
         isActive: true,
       },
     }),
+    prisma.user.findMany({ select: { email: true } }),
   ]);
 
   const byEntity = new Map(users.filter((user) => user.entity).map((user) => [user.entity!, user]));
+  const reserved = new Set(emails.map((user) => user.email.toLowerCase()));
 
   return catalog.entities
     .filter((entity) => entity.kind === "college" || entity.kind === "center")
     .map((entity) => {
       const accountKind = kindForEntityCatalog(entity.kind);
       const user = byEntity.get(entity.name);
+      const suggestedUsername = user
+        ? null
+        : suggestUsername(entity.name, reserved);
+      if (suggestedUsername) reserved.add(suggestedUsername);
       return {
         entity: entity.name,
         catalogKind: entity.kind,
@@ -76,6 +83,7 @@ export async function listEntityAccounts(): Promise<EntityAccountRow[]> {
         ],
         userId: user?.id ?? null,
         username: user?.email ?? null,
+        suggestedUsername,
         displayName: user?.fullNameAr ?? null,
         isActive: user?.isActive ?? null,
       };
@@ -159,21 +167,8 @@ export async function createEntityAccountsBatch(): Promise<CreatedEntityAccount[
     ).map((user) => user.email.toLowerCase())
   );
 
-  let deanIndex = 1;
-  let centerIndex = 1;
   for (const row of pending) {
-    let username = "";
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-      const index = row.accountKind === "DEAN" ? deanIndex : centerIndex;
-      const candidate = suggestUsername(row.accountKind, index + attempt);
-      if (!used.has(candidate)) {
-        username = candidate;
-        break;
-      }
-    }
-    if (!username) throw new Error(`تعذر توليد اسم مستخدم لـ ${row.entity}`);
-    if (row.accountKind === "DEAN") deanIndex += 1;
-    else centerIndex += 1;
+    const username = suggestUsername(row.entity, used);
     used.add(username);
     const password = generateEasyPassword(8);
     created.push(

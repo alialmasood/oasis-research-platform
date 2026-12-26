@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { ENTITIES, isCenterEntity, isCollegeEntity } from "@/lib/entities";
 import {
   createdAccountsExcelRows,
+  formationUsernameBase,
   generateEasyPassword,
   isValidUsername,
   kindForEntityCatalog,
@@ -20,11 +22,22 @@ describe("entity account helpers", () => {
     assert.match(password, /^[a-z]{4}[2-9]{4}$/);
   });
 
-  it("accepts latin usernames and suggests stable prefixes", () => {
-    assert.equal(isValidUsername("dean01"), true);
+  it("accepts latin usernames and shortens the English formation name", () => {
+    assert.equal(isValidUsername("science"), true);
     assert.equal(isValidUsername("عميد"), false);
-    assert.equal(suggestUsername("DEAN", 3), "dean03");
-    assert.equal(suggestUsername("CENTER_DIRECTOR", 12), "center12");
+    assert.equal(formationUsernameBase("كلية العلوم"), "science");
+    assert.equal(formationUsernameBase("كلية علوم الحاسوب وتكنولوجيا المعلومات"), "csit");
+    assert.equal(formationUsernameBase("مركز ابحاث النخيل"), "datepalm");
+    assert.equal(suggestUsername("كلية العلوم"), "science");
+    assert.equal(suggestUsername("كلية العلوم", ["science"]), "science2");
+    assert.equal(suggestUsername("كلية الهندسة", ["engineer"]), "enginee2");
+
+    const formations = ENTITIES.filter(
+      (name) => isCollegeEntity(name) || isCenterEntity(name) || name === "المكتبة المركزية"
+    );
+    const bases = formations.map(formationUsernameBase);
+    assert.equal(new Set(bases).size, bases.length);
+    assert.ok(bases.every((base) => /^[a-z0-9]{3,8}$/.test(base)));
   });
 
   it("keeps usernames and passwords in the Excel export rows", () => {
