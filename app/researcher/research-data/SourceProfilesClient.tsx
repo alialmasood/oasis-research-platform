@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import Link from "next/link";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
@@ -594,9 +595,9 @@ export function SourceProfilesClient() {
   const [ovSortDir, setOvSortDir] = useState<"desc" | "asc">("desc");
 
   const load = useCallback(async () => {
-    setError(null);
     const res = await fetch("/api/researcher/source-profiles", {
       credentials: "include",
+      cache: "no-store",
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -604,6 +605,7 @@ export function SourceProfilesClient() {
     }
     const json = (await res.json()) as ApiResponse;
     setData(json);
+    setError(null);
   }, []);
 
   useEffect(() => {
@@ -629,6 +631,8 @@ export function SourceProfilesClient() {
     }, 5000);
     return () => clearInterval(timer);
   }, [anySyncing, load]);
+
+  useSilentRefresh(() => load(), { intervalMs: 20_000 });
 
   const bySource = useMemo(() => {
     const map = new Map<IndependentSource, SourceProfileView>();

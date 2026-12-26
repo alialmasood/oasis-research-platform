@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import {
   AlertTriangle,
   BarChart3,
@@ -86,9 +87,11 @@ export function AnalyticsDashboardClient() {
     }
   }, []);
 
-  const loadWorks = useCallback(async () => {
-    setWorksLoading(true);
-    setWorksError(null);
+  const loadWorks = useCallback(async (silent = false) => {
+    if (!silent) {
+      setWorksLoading(true);
+      setWorksError(null);
+    }
     try {
       const all: WorkItem[] = [];
       let total = Infinity;
@@ -105,10 +108,13 @@ export function AnalyticsDashboardClient() {
         if (!json.items.length) break;
       }
       setWorks(all);
+      setWorksError(null);
     } catch (e) {
-      setWorksError(e instanceof Error ? e.message : "تعذر جلب المنشورات");
+      if (!silent) {
+        setWorksError(e instanceof Error ? e.message : "تعذر جلب المنشورات");
+      }
     } finally {
-      setWorksLoading(false);
+      if (!silent) setWorksLoading(false);
     }
   }, []);
 
@@ -116,6 +122,10 @@ export function AnalyticsDashboardClient() {
     void loadAnalytics();
     void loadWorks();
   }, [loadAnalytics, loadWorks]);
+
+  useSilentRefresh(async () => {
+    await Promise.allSettled([loadAnalytics(true), loadWorks(true)]);
+  }, { intervalMs: 20_000 });
 
   const syncStatus = analytics?.profile.syncStatus ?? "IDLE";
   const syncActive = Boolean(

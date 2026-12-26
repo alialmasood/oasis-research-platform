@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -197,6 +198,8 @@ export function ActivityTimeline({ initialActivities }: ActivityTimelineProps) {
       loadActivities().catch(() => undefined);
     });
   }, []);
+
+  useSilentRefresh(() => loadActivities(), { intervalMs: 20_000 });
 
   // Filter activities by status
   const filteredActivities = activities.filter((activity) => {

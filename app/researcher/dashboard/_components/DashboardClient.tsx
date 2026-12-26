@@ -234,8 +234,12 @@ export function DashboardClient({
   const [evaluation, setEvaluation] = useState(initialEvaluation);
   const [weeklyPlan, setWeeklyPlan] = useState(initialWeeklyPlan);
   const [pointsScore, setPointsScore] = useState(initialPointsScore);
-  const [ranks, setRanks] = useState(initialRanks);
-  const [kpiData, setKpiData] = useState(initialKpiData);
+  const [pointsScoreFromServer, setPointsScoreFromServer] =
+    useState(initialPointsScore);
+  if (initialPointsScore !== pointsScoreFromServer) {
+    setPointsScoreFromServer(initialPointsScore);
+    setPointsScore(initialPointsScore);
+  }
   const [sourceMetrics, setSourceMetrics] = useState<DashboardSourceMetrics>(
     EMPTY_SOURCE_METRICS
   );
@@ -338,7 +342,10 @@ export function DashboardClient({
   };
 
   const refreshAvailableYears = async (signal?: AbortSignal) => {
-    const response = await fetch("/api/researcher/dashboard/available-periods", { signal });
+    const response = await fetch("/api/researcher/dashboard/available-periods", {
+      signal,
+      cache: "no-store",
+    });
     if (!response.ok) return;
     const data = (await response.json()) as { years?: number[] };
     if (data.years) {
@@ -353,7 +360,7 @@ export function DashboardClient({
     }
     const response = await fetch(
       `/api/researcher/dashboard/available-periods?year=${selectedYear}`,
-      { signal }
+      { signal, cache: "no-store" }
     );
     if (!response.ok) return;
     const data = (await response.json()) as { months?: number[] };
@@ -411,6 +418,7 @@ export function DashboardClient({
     });
     const response = await fetch(`/api/researcher/dashboard/research-stats?${query}`, {
       signal,
+      cache: "no-store",
     });
     if (!response.ok) return;
     const data = (await response.json()) as { filtered?: ResearchSummaryStats };
@@ -425,6 +433,7 @@ export function DashboardClient({
     });
     const response = await fetch(`/api/researcher/dashboard/academic-stats?${query}`, {
       signal,
+      cache: "no-store",
     });
     if (!response.ok) return;
     const data = (await response.json()) as { filtered?: AcademicActivityStats };
@@ -437,7 +446,10 @@ export function DashboardClient({
       month: selectedMonth,
       type: selectedType,
     });
-    const response = await fetch(`/api/researcher/dashboard/charts?${query}`, { signal });
+    const response = await fetch(`/api/researcher/dashboard/charts?${query}`, {
+      signal,
+      cache: "no-store",
+    });
     if (!response.ok) return;
     const data = (await response.json()) as { charts?: DashboardChartsData };
     if (data.charts) setChartsData(data.charts);
@@ -448,7 +460,10 @@ export function DashboardClient({
       selectedYear && selectedYear !== "all"
         ? selectedYear
         : availableYears[0] || new Date().getFullYear().toString();
-    const response = await fetch(`/api/researcher/dashboard/annual-progress?year=${year}`, { signal });
+    const response = await fetch(`/api/researcher/dashboard/annual-progress?year=${year}`, {
+      signal,
+      cache: "no-store",
+    });
     if (!response.ok) return;
     const data = (await response.json()) as { progress?: AnnualProgressData };
     if (data.progress) setAnnualProgress(data.progress);
@@ -456,7 +471,10 @@ export function DashboardClient({
 
   const refreshEvaluation = async (signal?: AbortSignal) => {
     const year = selectedYear || "all";
-    const response = await fetch(`/api/researcher/dashboard/evaluation?year=${year}`, { signal });
+    const response = await fetch(`/api/researcher/dashboard/evaluation?year=${year}`, {
+      signal,
+      cache: "no-store",
+    });
     if (!response.ok) return;
     const data = (await response.json()) as { score?: number; suggestions?: string[] };
     if (typeof data.score === "number" && Array.isArray(data.suggestions)) {
@@ -467,7 +485,10 @@ export function DashboardClient({
 
   const refreshWeeklyPlan = async (signal?: AbortSignal) => {
     const year = selectedYear || "all";
-    const response = await fetch(`/api/researcher/dashboard/weekly-plan?year=${year}`, { signal });
+    const response = await fetch(`/api/researcher/dashboard/weekly-plan?year=${year}`, {
+      signal,
+      cache: "no-store",
+    });
     if (!response.ok) return;
     const data = (await response.json()) as { tasks?: WeeklyTask[] };
     if (Array.isArray(data.tasks)) setWeeklyPlan(data.tasks);
@@ -534,6 +555,7 @@ export function DashboardClient({
       refreshSourceMetrics(),
       refreshExtractedCount(),
     ]);
+    router.refresh();
   }, [
     selectedYear,
     selectedMonth,
@@ -541,6 +563,7 @@ export function DashboardClient({
     availableYears,
     refreshSourceMetrics,
     refreshExtractedCount,
+    router,
   ]);
 
   useEffect(() => {
@@ -549,7 +572,7 @@ export function DashboardClient({
     });
   }, [silentRefreshDashboard]);
 
-  useSilentRefresh(silentRefreshDashboard, { intervalMs: 45_000 });
+  useSilentRefresh(silentRefreshDashboard, { intervalMs: 20_000 });
 
   // Filtered stats (تتغير حسب الفلتر)
   const filteredKpis = statsToKpis(filteredResearchStats);
@@ -607,7 +630,7 @@ export function DashboardClient({
                 <RankStatInline
                   label="ترتيبك في الجامعة"
                   shortLabel="الجامعة"
-                  value={ranks.universityRank}
+                  value={initialRanks.universityRank}
                   icon={<Trophy className="h-3 w-3" />}
                   tone="amber"
                 />
@@ -615,7 +638,7 @@ export function DashboardClient({
                 <RankStatInline
                   label="ترتيبك في الكلية"
                   shortLabel="الكلية"
-                  value={ranks.collegeRank}
+                  value={initialRanks.collegeRank}
                   icon={<Award className="h-3 w-3" />}
                   tone="blue"
                 />
@@ -623,7 +646,7 @@ export function DashboardClient({
                 <RankStatInline
                   label="ترتيبك في القسم"
                   shortLabel="القسم"
-                  value={ranks.departmentRank}
+                  value={initialRanks.departmentRank}
                   icon={<Medal className="h-3 w-3" />}
                   tone="purple"
                 />
@@ -705,21 +728,21 @@ export function DashboardClient({
                             {
                               key: "university",
                               label: "الجامعة",
-                              value: ranks.universityRank,
+                              value: initialRanks.universityRank,
                               icon: <Trophy className="h-3.5 w-3.5" />,
                               tone: "text-amber-700 bg-amber-50",
                             },
                             {
                               key: "college",
                               label: "الكلية",
-                              value: ranks.collegeRank,
+                              value: initialRanks.collegeRank,
                               icon: <Award className="h-3.5 w-3.5" />,
                               tone: "text-blue-700 bg-blue-50",
                             },
                             {
                               key: "department",
                               label: "القسم",
-                              value: ranks.departmentRank,
+                              value: initialRanks.departmentRank,
                               icon: <Medal className="h-3.5 w-3.5" />,
                               tone: "text-violet-700 bg-violet-50",
                             },
@@ -755,9 +778,9 @@ export function DashboardClient({
           </CardHeader>
           <CardContent className="space-y-3 md:space-y-4 px-0 pb-0 pt-0 gap-0">
             <KpiRow
-              topIndexing={kpiData.topIndexing}
-              topActivity={kpiData.topActivity}
-              lastUpdate={kpiData.lastUpdate}
+              topIndexing={initialKpiData.topIndexing}
+              topActivity={initialKpiData.topActivity}
+              lastUpdate={initialKpiData.lastUpdate}
               extractedCount={extractedCount}
             />
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">

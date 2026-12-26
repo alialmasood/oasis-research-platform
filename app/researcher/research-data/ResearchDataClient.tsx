@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
+import { useSilentRefresh } from "@/lib/useSilentRefresh";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -136,29 +137,39 @@ export function ResearchDataClient() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ApiResponse | null>(null);
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError(null);
+  const load = useCallback(async (mode: "initial" | "manual" | "silent" = "initial") => {
+    if (mode === "manual") setRefreshing(true);
+    else if (mode === "initial") setLoading(true);
+    if (mode !== "silent") setError(null);
     try {
-      const res = await fetch("/api/researcher/external-metrics", { credentials: "include" });
+      const res = await fetch("/api/researcher/external-metrics", {
+        credentials: "include",
+        cache: "no-store",
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error || "تعذر جلب المؤشرات");
       }
       const json = (await res.json()) as ApiResponse;
       setData(json);
+      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع");
+      if (mode !== "silent") {
+        setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع");
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (mode !== "silent") {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    load();
+    void load("initial");
   }, [load]);
+
+  useSilentRefresh(() => load("silent"), { intervalMs: 20_000 });
 
   const metrics = data?.metrics;
 
@@ -189,7 +200,7 @@ export function ResearchDataClient() {
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
-            onClick={() => load(true)}
+            onClick={() => load("manual")}
             disabled={loading || refreshing}
             className="h-8 rounded-lg px-2.5 text-xs bg-blue-600 hover:bg-blue-700"
           >
@@ -221,7 +232,7 @@ export function ResearchDataClient() {
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
-            onClick={() => load(true)}
+            onClick={() => load("manual")}
             disabled={loading || refreshing}
             className="h-9 rounded-lg px-3.5 text-sm bg-blue-600 hover:bg-blue-700"
           >
