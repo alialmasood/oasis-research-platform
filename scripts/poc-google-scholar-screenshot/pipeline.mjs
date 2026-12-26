@@ -453,6 +453,10 @@ async function main() {
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
+    "/usr/lib/chromium/chromium",
+    "/usr/lib/chromium-browser/chromium-browser",
+    "/opt/google/chrome/google-chrome",
+    "/opt/google/chrome/chrome",
     "/snap/bin/chromium",
   ].find((candidate) => candidate && existsSync(candidate));
   const preferredChannel =

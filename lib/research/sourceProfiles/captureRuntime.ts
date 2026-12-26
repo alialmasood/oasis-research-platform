@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -85,10 +86,34 @@ export function shouldUseHeadlessBrowser(
 }
 
 let xvfbCached: boolean | null = null;
+let xvfbPathCached: string | null | undefined;
+
+function findOnPath(command: string): string | null {
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, command);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+export function resolveXvfbRunPath(): string | null {
+  if (process.platform !== "linux") return null;
+  if (xvfbPathCached !== undefined) return xvfbPathCached;
+  xvfbPathCached =
+    ["/usr/bin/xvfb-run", "/usr/local/bin/xvfb-run", findOnPath("xvfb-run")].find(
+      (candidate) => candidate && existsSync(candidate)
+    ) || null;
+  return xvfbPathCached;
+}
 
 export function hasXvfbRun(): boolean {
   if (process.platform !== "linux") return false;
   if (xvfbCached != null) return xvfbCached;
+  if (resolveXvfbRunPath()) {
+    xvfbCached = true;
+    return true;
+  }
   try {
     execFileSync("xvfb-run", ["--help"], { stdio: "ignore" });
     xvfbCached = true;
@@ -126,7 +151,7 @@ export function resolveCaptureProcess(args: {
       !(env.DISPLAY || "").trim() && !(env.WAYLAND_DISPLAY || "").trim();
     if (noDisplay) {
       return {
-        command: "xvfb-run",
+        command: resolveXvfbRunPath() || "xvfb-run",
         args: [
           "-a",
           "-s",

@@ -1226,7 +1226,9 @@ function scholarFailureMessage(failure: CaptureFailure | null): string {
       return "طلبت Google تحققاً أمنياً. أكمل التحقق في الشاشة التي تظهر على هذه الصفحة من الحاسبة أو الهاتف، ثم تُقرأ المؤشرات تلقائياً.";
     case "browser_launch":
     case "missing_deps":
-      return "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. ثبّت Google Chrome أو Chromium مع xvfb ثم أعد تشغيل المنصة.";
+      return failure?.detail
+        ? `تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. السبب: ${failure.detail.slice(0, 160)}`
+        : "تعذّر تشغيل المتصفح الذي يقرأ صفحة Google Scholar على الخادم. ثبّت Google Chrome أو Chromium ثم أعد تشغيل المنصة.";
     case "busy":
       return "يجري الآن جلب ملف باحث آخر من Google Scholar. أعد المحاولة بعد دقيقة.";
     case "timeout":

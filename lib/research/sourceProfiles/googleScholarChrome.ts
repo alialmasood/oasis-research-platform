@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { buildGoogleScholarProfileUrl } from "@/lib/research/externalProfileMetrics";
-import { hasXvfbRun } from "./captureRuntime";
+import { hasXvfbRun, resolveXvfbRunPath } from "./captureRuntime";
 import { isScholarProfileHtml } from "./googleScholarValidity";
 
 const SCHOLAR_PAGE_SIZE = 100;
@@ -36,6 +37,45 @@ function scholarProfileDir(): string {
 
 export function scholarChromeProfileDir(): string {
   return scholarProfileDir();
+}
+
+function findOnPath(command: string): string | null {
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, command);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+function playwrightChromiumPath(): string | null {
+  const roots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH?.trim(),
+    path.join(os.homedir(), ".cache", "ms-playwright"),
+    path.join(process.cwd(), "node_modules", "playwright-core", ".local-browsers"),
+  ].filter((value): value is string => Boolean(value));
+  for (const root of roots) {
+    if (!existsSync(root)) continue;
+    let entries: string[] = [];
+    try {
+      entries = readdirSync(root);
+    } catch {
+      continue;
+    }
+    const matches = entries
+      .filter((name) => name.startsWith("chromium-") || name.startsWith("chrome-"))
+      .sort()
+      .reverse();
+    for (const name of matches) {
+      const found = [
+        path.join(root, name, "chrome-linux", "chrome"),
+        path.join(root, name, "chrome-linux64", "chrome"),
+        path.join(root, name, "chrome-win", "chrome.exe"),
+      ].find((candidate) => existsSync(candidate));
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 export function findSystemChromePath(): string | null {
@@ -71,8 +111,17 @@ export function findSystemChromePath(): string | null {
           "/usr/bin/google-chrome",
           "/usr/bin/chromium",
           "/usr/bin/chromium-browser",
+          "/usr/lib/chromium/chromium",
+          "/usr/lib/chromium-browser/chromium-browser",
+          "/opt/google/chrome/google-chrome",
+          "/opt/google/chrome/chrome",
           "/snap/bin/chromium",
+          findOnPath("google-chrome-stable"),
+          findOnPath("google-chrome"),
+          findOnPath("chromium"),
+          findOnPath("chromium-browser"),
         ]),
+    playwrightChromiumPath(),
   ];
   for (const candidate of candidates) {
     if (candidate && existsSync(candidate)) return candidate;
@@ -266,7 +315,15 @@ export async function openScholarChromeSession(opts?: {
   }
   await mkdir(PROFILE_DIR, { recursive: true });
   const port = await allocatePort();
-  const chromeArgs = [
+  const linuxNoDisplay =
+    process.platform === "linux" &&
+    !(process.env.DISPLAY || "").trim() &&
+    !(process.env.WAYLAND_DISPLAY || "").trim();
+  const xvfbPath = linuxNoDisplay ? resolveXvfbRunPath() : null;
+  const useXvfb = Boolean(linuxNoDisplay && xvfbPath && hasXvfbRun());
+  const useHeadless = linuxNoDisplay && !useXvfb;
+
+  const buildArgs = (headless: boolean) => [
     `--user-data-dir=${PROFILE_DIR}`,
     `--remote-debugging-port=${port}`,
     "--remote-debugging-address=127.0.0.1",
@@ -274,58 +331,68 @@ export async function openScholarChromeSession(opts?: {
     "--no-default-browser-check",
     "--disable-dev-shm-usage",
     "--window-size=1280,900",
+    ...(headless ? ["--headless=new", "--disable-gpu"] : []),
     opts?.startUrl || "about:blank",
   ];
 
-  const useXvfb =
-    process.platform === "linux" &&
-    !(process.env.DISPLAY || "").trim() &&
-    !(process.env.WAYLAND_DISPLAY || "").trim() &&
-    hasXvfbRun();
+  const launchOnce = async (headless: boolean) => {
+    const chromeArgs = buildArgs(headless);
+    const child = spawn(
+      useXvfb && !headless ? xvfbPath! : chromePath,
+      useXvfb && !headless
+        ? ["-a", "-s", "-screen 0 1920x1080x24", chromePath, ...chromeArgs]
+        : chromeArgs,
+      {
+        stdio: ["ignore", "ignore", "pipe"],
+        windowsHide: false,
+        detached: false,
+      }
+    );
 
-  const child = spawn(
-    useXvfb ? "xvfb-run" : chromePath,
-    useXvfb
-      ? ["-a", "-s", "-screen 0 1920x1080x24", chromePath, ...chromeArgs]
-      : chromeArgs,
-    {
-      stdio: ["ignore", "ignore", "pipe"],
-      windowsHide: false,
-      detached: false,
+    let stderr = "";
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+      if (stderr.length > 4000) stderr = stderr.slice(-4000);
+    });
+
+    const launched = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(true), 1500);
+      child.once("error", () => {
+        clearTimeout(timer);
+        resolve(false);
+      });
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolve(false);
+      });
+    });
+    if (!launched) {
+      killProcessTree(child);
+      throw new Error(stderr.trim().slice(0, 240) || "chrome_launch_failed");
     }
-  );
 
-  let stderr = "";
-  child.stderr?.on("data", (chunk: Buffer) => {
-    stderr += chunk.toString("utf8");
-    if (stderr.length > 4000) stderr = stderr.slice(-4000);
-  });
+    try {
+      await waitForJson(`http://127.0.0.1:${port}/json/version`, 20_000);
+      const cdp = await connectToPage(port);
+      return { child, cdp };
+    } catch (err) {
+      killProcessTree(child);
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        `${detail}${stderr ? ` | ${stderr.trim().slice(0, 160)}` : ""}`
+      );
+    }
+  };
 
-  const launched = await new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(true), 1500);
-    child.once("error", () => {
-      clearTimeout(timer);
-      resolve(false);
-    });
-    child.once("exit", () => {
-      clearTimeout(timer);
-      resolve(false);
-    });
-  });
-  if (!launched) {
-    killProcessTree(child);
-    throw new Error(stderr.trim().slice(0, 240) || "chrome_launch_failed");
-  }
-
-  let cdp: CdpClient;
+  let launchedSession: { child: ChildProcess; cdp: CdpClient };
   try {
-    await waitForJson(`http://127.0.0.1:${port}/json/version`, 20_000);
-    cdp = await connectToPage(port);
+    launchedSession = await launchOnce(useHeadless);
   } catch (err) {
-    killProcessTree(child);
-    const detail = err instanceof Error ? err.message : String(err);
-    throw new Error(`${detail}${stderr ? ` | ${stderr.trim().slice(0, 160)}` : ""}`);
+    if (useHeadless || process.platform !== "linux") throw err;
+    launchedSession = await launchOnce(true);
   }
+  const child = launchedSession.child;
+  const cdp = launchedSession.cdp;
 
   const session: ScholarChromeSession = {
     port,
