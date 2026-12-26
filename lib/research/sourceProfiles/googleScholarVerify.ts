@@ -1,12 +1,15 @@
 import { prisma } from "@/lib/db";
 import { extractGoogleScholarUserId } from "@/lib/research/externalProfileMetrics";
+import { logCaptureEvent } from "./captureRuntime";
 import {
   buildScholarCaptureUrl,
+  closeAllScholarChromeSessions,
   openScholarChromeSession,
   type ScholarChromeSession,
 } from "./googleScholarChrome";
 
 const VERIFY_IDLE_MS = 10 * 60 * 1000;
+const VERIFY_MAX_MS = 12 * 60 * 1000;
 
 type VerifyRuntime = {
   session: ScholarChromeSession;
@@ -15,6 +18,7 @@ type VerifyRuntime = {
   startedAt: number;
   lastActiveAt: number;
   idleTimer: ReturnType<typeof setTimeout> | null;
+  maxTimer: ReturnType<typeof setTimeout> | null;
 };
 
 let runtime: VerifyRuntime | null = null;
@@ -38,6 +42,9 @@ function touchRuntime(): void {
   runtime.lastActiveAt = Date.now();
   if (runtime.idleTimer) clearTimeout(runtime.idleTimer);
   runtime.idleTimer = setTimeout(() => {
+    logCaptureEvent("gs_verify", "idle_timeout", {
+      userId: runtime?.userId ?? null,
+    });
     void stopScholarVerifySession();
   }, VERIFY_IDLE_MS);
 }
@@ -212,6 +219,10 @@ export async function startScholarVerifySession(
         message: "لا يوجد معرّف Google Scholar لاستخدامه في التحقق.",
       };
     }
+    logCaptureEvent("gs_verify", "start_begin", {
+      userId,
+      ownerAccountId: ownerAccountId || null,
+    });
     const session = await openScholarChromeSession();
     runtime = {
       session,
@@ -220,11 +231,24 @@ export async function startScholarVerifySession(
       startedAt: Date.now(),
       lastActiveAt: Date.now(),
       idleTimer: null,
+      maxTimer: setTimeout(() => {
+        logCaptureEvent("gs_verify", "max_duration", { userId });
+        void stopScholarVerifySession();
+      }, VERIFY_MAX_MS),
     };
     touchRuntime();
     await session.navigate(buildScholarCaptureUrl(userId));
     await new Promise((r) => setTimeout(r, 1500));
-    return await snapshotStatus();
+    const started = await snapshotStatus();
+    if (started.url && /(?:[?&]http_429|status=429)/.test(started.url)) {
+      await stopScholarVerifySession();
+    }
+    logCaptureEvent("gs_verify", "start_ok", {
+      userId,
+      challengeVisible: started.challengeVisible,
+      profileVisible: started.profileVisible,
+    });
+    return started;
   } catch (err) {
     await stopScholarVerifySession();
     const detail = err instanceof Error ? err.message : String(err);
@@ -273,8 +297,13 @@ export async function stopScholarVerifySession(): Promise<ScholarVerifyStatus> {
   runtime = null;
   starting = false;
   if (current?.idleTimer) clearTimeout(current.idleTimer);
+  if (current?.maxTimer) clearTimeout(current.maxTimer);
   if (current) {
+    logCaptureEvent("gs_verify", "stop_begin", { userId: current.userId });
     await current.session.close().catch(() => undefined);
+    logCaptureEvent("gs_verify", "stop_done", { userId: current.userId });
+  } else {
+    await closeAllScholarChromeSessions().catch(() => undefined);
   }
   return {
     running: false,

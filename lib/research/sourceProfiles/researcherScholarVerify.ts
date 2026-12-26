@@ -39,6 +39,12 @@ export async function beginResearcherScholarVerify(args: {
   if (status.ownerAccountId && status.ownerAccountId !== args.accountId) {
     return { started: false, message: status.message };
   }
+  if (status.userId && status.userId !== args.scholarUserId) {
+    return {
+      started: false,
+      message: "جلسة التحقق الحالية تخص ملفاً آخر. أعد المحاولة بعد دقيقة.",
+    };
+  }
   return { started: true, message: VERIFY_MESSAGE };
 }
 

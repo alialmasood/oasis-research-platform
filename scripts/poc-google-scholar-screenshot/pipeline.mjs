@@ -11,8 +11,9 @@
  *
  * No CAPTCHA bypass — headed --wait-human for manual unlock; session in .browser-profile.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +22,136 @@ const OUT_DIR = process.env.GS_POC_OUT_DIR
   ? path.resolve(process.env.GS_POC_OUT_DIR)
   : path.join(__dirname, "output");
 const RUN_ID = process.env.GS_POC_RUN_ID || null;
+const PROFILE_DIR = path.join(__dirname, ".browser-profile");
+const PROFILE_LOCK = `${PROFILE_DIR}.lock`;
+const MAX_PIPELINE_MS = 180_000;
+
+function isBlockedScholarBrowserUrl(raw) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return true;
+  }
+  if (url.protocol === "about:" || url.protocol === "data:" || url.protocol === "blob:") {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "::1" ||
+    host === "metadata.google.internal"
+  ) {
+    return true;
+  }
+  const match = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (!match) return false;
+  const a = Number(match[1]);
+  const b = Number(match[2]);
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+}
+
+function listProcessTable() {
+  if (process.platform === "win32") return [];
+  try {
+    const out = execFileSync("ps", ["-eo", "pid=,ppid=,args="], { encoding: "utf8" });
+    return out
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const matched = line.match(/^(\d+)\s+(\d+)\s+(.*)$/);
+        if (!matched) return null;
+        return { pid: Number(matched[1]), ppid: Number(matched[2]), args: matched[3] || "" };
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function reapPipelineBrowsers() {
+  console.error("[gs-pipeline] cleanup_begin");
+  if (process.platform === "win32") {
+    console.error("[gs-pipeline] cleanup_done");
+    return;
+  }
+  const marker = PROFILE_DIR.replace(/\\/g, "/");
+  const rows = listProcessTable();
+  const mine = new Set([process.pid]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const row of rows) {
+      if (mine.has(row.ppid) && !mine.has(row.pid)) {
+        mine.add(row.pid);
+        grew = true;
+      }
+    }
+  }
+  for (const row of rows) {
+    if (row.args.replace(/\\/g, "/").includes(marker)) mine.add(row.pid);
+  }
+  mine.delete(process.pid);
+  for (const pid of mine) {
+    try {
+      process.kill(pid, "SIGTERM");
+    } catch {
+      // ignore
+    }
+  }
+  for (const pid of mine) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // ignore
+    }
+  }
+  console.error(`[gs-pipeline] cleanup_done leftover=${mine.size}`);
+}
+
+async function acquireProfileLock() {
+  await mkdir(PROFILE_DIR, { recursive: true });
+  try {
+    const handle = await open(PROFILE_LOCK, "wx");
+    await handle.writeFile(`${process.pid}-${Date.now()}`, "utf8");
+    await handle.close();
+    return;
+  } catch {
+    // lock exists
+  }
+  try {
+    const raw = await readFile(PROFILE_LOCK, "utf8");
+    const ownerPid = Number(String(raw).split("-")[0]);
+    let alive = false;
+    if (Number.isFinite(ownerPid) && ownerPid > 0) {
+      try {
+        process.kill(ownerPid, 0);
+        alive = true;
+      } catch {
+        alive = false;
+      }
+    }
+    if (alive) throw new Error("scholar_browser_busy");
+    await writeFile(PROFILE_LOCK, `${process.pid}-${Date.now()}`, "utf8");
+  } catch (err) {
+    if (err instanceof Error && err.message === "scholar_browser_busy") throw err;
+    throw new Error("scholar_browser_busy");
+  }
+}
+
+async function releaseProfileLock() {
+  await unlink(PROFILE_LOCK).catch(() => undefined);
+}
 
 function resolveAutoHeadless(explicitHeadless, explicitHeadedFlag) {
   const env = (
@@ -446,7 +577,8 @@ async function main() {
   }
 
   const { chromium } = await import("playwright");
-  const userDataDir = path.join(__dirname, ".browser-profile");
+  const userDataDir = PROFILE_DIR;
+  await acquireProfileLock();
   const linuxBrowserPath = [
     process.env.GS_BROWSER_PATH?.trim(),
     "/usr/bin/google-chrome-stable",
@@ -464,30 +596,34 @@ async function main() {
     (process.platform === "win32" || process.platform === "linux"
       ? "chrome"
       : undefined);
-  const launchOpts = {
-    headless: args.headless,
-    viewport: { width: 1440, height: 900 },
-    locale: "en-US",
-    // على لينوكس يبقى Chrome داخل الـ Sandbox كما في اختبار الخادم الناجح.
-    // لا نعيد المحاولة بـ chromiumSandbox:false أو --no-sandbox عند الفشل.
-    ...(process.platform === "linux"
-      ? {
-          chromiumSandbox: true,
-          args: ["--disable-dev-shm-usage"],
-        }
-      : {}),
-  };
-  let channel = preferredChannel;
-  let context;
   const attempts = [
-    channel ? { channel } : null,
+    preferredChannel ? { channel: preferredChannel } : null,
     process.platform === "linux" && linuxBrowserPath
       ? { executablePath: linuxBrowserPath }
       : null,
     process.platform === "linux" ? { channel: "chromium" } : null,
     {},
   ].filter(Boolean);
+  const launchOpts = {
+    headless: args.headless,
+    viewport: { width: 1440, height: 900 },
+    locale: "en-US",
+    ...(process.platform === "linux"
+      ? {
+          chromiumSandbox: true,
+          args: [
+            "--disable-dev-shm-usage",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--disable-extensions",
+          ],
+        }
+      : {}),
+  };
+  let channel = preferredChannel;
+  let context;
   let lastLaunchError = null;
+  console.error("[gs-pipeline] launch_begin sandbox=true");
   for (const extra of attempts) {
     try {
       context = await chromium.launchPersistentContext(userDataDir, {
@@ -500,14 +636,41 @@ async function main() {
     } catch (err) {
       lastLaunchError = err;
       console.error(
-        `[gs-pipeline] launch ${JSON.stringify(extra)} failed with sandbox=${launchOpts.chromiumSandbox !== false} (${err instanceof Error ? err.message : err})`
+        `[gs-pipeline] launch ${JSON.stringify(extra)} failed with sandbox=true (${err instanceof Error ? err.message : err})`
       );
     }
   }
   if (!context) {
+    await releaseProfileLock();
     throw lastLaunchError || new Error("browser launch failed");
   }
+  console.error(`[gs-pipeline] launch_ok channel=${channel || "chromium"} sandbox=true`);
+  await context.route("**/*", async (route) => {
+    const requestUrl = route.request().url();
+    if (isBlockedScholarBrowserUrl(requestUrl)) {
+      console.error(`[gs-pipeline] blocked_internal_url ${requestUrl.slice(0, 180)}`);
+      await route.abort("addressunreachable");
+      return;
+    }
+    await route.continue();
+  });
   const page = context.pages()[0] || (await context.newPage());
+  const hardStop = setTimeout(() => {
+    console.error("[gs-pipeline] session_max_duration");
+    void context.close().catch(() => undefined);
+  }, MAX_PIPELINE_MS);
+  const shutdown = async () => {
+    clearTimeout(hardStop);
+    await context.close().catch(() => undefined);
+    reapPipelineBrowsers();
+    await releaseProfileLock();
+  };
+  process.once("SIGTERM", () => {
+    void shutdown().finally(() => process.exit(1));
+  });
+  process.once("SIGINT", () => {
+    void shutdown().finally(() => process.exit(1));
+  });
 
   const textOnly =
     (process.env.GS_TEXT_ONLY || process.env.SCREENSHOT_TEXT_ONLY || "1")
@@ -517,6 +680,7 @@ async function main() {
       .trim()
       .toLowerCase() !== "false";
   let screenshotPath = null;
+  let exitCode = 1;
   try {
     console.error(
       `[gs-pipeline] opening ${url} (headed=${!args.headless}, waitHuman=${args.waitHuman}, channel=${channel || "chromium"}, textOnly=${textOnly})`
@@ -526,6 +690,28 @@ async function main() {
       timeout: 90_000,
     });
     const status = response?.status() ?? 0;
+    if (status === 429) {
+      const retryAfter = response?.headers()?.["retry-after"] || null;
+      const result = {
+        ok: false,
+        stage: "navigation_blocked",
+        runId: RUN_ID,
+        url,
+        user,
+        httpStatus: 429,
+        retryAfter,
+        reason: "HTTP 429 — stopped and kept previous metrics",
+        elapsedMs: Date.now() - started,
+      };
+      await writeFile(
+        path.join(OUT_DIR, "pipeline-result.json"),
+        JSON.stringify(result, null, 2),
+        "utf8"
+      );
+      console.log(JSON.stringify(result, null, 2));
+      exitCode = 3;
+      return exitCode;
+    }
     let ready = await waitForProfile(page, 25_000);
     if (!ready && args.waitHuman && !args.headless) {
       await page.bringToFront().catch(() => undefined);
@@ -569,7 +755,8 @@ async function main() {
         );
         console.log(JSON.stringify(result, null, 2));
         if (args.cleanup) await sweepPngDir(OUT_DIR);
-        process.exit(3);
+        exitCode = 3;
+        return exitCode;
       }
     }
 
@@ -638,29 +825,36 @@ async function main() {
       await deleteIfExists(screenshotPath);
       await sweepPngDir(OUT_DIR);
     }
-    process.exit(ready ? 0 : 4);
+    exitCode = ready ? 0 : 4;
+    return exitCode;
   } finally {
-    await context.close();
+    await shutdown();
   }
 }
 
-main().catch(async (err) => {
-  const payload = {
-    ok: false,
-    stage: "fatal",
-    runId: RUN_ID,
-    error: err instanceof Error ? err.message : String(err),
-  };
-  try {
-    await mkdir(OUT_DIR, { recursive: true });
-    await writeFile(
-      path.join(OUT_DIR, "pipeline-result.json"),
-      JSON.stringify(payload, null, 2),
-      "utf8"
-    );
-    console.log(JSON.stringify(payload));
-  } catch {
-    console.error(JSON.stringify(payload));
-  }
-  process.exit(1);
-});
+main()
+  .then((code) => {
+    process.exit(typeof code === "number" ? code : 0);
+  })
+  .catch(async (err) => {
+    const payload = {
+      ok: false,
+      stage: "fatal",
+      runId: RUN_ID,
+      error: err instanceof Error ? err.message : String(err),
+    };
+    try {
+      await mkdir(OUT_DIR, { recursive: true });
+      await writeFile(
+        path.join(OUT_DIR, "pipeline-result.json"),
+        JSON.stringify(payload, null, 2),
+        "utf8"
+      );
+      console.log(JSON.stringify(payload));
+    } catch {
+      console.error(JSON.stringify(payload));
+    }
+    reapPipelineBrowsers();
+    await releaseProfileLock();
+    process.exit(1);
+  });

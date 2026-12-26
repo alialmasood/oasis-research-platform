@@ -18,6 +18,7 @@ import { shouldWaitForScholarVerification } from "./flags";
 import { parseScholarAccessibilityDump } from "./googleScholarAccessibilityParse";
 import {
   isScholarChallengePage,
+  killScholarProcessTree,
   readScholarProfileWithSystemChrome,
 } from "./googleScholarChrome";
 import { isScholarVerifyRunning } from "./googleScholarVerify";
@@ -487,6 +488,19 @@ async function tryGoogleScholarSystemChrome(
   }
   try {
     const state = await readScholarProfileWithSystemChrome(userId);
+    if (state.httpStatus === 429) {
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "access_denied",
+          stage: "system_chrome",
+          detail: `HTTP 429 retry_after=${state.retryAfter || "unspecified"}`,
+          httpStatus: 429,
+          retryable: false,
+        },
+      };
+    }
     if (state.profileVisible) {
       const metrics = metricsFromScholarHtml(state.html);
       if (
@@ -545,6 +559,31 @@ async function tryGoogleScholarSystemChrome(
       user: userId,
       detail: detail.slice(0, 180),
     });
+    if (/http_429/.test(detail)) {
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "access_denied",
+          stage: "system_chrome",
+          detail: detail.slice(0, 180),
+          httpStatus: 429,
+          retryable: false,
+        },
+      };
+    }
+    if (/scholar_browser_busy/.test(detail)) {
+      return {
+        ok: false,
+        runId,
+        failure: {
+          kind: "busy",
+          stage: "system_chrome",
+          detail: detail.slice(0, 180),
+          retryable: true,
+        },
+      };
+    }
     if (/chrome_not_found|chrome_launch_failed|cannot open display|sandbox/i.test(detail)) {
       return {
         ok: false,
@@ -581,11 +620,16 @@ async function tryGoogleScholarTextFirst(
     clearTimeout(timer);
     const denied = classifyHttpStatus(res.status);
     if (denied) {
+      const retryAfter = res.headers.get("retry-after");
+      if (res.status === 429 && retryAfter) {
+        denied.detail = `rate_limited retry_after=${retryAfter}`;
+      }
       logCaptureEvent("gs_capture", "text_first_denied", {
         runId,
         user: userId,
         httpStatus: res.status,
         kind: denied.kind,
+        retryAfter,
       });
       return { ok: false, failure: denied, runId };
     }
@@ -834,7 +878,11 @@ export async function runGoogleScholarScreenshotDomAttempt(
   ) {
     return fromText;
   }
-  // fetch()-level 403/429 must NOT abort Playwright (headed session may work).
+  // 429: أوقف المحاولات واحترم Retry-After، مع الإبقاء على المؤشرات السابقة لاحقاً.
+  if (fromText && !fromText.ok && fromText.failure.httpStatus === 429) {
+    return fromText;
+  }
+  // fetch()-level 403 must NOT abort Playwright (headed session may work).
   if (
     fromText &&
     !fromText.ok &&
@@ -873,6 +921,9 @@ export async function runGoogleScholarScreenshotDomAttempt(
       return fromSystem;
     }
     if (fromSystem && !fromSystem.ok && fromSystem.failure.kind === "access_denied") {
+      return fromSystem;
+    }
+    if (fromSystem && !fromSystem.ok && fromSystem.failure.httpStatus === 429) {
       return fromSystem;
     }
     try {
@@ -926,6 +977,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
               GS_POC_HEADLESS: launch.headless ? "1" : "0",
             },
             windowsHide: false,
+            detached: process.platform !== "win32",
             stdio: ["ignore", "pipe", "pipe"],
           }
         );
@@ -934,7 +986,7 @@ export async function runGoogleScholarScreenshotDomAttempt(
         let timedOut = false;
         const timer = setTimeout(() => {
           timedOut = true;
-          child.kill();
+          killScholarProcessTree(child);
         }, 210_000);
         child.stdout.on("data", (c: Buffer) => {
           stdout += c.toString("utf8");

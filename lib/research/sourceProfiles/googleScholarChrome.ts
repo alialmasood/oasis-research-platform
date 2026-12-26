@@ -1,11 +1,11 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, open, readFile, unlink, writeFile } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { buildGoogleScholarProfileUrl } from "@/lib/research/externalProfileMetrics";
-import { hasXvfbRun, resolveXvfbRunPath } from "./captureRuntime";
+import { hasXvfbRun, logCaptureEvent, resolveXvfbRunPath } from "./captureRuntime";
 import { isScholarProfileHtml } from "./googleScholarValidity";
 
 const SCHOLAR_PAGE_SIZE = 100;
@@ -15,6 +15,9 @@ const PROFILE_DIR = path.join(
   "poc-google-scholar-screenshot",
   ".browser-profile"
 );
+const PROFILE_LOCK = `${PROFILE_DIR}.lock`;
+const MAX_SESSION_MS = 12 * 60 * 1000;
+const KILL_GRACE_MS = 800;
 
 export type ScholarChromePageState = {
   url: string;
@@ -23,13 +26,26 @@ export type ScholarChromePageState = {
   text: string;
   profileVisible: boolean;
   challengeVisible: boolean;
+  httpStatus: number | null;
+  retryAfter: string | null;
 };
 
 type CdpResponse = {
   id?: number;
+  method?: string;
+  params?: Record<string, unknown>;
   result?: Record<string, unknown>;
   error?: { message?: string };
 };
+
+type LiveSession = {
+  child: ChildProcess;
+  close: () => Promise<void>;
+};
+
+const liveSessions = new Set<LiveSession>();
+let cleanupRegistered = false;
+let profileLockHeld = false;
 
 function scholarProfileDir(): string {
   return PROFILE_DIR;
@@ -168,12 +184,225 @@ async function waitForJson<T>(url: string, timeoutMs: number): Promise<T> {
   throw new Error(lastError);
 }
 
+function ipv4Parts(host: string): number[] | null {
+  const match = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (!match) return null;
+  return match.slice(1).map((part) => Number(part));
+}
+
+export function isBlockedScholarBrowserUrl(raw: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return true;
+  }
+  if (url.protocol === "about:" || url.protocol === "data:" || url.protocol === "blob:") {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "::1" ||
+    host === "metadata.google.internal"
+  ) {
+    return true;
+  }
+  const ipv4 = ipv4Parts(host);
+  if (!ipv4) return false;
+  const [a, b] = ipv4;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+}
+
+function listProcessTable(): Array<{ pid: number; ppid: number; args: string }> {
+  if (process.platform === "win32") return [];
+  try {
+    const out = execFileSync("ps", ["-eo", "pid=,ppid=,args="], {
+      encoding: "utf8",
+    });
+    return out
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const match = line.match(/^(\d+)\s+(\d+)\s+(.*)$/);
+        if (!match) return null;
+        return {
+          pid: Number(match[1]),
+          ppid: Number(match[2]),
+          args: match[3] || "",
+        };
+      })
+      .filter((row): row is { pid: number; ppid: number; args: string } =>
+        Boolean(row)
+      );
+  } catch {
+    return [];
+  }
+}
+
+function collectDescendants(rootPid: number): number[] {
+  const rows = listProcessTable();
+  const found = new Set<number>([rootPid]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const row of rows) {
+      if (found.has(row.ppid) && !found.has(row.pid)) {
+        found.add(row.pid);
+        grew = true;
+      }
+    }
+  }
+  return [...found];
+}
+
+function profileProcessIds(): number[] {
+  const marker = PROFILE_DIR.replace(/\\/g, "/");
+  return listProcessTable()
+    .filter((row) => row.args.replace(/\\/g, "/").includes(marker))
+    .map((row) => row.pid);
+}
+
+function signalPid(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(pid, signal);
+  } catch {
+    // العملية انتهت مسبقاً
+  }
+}
+
+export function killScholarProcessTree(child: ChildProcess | null | undefined): void {
+  const pid = child?.pid;
+  logCaptureEvent("gs_chrome", "cleanup_begin", {
+    pid: pid ?? null,
+    platform: process.platform,
+  });
+  if (process.platform === "win32") {
+    if (pid) {
+      spawn("taskkill", ["/PID", String(pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    }
+    return;
+  }
+  const pids = new Set<number>([
+    ...(pid ? collectDescendants(pid) : []),
+    ...profileProcessIds(),
+  ]);
+  if (pid) {
+    try {
+      process.kill(-pid, "SIGTERM");
+    } catch {
+      signalPid(pid, "SIGTERM");
+    }
+  }
+  for (const target of pids) signalPid(target, "SIGTERM");
+}
+
+async function killScholarProcessTreeAndWait(
+  child: ChildProcess | null | undefined
+): Promise<void> {
+  killScholarProcessTree(child);
+  await new Promise((resolve) => setTimeout(resolve, KILL_GRACE_MS));
+  if (process.platform === "win32") {
+    logCaptureEvent("gs_chrome", "cleanup_done", { pid: child?.pid ?? null });
+    return;
+  }
+  const leftover = new Set<number>([
+    ...(child?.pid ? collectDescendants(child.pid) : []),
+    ...profileProcessIds(),
+  ]);
+  if (child?.pid) {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      signalPid(child.pid, "SIGKILL");
+    }
+  }
+  for (const target of leftover) signalPid(target, "SIGKILL");
+  logCaptureEvent("gs_chrome", "cleanup_done", {
+    pid: child?.pid ?? null,
+    leftover: leftover.size,
+  });
+}
+
+async function acquireProfileLock(): Promise<void> {
+  await mkdir(path.dirname(PROFILE_LOCK), { recursive: true });
+  try {
+    const handle = await open(PROFILE_LOCK, "wx");
+    await handle.writeFile(`${process.pid}-${Date.now()}`, "utf8");
+    await handle.close();
+    profileLockHeld = true;
+    return;
+  } catch {
+    // القفل موجود: إن مات صاحبه نسرقه، وإلا نرفض التزامن.
+  }
+  try {
+    const raw = await readFile(PROFILE_LOCK, "utf8");
+    const ownerPid = Number(String(raw).split("-")[0]);
+    let alive = false;
+    if (Number.isFinite(ownerPid) && ownerPid > 0) {
+      try {
+        process.kill(ownerPid, 0);
+        alive = true;
+      } catch {
+        alive = false;
+      }
+    }
+    if (alive) {
+      throw new Error("scholar_browser_busy");
+    }
+    await writeFile(PROFILE_LOCK, `${process.pid}-${Date.now()}`, "utf8");
+    profileLockHeld = true;
+  } catch (err) {
+    if (err instanceof Error && err.message === "scholar_browser_busy") throw err;
+    throw new Error("scholar_browser_busy");
+  }
+}
+
+async function releaseProfileLock(): Promise<void> {
+  if (!profileLockHeld) return;
+  profileLockHeld = false;
+  await unlink(PROFILE_LOCK).catch(() => undefined);
+}
+
+function registerProcessCleanup(): void {
+  if (cleanupRegistered) return;
+  cleanupRegistered = true;
+  const shutdown = () => {
+    logCaptureEvent("gs_chrome", "signal_cleanup", {
+      sessions: liveSessions.size,
+    });
+    for (const session of [...liveSessions]) {
+      killScholarProcessTree(session.child);
+    }
+    if (process.platform !== "win32") {
+      for (const pid of profileProcessIds()) signalPid(pid, "SIGKILL");
+    }
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("exit", shutdown);
+}
+
 class CdpClient {
   private nextId = 1;
   private pending = new Map<
     number,
     { resolve: (value: Record<string, unknown>) => void; reject: (err: Error) => void }
   >();
+  onEvent: ((msg: CdpResponse) => void) | null = null;
 
   private constructor(private readonly ws: WebSocket) {
     this.ws.addEventListener("message", (event) => {
@@ -185,7 +414,10 @@ class CdpClient {
       } catch {
         return;
       }
-      if (typeof msg.id !== "number") return;
+      if (typeof msg.id !== "number") {
+        this.onEvent?.(msg);
+        return;
+      }
       const waiter = this.pending.get(msg.id);
       if (!waiter) return;
       this.pending.delete(msg.id);
@@ -261,26 +493,6 @@ export type ScholarChromeSession = {
   close: () => Promise<void>;
 };
 
-function killProcessTree(child: ChildProcess): void {
-  if (!child.pid) return;
-  try {
-    if (process.platform === "win32") {
-      spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
-        stdio: "ignore",
-        windowsHide: true,
-      });
-      return;
-    }
-    child.kill("SIGTERM");
-  } catch {
-    try {
-      child.kill("SIGKILL");
-    } catch {
-      // ignore
-    }
-  }
-}
-
 async function connectToPage(port: number): Promise<CdpClient> {
   const targets = await waitForJson<Array<{ type?: string; webSocketDebuggerUrl?: string }>>(
     `http://127.0.0.1:${port}/json/list`,
@@ -293,6 +505,10 @@ async function connectToPage(port: number): Promise<CdpClient> {
   const cdp = await CdpClient.connect(page.webSocketDebuggerUrl);
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
+  await cdp.send("Network.enable");
+  await cdp.send("Fetch.enable", {
+    patterns: [{ urlPattern: "*", requestStage: "Request" }],
+  });
   return cdp;
 }
 
@@ -309,11 +525,16 @@ async function evaluateJson<T>(cdp: CdpClient, expression: string): Promise<T> {
 export async function openScholarChromeSession(opts?: {
   startUrl?: string;
 }): Promise<ScholarChromeSession> {
+  registerProcessCleanup();
+  if (liveSessions.size >= 1) {
+    throw new Error("scholar_browser_busy");
+  }
   const chromePath = findSystemChromePath();
   if (!chromePath) {
     throw new Error("chrome_not_found");
   }
   await mkdir(PROFILE_DIR, { recursive: true });
+  await acquireProfileLock();
   const port = await allocatePort();
   const linuxNoDisplay =
     process.platform === "linux" &&
@@ -330,6 +551,9 @@ export async function openScholarChromeSession(opts?: {
     "--no-first-run",
     "--no-default-browser-check",
     "--disable-dev-shm-usage",
+    "--disable-background-networking",
+    "--disable-sync",
+    "--disable-extensions",
     "--window-size=1280,900",
     ...(headless ? ["--headless=new", "--disable-gpu"] : []),
     opts?.startUrl || "about:blank",
@@ -337,6 +561,13 @@ export async function openScholarChromeSession(opts?: {
 
   const launchOnce = async (headless: boolean) => {
     const chromeArgs = buildArgs(headless);
+    logCaptureEvent("gs_chrome", "launch_begin", {
+      chromePath,
+      headless,
+      xvfb: useXvfb && !headless,
+      port,
+      sandbox: true,
+    });
     const child = spawn(
       useXvfb && !headless ? xvfbPath! : chromePath,
       useXvfb && !headless
@@ -345,7 +576,7 @@ export async function openScholarChromeSession(opts?: {
       {
         stdio: ["ignore", "ignore", "pipe"],
         windowsHide: false,
-        detached: false,
+        detached: process.platform !== "win32",
       }
     );
 
@@ -367,16 +598,21 @@ export async function openScholarChromeSession(opts?: {
       });
     });
     if (!launched) {
-      killProcessTree(child);
+      await killScholarProcessTreeAndWait(child);
       throw new Error(stderr.trim().slice(0, 240) || "chrome_launch_failed");
     }
 
     try {
       await waitForJson(`http://127.0.0.1:${port}/json/version`, 20_000);
       const cdp = await connectToPage(port);
+      logCaptureEvent("gs_chrome", "launch_ok", {
+        pid: child.pid ?? null,
+        port,
+        sandbox: true,
+      });
       return { child, cdp };
     } catch (err) {
-      killProcessTree(child);
+      await killScholarProcessTreeAndWait(child);
       const detail = err instanceof Error ? err.message : String(err);
       throw new Error(
         `${detail}${stderr ? ` | ${stderr.trim().slice(0, 160)}` : ""}`
@@ -388,15 +624,67 @@ export async function openScholarChromeSession(opts?: {
   try {
     launchedSession = await launchOnce(useHeadless);
   } catch (err) {
-    if (useHeadless || process.platform !== "linux") throw err;
-    launchedSession = await launchOnce(true);
+    if (useHeadless || process.platform !== "linux") {
+      await releaseProfileLock();
+      throw err;
+    }
+    try {
+      launchedSession = await launchOnce(true);
+    } catch (headlessErr) {
+      await releaseProfileLock();
+      throw headlessErr;
+    }
   }
   const child = launchedSession.child;
   const cdp = launchedSession.cdp;
+  let lastHttpStatus: number | null = null;
+  let lastRetryAfter: string | null = null;
+  let closed = false;
+
+  cdp.onEvent = (msg) => {
+    if (msg.method === "Fetch.requestPaused") {
+      const requestId = String(msg.params?.requestId || "");
+      const request = msg.params?.request as { url?: string } | undefined;
+      const url = String(request?.url || "");
+      if (!requestId) return;
+      if (isBlockedScholarBrowserUrl(url)) {
+        logCaptureEvent("gs_chrome", "blocked_internal_url", {
+          url: url.slice(0, 180),
+        });
+        void cdp
+          .send("Fetch.failRequest", {
+            requestId,
+            errorReason: "AddressUnreachable",
+          })
+          .catch(() => undefined);
+        return;
+      }
+      void cdp.send("Fetch.continueRequest", { requestId }).catch(() => undefined);
+      return;
+    }
+    if (msg.method === "Network.responseReceived") {
+      const response = msg.params?.response as
+        | { url?: string; status?: number; headers?: Record<string, string> }
+        | undefined;
+      const type = String(msg.params?.type || "");
+      if (type && type !== "Document") return;
+      if (typeof response?.status === "number") {
+        lastHttpStatus = response.status;
+        const headers = response.headers || {};
+        lastRetryAfter =
+          headers["retry-after"] || headers["Retry-After"] || lastRetryAfter;
+      }
+    }
+  };
 
   const session: ScholarChromeSession = {
     port,
     async navigate(url: string) {
+      if (isBlockedScholarBrowserUrl(url)) {
+        throw new Error("scholar_url_blocked");
+      }
+      lastHttpStatus = null;
+      lastRetryAfter = null;
       await cdp.send("Page.navigate", { url });
     },
     async readState() {
@@ -425,6 +713,8 @@ export async function openScholarChromeSession(opts?: {
         text,
         profileVisible: isScholarProfileHtml(html),
         challengeVisible: isScholarChallengePage({ url, title, html, text }),
+        httpStatus: lastHttpStatus,
+        retryAfter: lastRetryAfter,
       };
     },
     async screenshotJpeg() {
@@ -472,11 +762,31 @@ export async function openScholarChromeSession(opts?: {
       });
     },
     async close() {
+      if (closed) return;
+      closed = true;
+      logCaptureEvent("gs_chrome", "close_begin", { pid: child.pid ?? null });
       cdp.close();
-      killProcessTree(child);
-      await new Promise((r) => setTimeout(r, 400));
+      await killScholarProcessTreeAndWait(child);
+      await releaseProfileLock();
+      logCaptureEvent("gs_chrome", "close_done", { pid: child.pid ?? null });
     },
   };
+
+  const live: LiveSession = { child, close: () => session.close() };
+  liveSessions.add(live);
+  const maxTimer = setTimeout(() => {
+    logCaptureEvent("gs_chrome", "session_max_duration", {
+      maxSessionMs: MAX_SESSION_MS,
+    });
+    void session.close();
+  }, MAX_SESSION_MS);
+  const originalClose = session.close.bind(session);
+  session.close = async () => {
+    clearTimeout(maxTimer);
+    liveSessions.delete(live);
+    await originalClose();
+  };
+  live.close = () => session.close();
 
   return session;
 }
@@ -492,6 +802,7 @@ export async function waitForScholarChromeState(
   const deadline = Date.now() + timeoutMs;
   let last = await session.readState();
   while (Date.now() < deadline) {
+    if (last.httpStatus === 429) return last;
     if (last.profileVisible || last.challengeVisible) return last;
     await new Promise((r) => setTimeout(r, 400));
     last = await session.readState();
@@ -505,8 +816,20 @@ export async function readScholarProfileWithSystemChrome(
   const session = await openScholarChromeSession();
   try {
     await session.navigate(buildScholarCaptureUrl(userId));
-    return await waitForScholarChromeState(session, 25_000);
+    const state = await waitForScholarChromeState(session, 25_000);
+    if (state.httpStatus === 429) {
+      throw new Error(
+        `http_429 retry_after=${state.retryAfter || "unspecified"}`
+      );
+    }
+    return state;
   } finally {
     await session.close();
+  }
+}
+
+export async function closeAllScholarChromeSessions(): Promise<void> {
+  for (const session of [...liveSessions]) {
+    await session.close().catch(() => undefined);
   }
 }
