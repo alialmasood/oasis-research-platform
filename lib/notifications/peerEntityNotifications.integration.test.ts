@@ -5,7 +5,9 @@ import "dotenv/config";
 import { prisma } from "@/lib/db";
 import {
   notifyEntityPeersOfActivityAdded,
+  notifyEntityPeersOfActivityAddedSafe,
   notifyEntityPeersOfNewResearcher,
+  notifyEntityPeersOfNewResearcherSafe,
 } from "./peerEntityNotifications";
 
 function assertLocalDatabaseUrl() {
@@ -121,67 +123,66 @@ describe("peer entity notifications", () => {
     }
   });
 
-  it("notifies same-entity researchers when a colleague joins", async () => {
-    const first = await notifyEntityPeersOfNewResearcher(actorId);
-    assert.equal(first.created, 2);
-    assert.equal(first.attempted, 2);
+  it("does not notify same-entity researchers when a colleague joins", async () => {
+    const result = await notifyEntityPeersOfNewResearcher();
+    assert.equal(result.created, 0);
+    assert.equal(result.attempted, 0);
 
-    const notes = await prisma.notification.findMany({
+    const peerNotes = await prisma.notification.count({
+      where: {
+        userId: { in: [sameCollegePeerId, sameDeptPeerId, otherCollegeId, inactivePeerId] },
+        type: "PEER_RESEARCHER_JOINED",
+      },
+    });
+    assert.equal(peerNotes, 0);
+  });
+
+  it("does not notify same-entity researchers when a colleague adds an activity", async () => {
+    const result = await notifyEntityPeersOfActivityAdded();
+    assert.equal(result.created, 0);
+    assert.equal(result.attempted, 0);
+
+    const peerNotes = await prisma.notification.count({
+      where: {
+        userId: { in: [sameCollegePeerId, sameDeptPeerId, otherCollegeId] },
+        type: "PEER_ACTIVITY_ADDED",
+      },
+    });
+    assert.equal(peerNotes, 0);
+  });
+
+  it("still notifies administration when a researcher joins or adds an activity", async () => {
+    await notifyEntityPeersOfNewResearcherSafe(actorId);
+    const joined = await prisma.notification.count({
+      where: { userId: adminId, type: "ADMIN_RESEARCHER_JOINED", actorId },
+    });
+    assert.equal(joined, 1);
+
+    const peerJoined = await prisma.notification.count({
       where: {
         userId: { in: [sameCollegePeerId, sameDeptPeerId] },
         type: "PEER_RESEARCHER_JOINED",
       },
     });
-    assert.equal(notes.length, 2);
-    assert.ok(notes.every((n) => n.actorId === actorId));
-    assert.ok(notes.every((n) => n.link?.startsWith("/cv/")));
-    assert.ok(notes.every((n) => n.body?.includes("باحث جديد")));
-    assert.ok(notes.every((n) => n.body?.includes(ENTITY)));
+    assert.equal(peerJoined, 0);
 
-    const skipped = await prisma.notification.count({
-      where: {
-        userId: { in: [actorId, otherCollegeId, inactivePeerId, adminId] },
-        type: "PEER_RESEARCHER_JOINED",
-      },
-    });
-    assert.equal(skipped, 0);
-
-    const second = await notifyEntityPeersOfNewResearcher(actorId);
-    assert.equal(second.created, 0);
-    assert.equal(second.skipped, 2);
-  });
-
-  it("notifies same-entity researchers when a colleague adds an activity", async () => {
-    const first = await notifyEntityPeersOfActivityAdded({
+    await notifyEntityPeersOfActivityAddedSafe({
       actorId,
       kind: "research",
-      recordId: `research-${RUN_ID}`,
-      itemTitle: "دراسة اختبار",
+      recordId: `research-safe-${RUN_ID}`,
+      itemTitle: "دراسة للإدارة",
     });
-    assert.equal(first.created, 2);
+    const activity = await prisma.notification.findFirst({
+      where: { userId: adminId, type: "ADMIN_ACTIVITY_ADDED", actorId },
+    });
+    assert.ok(activity?.body?.includes("دراسة للإدارة"));
 
-    const notes = await prisma.notification.findMany({
+    const peerActivity = await prisma.notification.count({
       where: {
         userId: { in: [sameCollegePeerId, sameDeptPeerId] },
         type: "PEER_ACTIVITY_ADDED",
       },
     });
-    assert.equal(notes.length, 2);
-    assert.ok(notes.every((n) => n.body?.includes("دراسة اختبار")));
-    assert.ok(notes.every((n) => n.title === "نشاط جديد في كليتك"));
-
-    const outsider = await prisma.notification.count({
-      where: { userId: otherCollegeId, type: "PEER_ACTIVITY_ADDED" },
-    });
-    assert.equal(outsider, 0);
-
-    const second = await notifyEntityPeersOfActivityAdded({
-      actorId,
-      kind: "research",
-      recordId: `research-${RUN_ID}`,
-      itemTitle: "دراسة اختبار",
-    });
-    assert.equal(second.created, 0);
-    assert.equal(second.skipped, 2);
+    assert.equal(peerActivity, 0);
   });
 });
